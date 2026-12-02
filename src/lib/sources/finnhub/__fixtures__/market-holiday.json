@@ -1,0 +1,90 @@
+{
+  "data": [
+    {
+      "eventName": "Birthday of Martin Luther King, Jr",
+      "atDate": "2027-01-18",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "New Year's Day",
+      "atDate": "2027-01-01",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "Christmas",
+      "atDate": "2026-12-25",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "Christmas",
+      "atDate": "2026-12-24",
+      "tradingHour": "09:30-13:00",
+      "postMarket": "13:00:17:00"
+    },
+    {
+      "eventName": "Thanksgiving Day",
+      "atDate": "2026-11-27",
+      "tradingHour": "09:30-13:00",
+      "postMarket": "13:00:17:00"
+    },
+    {
+      "eventName": "Thanksgiving Day",
+      "atDate": "2026-11-26",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "Labor Day",
+      "atDate": "2026-09-07",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "Independence Day",
+      "atDate": "2026-07-03",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "Juneteenth",
+      "atDate": "2026-06-19",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "Memorial Day",
+      "atDate": "2026-05-25",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "Good Friday",
+      "atDate": "2026-04-03",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "Washington's Birthday",
+      "atDate": "2026-02-16",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "Birthday of Martin Luther King, Jr",
+      "atDate": "2026-01-19",
+      "tradingHour": "",
+      "postMarket": ""
+    },
+    {
+      "eventName": "New Year's Day",
+      "atDate": "2026-01-01",
+      "tradingHour": "",
+      "postMarket": ""
+    }
+  ],
+  "exchange": "US",
+  "timezone": "America/New_York"
+}
