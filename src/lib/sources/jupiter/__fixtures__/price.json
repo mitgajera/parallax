@@ -1,0 +1,32 @@
+{
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+    "createdAt": "2024-06-05T08:55:25.527Z",
+    "liquidity": 352127268.7216588,
+    "usdPrice": 0.9995725394584906,
+    "blockId": 476512201,
+    "decimals": 6,
+    "priceChange24h": 0.008830908553844202
+  },
+  "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": {
+    "createdAt": "2025-06-11T09:39:59Z",
+    "liquidity": 2916985.8052251786,
+    "usdPrice": 152.65475709369179,
+    "blockId": 476512205,
+    "decimals": 8,
+    "priceChange24h": 0.052771186430387786,
+    "stockData": {
+      "id": "xstocks",
+      "price": 152.765,
+      "mcap": 3683624850000.0005,
+      "updatedAt": "2026-12-02T09:06:23.318Z"
+    },
+    "scaledUiConfig": {
+      "multiplier": 1.001701196801074,
+      "newMultiplier": 1.0028200945446666,
+      "newMultiplierEffectiveAt": "2026-12-02T01:30:00Z",
+      "circSupplyPrescaled": 528926.12427047,
+      "totalSupplyPrescaled": 528926.12427047,
+      "usdPricePrescaled": 153.0852579413891
+    }
+  }
+}

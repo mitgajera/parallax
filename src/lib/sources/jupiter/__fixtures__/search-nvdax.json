@@ -1,0 +1,74 @@
+[
+  {
+    "id": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+    "name": "NVIDIA xStock",
+    "symbol": "NVDAx",
+    "decimals": 8,
+    "tags": [
+      "verified",
+      "xstocks",
+      "stocks",
+      "rwa",
+      "equities",
+      "moonshot-verified",
+      "token-2022"
+    ],
+    "isVerified": true,
+    "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+  },
+  {
+    "id": "CcbcfCwriT3xXuVi6y71t8e6fKt7trshEYqwH6Cmpump",
+    "name": "NVIDIA xStock.",
+    "symbol": "NVDAx",
+    "decimals": 6,
+    "tags": [
+      "unknown",
+      "token-2022"
+    ],
+    "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+  },
+  {
+    "id": "De6AWUU6PDL5yr1QQ5YqEUMzJ9iJHpEgLbQg9jrCXPFU",
+    "name": "NVDAx",
+    "symbol": "NVDAX",
+    "decimals": 6,
+    "tags": [
+      "unknown",
+      "token-2022"
+    ],
+    "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+  },
+  {
+    "id": "2kwvU12Zy5YGWnN9hrdnzfokehMyCefwU9XWXHkRpump",
+    "name": "NVIDIA xStock",
+    "symbol": "NVDAx",
+    "decimals": 6,
+    "tags": [
+      "unknown",
+      "token-2022"
+    ],
+    "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+  },
+  {
+    "id": "EVM6akGuHTpNQJAhBnvpzwNUfEMfFE8N4q3JNa8Zpump",
+    "name": "TEST NVDAX 3",
+    "symbol": "TEST",
+    "decimals": 6,
+    "tags": [
+      "unknown",
+      "token-2022"
+    ],
+    "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+  },
+  {
+    "id": "XLqVW4RQLNaDS19wcX86EfeAHWZq9LxkqPhwPW6pair",
+    "name": "NVDAX Pairz",
+    "symbol": "dogggo",
+    "decimals": 6,
+    "tags": [
+      "unknown",
+      "token-2022"
+    ],
+    "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+  }
+]
