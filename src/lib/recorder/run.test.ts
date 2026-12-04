@@ -94,7 +94,7 @@ async function runAll(d: RecorderDeps, now: number, runs: number) {
   return results;
 }
 
-describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", () => {
+describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeout: 30_000 }, () => {
   const conn = db!;
 
   beforeEach(() => resetTables(conn));
