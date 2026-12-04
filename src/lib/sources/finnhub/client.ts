@@ -63,10 +63,22 @@ export function parseTradingHours(tradingHour: string): MarketHoliday["tradingHo
   return { open, close };
 }
 
+function minutesOf(hhmm: string): number {
+  const [hours, minutes] = hhmm.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function isUsableHalfDay(hours: NonNullable<MarketHoliday["tradingHours"]>): boolean {
+  const open = minutesOf(hours.open);
+  const close = minutesOf(hours.close);
+  return open >= 4 * 60 && open < close && close <= 17 * 60;
+}
+
 export function toHolidays(data: z.infer<typeof marketHolidaySchema>["data"]): MarketHoliday[] {
   const byDate = new Map<string, MarketHoliday>();
   for (const entry of data) {
     const holiday: MarketHoliday = { date: entry.atDate, tradingHours: parseTradingHours(entry.tradingHour) };
+    if (holiday.tradingHours && !isUsableHalfDay(holiday.tradingHours)) continue;
     const existing = byDate.get(entry.atDate);
     // A full closure wins over a half day if the feed ever lists both for one date.
     if (!existing || holiday.tradingHours === null) byDate.set(entry.atDate, holiday);
@@ -87,7 +99,7 @@ export function createFinnhubClient(options: FinnhubClientOptions): FinnhubClien
     async getQuote(symbol) {
       assertSymbol(symbol);
       const quote = await get("/quote", { symbol }, quoteSchema);
-      if (quote.c === 0 && quote.t === 0) return null;
+      if (!(quote.c > 0) || !(quote.t > 0)) return null;
       return {
         symbol,
         price: quote.c,

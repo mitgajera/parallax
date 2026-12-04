@@ -47,6 +47,12 @@ describe("finnhub client", () => {
     await expect(client.getQuote("ZZZZQQ")).resolves.toBeNull();
   });
 
+  it("returns null for a zero or negative price even with a timestamp", async () => {
+    await expect(clientReturning({ ...quoteNvda, c: 0 }).client.getQuote("NVDA")).resolves.toBeNull();
+    await expect(clientReturning({ ...quoteNvda, c: -1 }).client.getQuote("NVDA")).resolves.toBeNull();
+    await expect(clientReturning({ ...quoteNvda, t: 0 }).client.getQuote("NVDA")).resolves.toBeNull();
+  });
+
   it("rejects invalid symbols before calling the API", async () => {
     const { client, fetchImpl } = clientReturning(quoteNvda);
     await expect(client.getQuote("NVDA&x=1")).rejects.toThrow(RangeError);
@@ -95,6 +101,16 @@ describe("finnhub client", () => {
       { date: "2026-12-24", tradingHours: null },
       { date: "2026-12-25", tradingHours: null },
     ]);
+  });
+
+  it("drops half days with unusable hours instead of breaking the session engine", () => {
+    const holidays = toHolidays([
+      { eventName: "Too late", atDate: "2026-12-24", tradingHour: "09:30-18:00" },
+      { eventName: "Backwards", atDate: "2026-11-27", tradingHour: "13:00-09:30" },
+      { eventName: "Too early", atDate: "2026-07-02", tradingHour: "03:00-13:00" },
+      { eventName: "Fine", atDate: "2026-07-03", tradingHour: "09:30-13:00" },
+    ]);
+    expect(holidays).toEqual([{ date: "2026-07-03", tradingHours: { open: "09:30", close: "13:00" } }]);
   });
 
   it("rejects a malformed trading hour", async () => {
