@@ -2,6 +2,8 @@ import type { DriftReason, GapVerdict, ReferenceQuote, SessionState } from "@/li
 
 export const DEFAULT_MAX_REFERENCE_AGE_MS = 10 * 60 * 1000;
 export const DEFAULT_MAX_TOKEN_AGE_MS = 10 * 60 * 1000;
+export const MAX_CLOCK_SKEW_MS = 60 * 1000;
+export const MAX_SESSION_AGE_MS = 60 * 1000;
 
 export interface ClassifyGapInput {
   tokenPricePerShareUsd: number;
@@ -25,11 +27,17 @@ function assertMaxAge(name: string, value: number): void {
   if (!Number.isFinite(value) || value < 0) throw new RangeError(`Invalid ${name}: ${value}`);
 }
 
-function driftReason(session: SessionState, tokenFresh: boolean, referenceFresh: boolean): DriftReason | null {
+function isFresh(now: number, observedAt: number, maxAgeMs: number): boolean {
+  const age = now - observedAt;
+  return age >= -MAX_CLOCK_SKEW_MS && age <= maxAgeMs;
+}
+
+function driftReason(session: SessionState, now: number, tokenFresh: boolean, referenceFresh: boolean): DriftReason | null {
   if (!tokenFresh) return "stale_token";
   if (session.session === "pre") return "pre_market";
   if (session.session === "post") return "post_market";
   if (session.session === "closed") return "market_closed";
+  if (session.nextCloseAt === null || now >= session.nextCloseAt) return "market_closed";
   if (!referenceFresh) return "stale_reference";
   return null;
 }
@@ -51,11 +59,14 @@ export function classifyGap(input: ClassifyGapInput): GapVerdict {
   assertFinite("reference observedAt", reference.observedAt);
   assertMaxAge("maxReferenceAgeMs", maxReferenceAgeMs);
   assertMaxAge("maxTokenAgeMs", maxTokenAgeMs);
+  if (Math.abs(now - session.asOf) > MAX_SESSION_AGE_MS) {
+    throw new RangeError("Session state was computed for a different time than now");
+  }
 
   const gapPct = (tokenPricePerShareUsd / reference.price - 1) * 100;
-  const tokenFresh = now - tokenObservedAt <= maxTokenAgeMs;
-  const referenceFresh = now - reference.observedAt <= maxReferenceAgeMs;
-  const reason = driftReason(session, tokenFresh, referenceFresh);
+  const tokenFresh = isFresh(now, tokenObservedAt, maxTokenAgeMs);
+  const referenceFresh = isFresh(now, reference.observedAt, maxReferenceAgeMs);
+  const reason = driftReason(session, now, tokenFresh, referenceFresh);
 
   if (reason === null) {
     return { kind: "premium", actionable: true, gapPct, tokenPricePerShareUsd, reference };

@@ -51,6 +51,29 @@ describe("classifyGap", () => {
     expect(verdict.reference).toBe(reference);
   });
 
+  it("rejects a session state computed for a different time", () => {
+    expect(() => classifyGap(input({ session: { ...session("open"), asOf: NOW - 5 * MIN } }))).toThrow(RangeError);
+    expect(classifyGap(input({ session: { ...session("open"), asOf: NOW - 30_000 } })).kind).toBe("premium");
+  });
+
+  it("never treats a session as open at or after its close", () => {
+    const pastClose = classifyGap(input({ session: { ...session("open"), nextCloseAt: NOW } }));
+    expect(pastClose.kind).toBe("drift");
+    if (pastClose.kind === "drift") expect(pastClose.reason).toBe("market_closed");
+    const missingClose = classifyGap(input({ session: { ...session("open"), nextCloseAt: null } }));
+    expect(missingClose.kind).toBe("drift");
+  });
+
+  it("treats timestamps more than a minute in the future as stale", () => {
+    const futureRef = classifyGap(input({ reference: { ...reference, observedAt: NOW + 365 * 24 * 60 * MIN } }));
+    expect(futureRef.kind).toBe("drift");
+    if (futureRef.kind === "drift") expect(futureRef.reason).toBe("stale_reference");
+    const futureToken = classifyGap(input({ tokenObservedAt: NOW + 2 * MIN }));
+    if (futureToken.kind === "drift") expect(futureToken.reason).toBe("stale_token");
+    expect(futureToken.kind).toBe("drift");
+    expect(classifyGap(input({ tokenObservedAt: NOW + 30_000, reference: { ...reference, observedAt: NOW + 30_000 } })).kind).toBe("premium");
+  });
+
   it("computes a positive gap for a token above the reference", () => {
     const verdict = classifyGap(input({ tokenPricePerShareUsd: 160, reference: { ...reference, price: 128 } }));
     expect(verdict.gapPct).toBeCloseTo(25, 12);
