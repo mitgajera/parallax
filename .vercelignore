@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+*.md
+docs
+.claude
+coverage
+docker-compose.yml
+db/init
+src/**/__fixtures__
+src/**/*.test.ts
