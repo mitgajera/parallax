@@ -17,6 +17,13 @@ describe("activeMultiplier", () => {
     expect(activeMultiplier(multiplier, 2_000)).toBe(1.0028);
   });
 
+  it("rejects zero, negative or non-finite multipliers", () => {
+    expect(() => activeMultiplier({ current: 0, next: null, nextEffectiveAt: null }, 1)).toThrow(RangeError);
+    expect(() => activeMultiplier({ current: 1, next: Number.NaN, nextEffectiveAt: 0 }, 1)).toThrow(RangeError);
+    expect(() => rawToUiAmount("1", 0, -1)).toThrow(RangeError);
+    expect(() => rawToUiAmount("1", 0, Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+
   it("keeps the current multiplier when no change is scheduled", () => {
     expect(activeMultiplier({ current: 1.01, next: null, nextEffectiveAt: null }, 9_999)).toBe(1.01);
   });
