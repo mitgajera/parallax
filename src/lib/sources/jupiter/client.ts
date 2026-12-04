@@ -99,6 +99,7 @@ export interface JupiterClientOptions {
   apiKey?: string;
   fetchImpl?: typeof fetch;
   rateLimiter?: RateLimiter;
+  orderRateLimiter?: RateLimiter;
   executeRateLimiter?: RateLimiter;
 }
 
@@ -144,16 +145,17 @@ export function uiToRaw(uiAmount: number, decimals: number): bigint {
 
 export function createJupiterClient(options: JupiterClientOptions = {}): JupiterClient {
   const { apiKey, fetchImpl } = options;
-  const rateLimiter =
-    options.rateLimiter ?? createRateLimiter(apiKey ? JUPITER_KEYED_INTERVAL_MS : JUPITER_KEYLESS_INTERVAL_MS);
+  const interval = apiKey ? JUPITER_KEYED_INTERVAL_MS : JUPITER_KEYLESS_INTERVAL_MS;
+  const rateLimiter = options.rateLimiter ?? createRateLimiter(interval);
+  const orderRateLimiter = options.orderRateLimiter ?? createRateLimiter(interval);
   const executeRateLimiter = options.executeRateLimiter ?? createRateLimiter(EXECUTE_INTERVAL_MS);
   const headers: Record<string, string> = apiKey ? { "x-api-key": apiKey } : {};
 
-  function get<S extends z.ZodType>(path: string, params: Record<string, string>, schema: S): Promise<z.infer<S>> {
+  function get<S extends z.ZodType>(path: string, params: Record<string, string>, schema: S, limiter = rateLimiter): Promise<z.infer<S>> {
     const query = Object.entries(params)
       .map(([key, value]) => `${key}=${key === "ids" ? value : encodeURIComponent(value)}`)
       .join("&");
-    return rateLimiter.schedule(() => fetchJson(`${JUPITER_BASE_URL}${path}?${query}`, { schema, fetchImpl, headers }));
+    return limiter.schedule(() => fetchJson(`${JUPITER_BASE_URL}${path}?${query}`, { schema, fetchImpl, headers }));
   }
 
   async function getPrices(mints: string[], now: number): Promise<Map<string, PriceResult>> {
@@ -208,7 +210,7 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
   ): Promise<z.infer<S>> {
     const { inputMint, outputMint } = request;
     try {
-      return await get("/swap/v2/order", { inputMint, outputMint, ...params }, schema);
+      return await get("/swap/v2/order", { inputMint, outputMint, ...params }, schema, orderRateLimiter);
     } catch (error) {
       if (error instanceof HttpError && error.status >= 400 && error.status < 500 && error.status !== 429) {
         throw new NoRouteError(`No route for ${inputMint} to ${outputMint} (HTTP ${error.status})`);
@@ -222,11 +224,12 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
     return new NoRouteError(`No route for ${request.inputMint} to ${request.outputMint}: ${reason}`);
   }
 
-  function toExecutionQuote(order: PricedOrder, request: ExecutionQuoteRequest): ExecutionQuote {
+  function toExecutionQuote(order: PricedOrder, request: ExecutionQuoteRequest, amountRaw: bigint): ExecutionQuote {
     const { inputMint, outputMint, tokenSide, now } = request;
     if (order.inputMint !== inputMint || order.outputMint !== outputMint) {
       throw new Error("Jupiter order returned mismatched mints");
     }
+    if (BigInt(order.inAmount) !== amountRaw) throw new Error("Jupiter order returned a different input amount");
     if (order.outAmount === "0" || order.inAmount === "0") {
       throw new NoRouteError(`No route for ${inputMint} to ${outputMint}: zero amount`);
     }
@@ -257,7 +260,7 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
     const amountRaw = assertQuoteRequest(request);
     const order = await fetchOrder(request, { amount: amountRaw.toString() }, orderSchema);
     if (!("outAmount" in order)) throw noRouteFrom(request, order);
-    return toExecutionQuote(order, request);
+    return toExecutionQuote(order, request, amountRaw);
   }
 
   async function getOrder(request: OrderRequest): Promise<Order> {
@@ -269,7 +272,7 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
       z.union([takerOrderSchema, orderErrorSchema]),
     );
     if (!("outAmount" in order)) throw noRouteFrom(request, order);
-    const quote = toExecutionQuote(order, request);
+    const quote = toExecutionQuote(order, request, amountRaw);
     if (order.taker && order.taker !== request.taker) throw new Error("Jupiter order returned a different taker");
     if (!order.transaction) {
       const code = order.errorCode === null || order.errorCode === undefined ? Number.NaN : Number(order.errorCode);

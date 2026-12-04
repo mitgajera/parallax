@@ -24,7 +24,7 @@ function clientWith(replies: Reply[], apiKey?: string) {
       headers: { "content-type": "application/json" },
     });
   });
-  const client = createJupiterClient({ apiKey, fetchImpl, rateLimiter: immediate, executeRateLimiter: immediate });
+  const client = createJupiterClient({ apiKey, fetchImpl, rateLimiter: immediate, orderRateLimiter: immediate, executeRateLimiter: immediate });
   return { client, fetchImpl };
 }
 
@@ -61,6 +61,11 @@ describe("jupiter getOrder", () => {
     expect(url.pathname).toBe("/swap/v2/order");
     expect(url.searchParams.get("taker")).toBe(TAKER);
     expect(url.searchParams.get("amount")).toBe("100000000");
+  });
+
+  it("rejects an ExactIn order that spends a different input amount", async () => {
+    const { client } = clientWith([{ body: { ...withTx, inAmount: "100000001" } }]);
+    await expect(client.getOrder(orderRequest)).rejects.toThrow("Jupiter order returned a different input amount");
   });
 
   it("ignores priceImpact when pricing an order", async () => {
@@ -134,7 +139,7 @@ describe("jupiter execute", () => {
     const fetchImpl = vi.fn<typeof fetch>(async () => {
       throw new TypeError("network down");
     });
-    const client = createJupiterClient({ fetchImpl, rateLimiter: immediate, executeRateLimiter: immediate });
+    const client = createJupiterClient({ fetchImpl, rateLimiter: immediate, orderRateLimiter: immediate, executeRateLimiter: immediate });
     await expect(client.execute(input)).rejects.toBeInstanceOf(HttpError);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });

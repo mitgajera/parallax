@@ -30,7 +30,7 @@ function clientWith(replies: Reply[], apiKey?: string) {
       headers: { "content-type": "application/json" },
     });
   });
-  const client = createJupiterClient({ apiKey, fetchImpl, rateLimiter: immediate });
+  const client = createJupiterClient({ apiKey, fetchImpl, rateLimiter: immediate, orderRateLimiter: immediate });
   const urls = () => fetchImpl.mock.calls.map(([url]) => new URL(String(url)));
   return { client, fetchImpl, urls };
 }
@@ -207,7 +207,7 @@ describe("jupiter buildLadder", () => {
 
   it("requests sell quotes with converted raw amounts and skips sizes with no route", async () => {
     const { client, urls } = clientWith([
-      { body: { ...orderSell, inputMint: NVDAX, outputMint: USDC_MINT } },
+      { body: { ...orderSell, inputMint: NVDAX, outputMint: USDC_MINT, inAmount: "53333333" } },
       { status: 400, body: { error: "no route" } },
     ]);
     const result = await client.buildLadder({
@@ -224,13 +224,13 @@ describe("jupiter buildLadder", () => {
       [NVDAX, "2666666667"],
     ]);
     expect(result.points).toEqual([
-      { sizeUsd: 100, effectivePricePerShareUsd: 99.48534275033859 / (0.65 * 1.25) },
+      { sizeUsd: 100, effectivePricePerShareUsd: 99.48534275033859 / (0.53333333 * 1.25) },
     ]);
     expect(result.skipped.map((s) => s.sizeUsd)).toEqual([5000, -1]);
   });
 
   it("requests buy quotes in USDC raw units", async () => {
-    const { client, urls } = clientWith([{ body: orderBuy100 }, { body: orderBuy100 }]);
+    const { client, urls } = clientWith([{ body: orderBuy100 }, { body: { ...orderBuy100, inAmount: "5000000000" } }]);
     const result = await client.buildLadder({
       tokenMint: NVDAX,
       tokenDecimals: 8,
