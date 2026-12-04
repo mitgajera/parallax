@@ -88,6 +88,7 @@ export interface ExecutionQuote {
   outputMint: string;
   inAmountRaw: string;
   outAmountRaw: string;
+  minOutAmountRaw?: string | null;
   inUsd: number;
   outUsd: number;
   effectivePricePerShareUsd: number;

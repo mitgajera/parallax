@@ -1,10 +1,18 @@
-import type { z } from "zod";
+import { z } from "zod";
 import type { ExecutionQuote, LadderPoint, ScaledUiMultiplier, TokenQuote } from "@/lib/domain/types";
 import { serverEnv } from "@/lib/env";
 import { activeMultiplier, rawToUiAmount } from "@/lib/pricing/units";
 import { fetchJson, HttpError } from "@/lib/sources/http";
 import { createRateLimiter, type RateLimiter } from "@/lib/sources/rate-limit";
-import { orderSchema, priceEntrySchema, priceResponseSchema, searchResponseSchema } from "./schemas";
+import {
+  executeResponseSchema,
+  orderErrorSchema,
+  orderSchema,
+  priceEntrySchema,
+  priceResponseSchema,
+  searchResponseSchema,
+  takerOrderSchema,
+} from "./schemas";
 
 export const JUPITER_BASE_URL = "https://api.jup.ag";
 export const JUPITER_KEYLESS_INTERVAL_MS = 2100;
@@ -12,6 +20,8 @@ export const JUPITER_KEYED_INTERVAL_MS = 1100;
 export const PRICE_BATCH_SIZE = 50;
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const USDC_DECIMALS = 6;
+export const EXECUTE_INTERVAL_MS = 100;
+export const EXECUTE_TIMEOUT_MS = 45_000;
 
 const MINT_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -42,8 +52,29 @@ export interface LadderRequest {
   now: number;
 }
 
+export interface OrderRequest extends ExecutionQuoteRequest {
+  taker: string;
+}
+
+export interface Order extends ExecutionQuote {
+  requestId: string;
+  transaction: string;
+}
+
+export interface ExecuteInput {
+  signedTransaction: string;
+  requestId: string;
+}
+
+export interface ExecuteResult {
+  status: "Success" | "Failed";
+  signature: string | null;
+  code: number;
+}
+
 export interface LadderResult {
   points: LadderPoint[];
+  routers: string[];
   skipped: Array<{ sizeUsd: number; reason: string }>;
 }
 
@@ -58,6 +89,8 @@ export interface Lookalike {
 export interface JupiterClient {
   getPrices(mints: string[], now: number): Promise<Map<string, PriceResult>>;
   getExecutionQuote(request: ExecutionQuoteRequest): Promise<ExecutionQuote>;
+  getOrder(request: OrderRequest): Promise<Order>;
+  execute(input: ExecuteInput): Promise<ExecuteResult>;
   buildLadder(request: LadderRequest): Promise<LadderResult>;
   findLookalikes(input: { query: string; verifiedMints: Set<string> }): Promise<Lookalike[]>;
 }
@@ -66,12 +99,23 @@ export interface JupiterClientOptions {
   apiKey?: string;
   fetchImpl?: typeof fetch;
   rateLimiter?: RateLimiter;
+  executeRateLimiter?: RateLimiter;
 }
 
 export class NoRouteError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "NoRouteError";
+  }
+}
+
+export class OrderUnavailableError extends Error {
+  constructor(
+    readonly errorCode: number | null,
+    readonly router: string,
+  ) {
+    super(`Jupiter could not build a transaction (router ${router}, code ${errorCode ?? "none"})`);
+    this.name = "OrderUnavailableError";
   }
 }
 
@@ -102,6 +146,7 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
   const { apiKey, fetchImpl } = options;
   const rateLimiter =
     options.rateLimiter ?? createRateLimiter(apiKey ? JUPITER_KEYED_INTERVAL_MS : JUPITER_KEYLESS_INTERVAL_MS);
+  const executeRateLimiter = options.executeRateLimiter ?? createRateLimiter(EXECUTE_INTERVAL_MS);
   const headers: Record<string, string> = apiKey ? { "x-api-key": apiKey } : {};
 
   function get<S extends z.ZodType>(path: string, params: Record<string, string>, schema: S): Promise<z.infer<S>> {
@@ -143,25 +188,42 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
     return result;
   }
 
-  async function getExecutionQuote(request: ExecutionQuoteRequest): Promise<ExecutionQuote> {
-    const { inputMint, outputMint, tokenSide, now } = request;
-    assertMint(inputMint);
-    assertMint(outputMint);
+  type PricedOrder = Pick<
+    z.infer<typeof takerOrderSchema>,
+    "inputMint" | "outputMint" | "inAmount" | "outAmount" | "otherAmountThreshold" | "inUsdValue" | "outUsdValue" | "feeBps" | "router"
+  >;
+
+  function assertQuoteRequest(request: ExecutionQuoteRequest): bigint {
+    assertMint(request.inputMint);
+    assertMint(request.outputMint);
     const amountRaw = BigInt(request.amountRaw);
     if (amountRaw <= 0n) throw new RangeError("Quote amount must be positive");
+    return amountRaw;
+  }
 
-    let order: z.infer<typeof orderSchema>;
+  async function fetchOrder<S extends z.ZodType>(
+    request: ExecutionQuoteRequest,
+    params: Record<string, string>,
+    schema: S,
+  ): Promise<z.infer<S>> {
+    const { inputMint, outputMint } = request;
     try {
-      order = await get("/swap/v2/order", { inputMint, outputMint, amount: amountRaw.toString() }, orderSchema);
+      return await get("/swap/v2/order", { inputMint, outputMint, ...params }, schema);
     } catch (error) {
       if (error instanceof HttpError && error.status >= 400 && error.status < 500 && error.status !== 429) {
         throw new NoRouteError(`No route for ${inputMint} to ${outputMint} (HTTP ${error.status})`);
       }
       throw error;
     }
-    if (!("outAmount" in order)) {
-      throw new NoRouteError(`No route for ${inputMint} to ${outputMint}: ${order.errorCode ?? order.error ?? order.errorMessage}`);
-    }
+  }
+
+  function noRouteFrom(request: ExecutionQuoteRequest, body: z.infer<typeof orderErrorSchema>): NoRouteError {
+    const reason = body.errorCode ?? body.error ?? body.errorMessage;
+    return new NoRouteError(`No route for ${request.inputMint} to ${request.outputMint}: ${reason}`);
+  }
+
+  function toExecutionQuote(order: PricedOrder, request: ExecutionQuoteRequest): ExecutionQuote {
+    const { inputMint, outputMint, tokenSide, now } = request;
     if (order.inputMint !== inputMint || order.outputMint !== outputMint) {
       throw new Error("Jupiter order returned mismatched mints");
     }
@@ -181,6 +243,7 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
       outputMint,
       inAmountRaw: order.inAmount,
       outAmountRaw: order.outAmount,
+      minOutAmountRaw: order.otherAmountThreshold ?? null,
       inUsd: order.inUsdValue,
       outUsd: order.outUsdValue,
       effectivePricePerShareUsd: usd / shares,
@@ -190,10 +253,60 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
     };
   }
 
+  async function getExecutionQuote(request: ExecutionQuoteRequest): Promise<ExecutionQuote> {
+    const amountRaw = assertQuoteRequest(request);
+    const order = await fetchOrder(request, { amount: amountRaw.toString() }, orderSchema);
+    if (!("outAmount" in order)) throw noRouteFrom(request, order);
+    return toExecutionQuote(order, request);
+  }
+
+  async function getOrder(request: OrderRequest): Promise<Order> {
+    const amountRaw = assertQuoteRequest(request);
+    assertMint(request.taker);
+    const order = await fetchOrder(
+      request,
+      { amount: amountRaw.toString(), taker: request.taker },
+      z.union([takerOrderSchema, orderErrorSchema]),
+    );
+    if (!("outAmount" in order)) throw noRouteFrom(request, order);
+    const quote = toExecutionQuote(order, request);
+    if (order.taker && order.taker !== request.taker) throw new Error("Jupiter order returned a different taker");
+    if (!order.transaction) {
+      const code = order.errorCode === null || order.errorCode === undefined ? Number.NaN : Number(order.errorCode);
+      throw new OrderUnavailableError(Number.isFinite(code) ? code : null, order.router);
+    }
+    return { ...quote, requestId: order.requestId, transaction: order.transaction };
+  }
+
+  async function execute({ signedTransaction, requestId }: ExecuteInput): Promise<ExecuteResult> {
+    if (!signedTransaction || !requestId) throw new RangeError("signedTransaction and requestId are required");
+    const endpoint = "api.jup.ag/swap/v2/execute";
+    return executeRateLimiter.schedule(async () => {
+      let response: Response;
+      try {
+        response = await (fetchImpl ?? fetch)(`${JUPITER_BASE_URL}/swap/v2/execute`, {
+          method: "POST",
+          headers: { accept: "application/json", "content-type": "application/json", ...headers },
+          body: JSON.stringify({ signedTransaction, requestId }),
+          signal: AbortSignal.timeout(EXECUTE_TIMEOUT_MS),
+        });
+      } catch (error) {
+        throw new HttpError(0, endpoint, `Request to ${endpoint} failed: ${(error as Error).name}`);
+      }
+      const body: unknown = await response.json().catch(() => null);
+      const parsed = executeResponseSchema.safeParse(body);
+      if (!parsed.success) {
+        throw new HttpError(response.status, endpoint, `Request to ${endpoint} returned ${response.status} with an unexpected body`);
+      }
+      return { status: parsed.data.status, signature: parsed.data.signature || null, code: parsed.data.code };
+    });
+  }
+
   async function buildLadder(request: LadderRequest): Promise<LadderResult> {
     const { tokenMint, tokenDecimals, tokenMultiplier, tokenPricePerShareUsd, side, sizesUsd, now } = request;
     if (!(tokenPricePerShareUsd > 0)) throw new RangeError("Token price per share must be positive");
     const points: LadderPoint[] = [];
+    const routers = new Set<string>();
     const skipped: LadderResult["skipped"] = [];
     for (const sizeUsd of sizesUsd) {
       if (!(sizeUsd > 0)) {
@@ -226,12 +339,13 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
                 now,
               });
         points.push({ sizeUsd, effectivePricePerShareUsd: quote.effectivePricePerShareUsd });
+        routers.add(quote.router);
       } catch (error) {
         if (!(error instanceof NoRouteError)) throw error;
         skipped.push({ sizeUsd, reason: error.message });
       }
     }
-    return { points, skipped };
+    return { points, routers: [...routers], skipped };
   }
 
   async function findLookalikes({ query, verifiedMints }: { query: string; verifiedMints: Set<string> }): Promise<Lookalike[]> {
@@ -250,7 +364,7 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
       }));
   }
 
-  return { getPrices, getExecutionQuote, buildLadder, findLookalikes };
+  return { getPrices, getExecutionQuote, getOrder, execute, buildLadder, findLookalikes };
 }
 
 export function sellAmountRaw(

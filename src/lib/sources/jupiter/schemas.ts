@@ -29,24 +29,27 @@ export const priceEntrySchema = z.object({
 
 export const priceResponseSchema = z.record(z.string(), z.unknown());
 
+export const orderErrorSchema = z
+  .object({
+    error: z.string().optional(),
+    errorCode: z.union([z.string(), z.number()]).optional(),
+    errorMessage: z.string().optional(),
+  })
+  .refine((body) => body.error !== undefined || body.errorCode !== undefined || body.errorMessage !== undefined);
+
 export const orderSchema = z.union([
   z.object({
     inputMint: z.string(),
     outputMint: z.string(),
     inAmount: rawAmount,
     outAmount: rawAmount,
+    otherAmountThreshold: rawAmount.nullish(),
     inUsdValue: z.number(),
     outUsdValue: z.number(),
     feeBps: z.number(),
     router: z.string(),
   }),
-  z
-    .object({
-      error: z.string().optional(),
-      errorCode: z.union([z.string(), z.number()]).optional(),
-      errorMessage: z.string().optional(),
-    })
-    .refine((body) => body.error !== undefined || body.errorCode !== undefined || body.errorMessage !== undefined),
+  orderErrorSchema,
 ]);
 
 export const searchResponseSchema = z.array(
@@ -59,3 +62,25 @@ export const searchResponseSchema = z.array(
     isVerified: z.boolean().nullish(),
   }),
 );
+
+export const takerOrderSchema = z.object({
+  inputMint: z.string(),
+  outputMint: z.string(),
+  inAmount: rawAmount,
+  outAmount: rawAmount,
+  otherAmountThreshold: rawAmount.nullish(),
+  inUsdValue: z.number(),
+  outUsdValue: z.number(),
+  feeBps: z.number(),
+  router: z.string(),
+  requestId: z.string().min(1).max(256),
+  transaction: z.string().nullable(),
+  taker: z.string().nullish(),
+  errorCode: z.union([z.number(), z.string()]).nullish(),
+});
+
+export const executeResponseSchema = z.object({
+  status: z.enum(["Success", "Failed"]),
+  signature: z.string().nullish(),
+  code: z.number().int(),
+});
