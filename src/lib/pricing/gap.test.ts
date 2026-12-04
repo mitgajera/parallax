@@ -77,6 +77,17 @@ describe("classifyGap", () => {
   it("computes a positive gap for a token above the reference", () => {
     const verdict = classifyGap(input({ tokenPricePerShareUsd: 160, reference: { ...reference, price: 128 } }));
     expect(verdict.gapPct).toBeCloseTo(25, 12);
+    expect(verdict.kind).toBe("premium");
+  });
+
+  it("never treats a gap beyond 25% as actionable, since it signals a unit or data mismatch", () => {
+    const ewyx = classifyGap(input({ tokenPricePerShareUsd: 563.85, reference: { ...reference, price: 155.19 } }));
+    expect(ewyx.kind).toBe("drift");
+    if (ewyx.kind === "drift") expect(ewyx.reason).toBe("implausible_gap");
+    expect(ewyx.gapPct).toBeCloseTo(263.33, 2);
+    const deepDiscount = classifyGap(input({ tokenPricePerShareUsd: 70, reference: { ...reference, price: 100 } }));
+    if (deepDiscount.kind === "drift") expect(deepDiscount.reason).toBe("implausible_gap");
+    expect(deepDiscount.kind).toBe("drift");
   });
 
   it.each([

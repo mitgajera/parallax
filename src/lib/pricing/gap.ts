@@ -4,6 +4,7 @@ export const DEFAULT_MAX_REFERENCE_AGE_MS = 10 * 60 * 1000;
 export const DEFAULT_MAX_TOKEN_AGE_MS = 10 * 60 * 1000;
 export const MAX_CLOCK_SKEW_MS = 60 * 1000;
 export const MAX_SESSION_AGE_MS = 60 * 1000;
+export const MAX_PLAUSIBLE_GAP_PCT = 25;
 
 export interface ClassifyGapInput {
   tokenPricePerShareUsd: number;
@@ -32,7 +33,14 @@ function isFresh(now: number, observedAt: number, maxAgeMs: number): boolean {
   return age >= -MAX_CLOCK_SKEW_MS && age <= maxAgeMs;
 }
 
-function driftReason(session: SessionState, now: number, tokenFresh: boolean, referenceFresh: boolean): DriftReason | null {
+function driftReason(
+  session: SessionState,
+  now: number,
+  tokenFresh: boolean,
+  referenceFresh: boolean,
+  gapPct: number,
+): DriftReason | null {
+  if (Math.abs(gapPct) > MAX_PLAUSIBLE_GAP_PCT) return "implausible_gap";
   if (!tokenFresh) return "stale_token";
   if (session.session === "pre") return "pre_market";
   if (session.session === "post") return "post_market";
@@ -66,7 +74,7 @@ export function classifyGap(input: ClassifyGapInput): GapVerdict {
   const gapPct = (tokenPricePerShareUsd / reference.price - 1) * 100;
   const tokenFresh = isFresh(now, tokenObservedAt, maxTokenAgeMs);
   const referenceFresh = isFresh(now, reference.observedAt, maxReferenceAgeMs);
-  const reason = driftReason(session, now, tokenFresh, referenceFresh);
+  const reason = driftReason(session, now, tokenFresh, referenceFresh, gapPct);
 
   if (reason === null) {
     return { kind: "premium", actionable: true, gapPct, tokenPricePerShareUsd, reference };

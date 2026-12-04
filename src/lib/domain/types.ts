@@ -106,7 +106,8 @@ export type DriftReason =
   | "pre_market"
   | "post_market"
   | "stale_reference"
-  | "stale_token";
+  | "stale_token"
+  | "implausible_gap";
 
 export type GapVerdict =
   | {
