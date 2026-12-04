@@ -38,7 +38,10 @@ async function recordOnce(started: number): Promise<RecorderResult & { durationM
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!isAuthorizedCron(request.headers.get("authorization"), process.env.CRON_SECRET)) {
+  const authorization = request.headers.get("authorization");
+  if (!isAuthorizedCron(authorization, process.env.CRON_SECRET)) {
+    const [scheme = "", token = ""] = (authorization ?? "").trim().split(/\s+/, 2);
+    console.warn("cron auth rejected:", { headerPresent: authorization !== null, scheme, tokenLength: token.length });
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
