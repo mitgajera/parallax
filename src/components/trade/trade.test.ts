@@ -1,0 +1,334 @@
+import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { describe, expect, it } from "vitest";
+import type { Asset } from "@/lib/domain/types";
+import type { QuoteResponse } from "@/lib/trade/types";
+import { quoteMatchesRequest, quoteResponseSchema } from "./api";
+import { addPaperTrade, PAPER_MAX_TRADES, PAPER_STORAGE_KEY, paperPnl, parsePaperBook, readPaperBook, removeTradesForMint, serializePaperBook, writePaperBook, type PaperTrade } from "./paper";
+import { receiptLines, referenceComparison } from "./receipt";
+import { findTradeListing } from "./registry-lookup";
+import {
+  formatCountdown,
+  formatTokenAmount,
+  isUserRejection,
+  localDeadline,
+  nextRefreshDelay,
+  parseServerDate,
+  parseSizeInput,
+  parseTicketParams,
+  quoteErrorMessage,
+} from "./ticket-model";
+import { base64ToBytes, bytesToBase64, decodeOrderTransaction, encodeSignedTransaction } from "./tx";
+
+const TOKEN_MINT = "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB";
+const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
+function quote(overrides: Partial<QuoteResponse> = {}): QuoteResponse {
+  return {
+    mint: TOKEN_MINT,
+    side: "buy",
+    sizeUsd: 100,
+    input: { mint: USDC_MINT, symbol: "USDC", decimals: 6, amountRaw: "100000000", amountUi: 100, usd: 100 },
+    output: { mint: TOKEN_MINT, symbol: "TSLAx", decimals: 8, amountRaw: "28571428", amountUi: 0.28571428, usd: 99.6 },
+    minOutput: null,
+    effectivePricePerShareUsd: 350,
+    referencePrice: 348,
+    referenceObservedAt: 1_000_000 - 60_000,
+    vsReferencePct: 0.57,
+    feeBps: 5,
+    router: "iris",
+    observedAt: 1_000_000,
+    expiresAt: 1_030_000,
+    order: null,
+    ...overrides,
+  };
+}
+
+describe("parseSizeInput", () => {
+  it("accepts plain amounts, dollar signs and thousands separators", () => {
+    expect(parseSizeInput("250")).toEqual({ ok: true, value: 250 });
+    expect(parseSizeInput(" $1,000.50 ")).toEqual({ ok: true, value: 1000.5 });
+    expect(parseSizeInput("10")).toEqual({ ok: true, value: 10 });
+    expect(parseSizeInput("50000")).toEqual({ ok: true, value: 50000 });
+  });
+
+  it("rejects empty, malformed and out of range sizes with specific messages", () => {
+    expect(parseSizeInput("")).toEqual({ ok: false, error: "Enter a size in USD." });
+    expect(parseSizeInput("abc").ok).toBe(false);
+    expect(parseSizeInput("-5").ok).toBe(false);
+    expect(parseSizeInput("1e3").ok).toBe(false);
+    expect(parseSizeInput("10.123").ok).toBe(false);
+    expect(parseSizeInput("9.99")).toEqual({ ok: false, error: "Minimum size is $10." });
+    expect(parseSizeInput("50000.01")).toEqual({ ok: false, error: "Maximum size is $50,000." });
+  });
+});
+
+describe("parseTicketParams", () => {
+  it("reads side and a valid size", () => {
+    expect(parseTicketParams({ side: "sell", size: "1000" })).toEqual({ side: "sell", sizeInput: "1000" });
+  });
+
+  it("falls back to buy and $100 for missing or invalid params", () => {
+    expect(parseTicketParams({})).toEqual({ side: "buy", sizeInput: "100" });
+    expect(parseTicketParams({ side: "short", size: "999999" })).toEqual({ side: "buy", sizeInput: "100" });
+    expect(parseTicketParams({ side: ["sell", "buy"], size: ["20"] })).toEqual({ side: "sell", sizeInput: "20" });
+  });
+});
+
+describe("quoteErrorMessage", () => {
+  it("maps statuses to plain language", () => {
+    expect(quoteErrorMessage(429, null)).toMatch(/Too many quote requests/);
+    expect(quoteErrorMessage(422, null)).toMatch(/No route/);
+    expect(quoteErrorMessage(502, "boom")).toMatch(/did not respond/);
+    expect(quoteErrorMessage(404, null)).toMatch(/not in the verified registry/);
+    expect(quoteErrorMessage(400, "sizeUsd too small")).toContain("sizeUsd too small");
+    expect(quoteErrorMessage(0, null)).toMatch(/Could not get a quote/);
+  });
+});
+
+describe("quote expiry", () => {
+  it("uses the server clock from the Date header when available", () => {
+    expect(localDeadline({ expiresAt: 1_030_000, observedAt: 1_000_000, serverNow: 1_010_000, receivedAt: 5_000 })).toBe(25_000);
+  });
+
+  it("falls back to observedAt and never goes negative", () => {
+    expect(localDeadline({ expiresAt: 1_030_000, observedAt: 1_000_000, serverNow: null, receivedAt: 5_000 })).toBe(35_000);
+    expect(localDeadline({ expiresAt: 1_000_000, observedAt: 1_000_000, serverNow: 2_000_000, receivedAt: 5_000 })).toBe(5_000);
+  });
+
+  it("ignores a server clock earlier than the quote", () => {
+    expect(localDeadline({ expiresAt: 1_030_000, observedAt: 1_000_000, serverNow: 900_000, receivedAt: 0 })).toBe(30_000);
+  });
+
+  it("parses HTTP dates", () => {
+    expect(parseServerDate("Wed, 02 Dec 2026 15:00:00 GMT")).toBe(Date.UTC(2026, 11, 2, 15));
+    expect(parseServerDate("nonsense")).toBeNull();
+    expect(parseServerDate(null)).toBeNull();
+  });
+
+  it("formats a countdown and clamps at zero", () => {
+    expect(formatCountdown(65_000)).toBe("1:05");
+    expect(formatCountdown(400)).toBe("0:01");
+    expect(formatCountdown(-1)).toBe("0:00");
+  });
+
+  it("never schedules an automatic refresh sooner than 10 seconds", () => {
+    expect(nextRefreshDelay(1_000, 0)).toBe(10_000);
+    expect(nextRefreshDelay(25_000, 0)).toBe(25_000);
+    expect(nextRefreshDelay(0, 5_000)).toBe(10_000);
+  });
+});
+
+describe("isUserRejection", () => {
+  it("detects wallet rejections in common shapes", () => {
+    expect(isUserRejection({ code: 4001 })).toBe(true);
+    expect(isUserRejection(new Error("User rejected the request."))).toBe(true);
+    expect(isUserRejection({ name: "WalletSignTransactionError", message: "", error: { code: 4001 } })).toBe(true);
+    expect(isUserRejection({ message: "failed", cause: { message: "Transaction cancelled" } })).toBe(true);
+  });
+
+  it("does not treat real failures as rejections", () => {
+    expect(isUserRejection(new Error("Blockhash not found"))).toBe(false);
+    expect(isUserRejection(null)).toBe(false);
+    expect(isUserRejection("rejected")).toBe(false);
+  });
+});
+
+describe("formatTokenAmount", () => {
+  it("scales precision with size and token decimals", () => {
+    expect(formatTokenAmount(1234.5678, 6)).toBe("1,234.57");
+    expect(formatTokenAmount(12.345678, 6)).toBe("12.3457");
+    expect(formatTokenAmount(0.28571428, 8)).toBe("0.28571428");
+    expect(formatTokenAmount(5, 0)).toBe("5");
+    expect(formatTokenAmount(Number.NaN, 6)).toBe("n/a");
+  });
+});
+
+describe("paper book", () => {
+  const trade: PaperTrade = { id: "a", mint: TOKEN_MINT, symbol: "TSLAx", side: "buy", sizeUsd: 100, entryPricePerShareUsd: 350, at: 1 };
+
+  it("round trips through serialization", () => {
+    expect(parsePaperBook(serializePaperBook([trade]))).toEqual([trade]);
+  });
+
+  it("rejects malformed storage and drops invalid trades", () => {
+    expect(parsePaperBook(null)).toEqual([]);
+    expect(parsePaperBook("{not json")).toEqual([]);
+    expect(parsePaperBook(JSON.stringify({ version: 2, trades: [trade] }))).toEqual([]);
+    expect(parsePaperBook(JSON.stringify([trade]))).toEqual([]);
+    const mixed = JSON.stringify({ version: 1, trades: [trade, { ...trade, sizeUsd: -1 }, { ...trade, side: "long" }, "x"] });
+    expect(parsePaperBook(mixed)).toEqual([trade]);
+  });
+
+  it("caps the book and keeps newest first", () => {
+    let book: PaperTrade[] = [];
+    for (let i = 0; i < PAPER_MAX_TRADES + 5; i++) book = addPaperTrade(book, { ...trade, id: String(i) });
+    expect(book).toHaveLength(PAPER_MAX_TRADES);
+    expect(book[0].id).toBe(String(PAPER_MAX_TRADES + 4));
+  });
+
+  it("clears trades for one mint only", () => {
+    expect(removeTradesForMint([trade, { ...trade, id: "b", mint: USDC_MINT }], TOKEN_MINT).map((t) => t.id)).toEqual(["b"]);
+  });
+
+  it("survives storage that throws", () => {
+    const throwing = {
+      getItem: () => {
+        throw new Error("denied");
+      },
+      setItem: () => {
+        throw new Error("quota");
+      },
+    };
+    expect(readPaperBook(throwing)).toEqual([]);
+    expect(writePaperBook(throwing, [trade])).toBe(false);
+    expect(readPaperBook(null)).toEqual([]);
+    expect(writePaperBook(null, [trade])).toBe(false);
+  });
+
+  it("writes under the versioned key", () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    expect(writePaperBook(storage, [trade])).toBe(true);
+    expect(store.has(PAPER_STORAGE_KEY)).toBe(true);
+    expect(readPaperBook(storage)).toEqual([trade]);
+  });
+});
+
+describe("paperPnl", () => {
+  it("gains on a buy when the price rises", () => {
+    const pnl = paperPnl({ side: "buy", sizeUsd: 1000, entryPricePerShareUsd: 100 }, 102);
+    expect(pnl?.pnlPct).toBeCloseTo(2, 9);
+    expect(pnl?.pnlUsd).toBeCloseTo(20, 9);
+  });
+
+  it("gains on a sell when the price falls", () => {
+    const pnl = paperPnl({ side: "sell", sizeUsd: 1000, entryPricePerShareUsd: 100 }, 99);
+    expect(pnl?.pnlPct).toBeCloseTo(1, 9);
+    expect(pnl?.pnlUsd).toBeCloseTo(10, 9);
+  });
+
+  it("returns null without a valid mark", () => {
+    expect(paperPnl({ side: "buy", sizeUsd: 1000, entryPricePerShareUsd: 100 }, null)).toBeNull();
+    expect(paperPnl({ side: "buy", sizeUsd: 1000, entryPricePerShareUsd: 100 }, 0)).toBeNull();
+    expect(paperPnl({ side: "buy", sizeUsd: 1000, entryPricePerShareUsd: 100 }, Number.NaN)).toBeNull();
+  });
+});
+
+describe("quote response checks", () => {
+  it("validates the contract shape", () => {
+    expect(quoteResponseSchema.safeParse(quote()).success).toBe(true);
+    expect(quoteResponseSchema.safeParse({ ...quote(), feeBps: "5" }).success).toBe(false);
+    expect(quoteResponseSchema.safeParse({ ...quote(), input: { ...quote().input, amountRaw: "-1" } }).success).toBe(false);
+  });
+
+  it("matches the request it answers, including the token leg", () => {
+    const request = { mint: TOKEN_MINT, side: "buy" as const, sizeUsd: 100 };
+    expect(quoteMatchesRequest(quote(), request)).toBe(true);
+    expect(quoteMatchesRequest(quote({ sizeUsd: 200 }), request)).toBe(false);
+    expect(quoteMatchesRequest(quote({ side: "sell" }), request)).toBe(false);
+    const swapped = quote({ output: { ...quote().output, mint: USDC_MINT } });
+    expect(quoteMatchesRequest(swapped, request)).toBe(false);
+  });
+
+  it("requires an order when a taker was given", () => {
+    const request = { mint: TOKEN_MINT, side: "buy" as const, sizeUsd: 100, taker: "x" };
+    expect(quoteMatchesRequest(quote(), request)).toBe(false);
+    expect(quoteMatchesRequest(quote({ order: { requestId: "r", transaction: "t" } }), request)).toBe(true);
+  });
+});
+
+describe("receiptLines", () => {
+  it("lists exactly what will be signed", () => {
+    const wallet = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+    const lines = receiptLines(quote({ order: { requestId: "0123456789abcdef", transaction: "t" } }), wallet);
+    const byLabel = Object.fromEntries(lines.map((line) => [line.label, line]));
+    expect(byLabel["From wallet"].value).toBe("9xQe…VFin");
+    expect(byLabel["You pay"].value).toBe("100 USDC");
+    expect(byLabel["You pay"].detail).toContain("EPjF…Dt1v");
+    expect(byLabel["You receive (quoted)"].value).toBe("0.28571428 TSLAx");
+    expect(byLabel["You receive (quoted)"].detail).toContain("XsDo…HzoB");
+    expect(byLabel.Router.value).toBe("iris");
+    expect(byLabel.Fee.value).toBe("5 bps");
+    expect(byLabel.Request.value).toBe("0123…cdef");
+  });
+});
+
+describe("registry lookup", () => {
+  const registry: Asset[] = [
+    {
+      rwaId: "tesla",
+      name: "Tesla",
+      ticker: "TSLA",
+      assetClass: "stock",
+      referenceSymbol: "TSLA",
+      tokens: [{ coinId: "tesla-xstock", symbol: "TSLAx", issuerId: null, issuerName: "xStocks", mint: TOKEN_MINT }],
+    },
+  ];
+
+  it("finds verified mints only", () => {
+    expect(findTradeListing(registry, TOKEN_MINT)?.ticker).toBe("TSLA");
+    expect(findTradeListing(registry, USDC_MINT)).toBeNull();
+    expect(findTradeListing(registry, "")).toBeNull();
+    expect(findTradeListing(registry, "x".repeat(65))).toBeNull();
+  });
+});
+
+describe("transaction encoding", () => {
+  function sampleTransaction(payer: PublicKey): string {
+    const message = new TransactionMessage({
+      payerKey: payer,
+      recentBlockhash: "11111111111111111111111111111111",
+      instructions: [],
+    }).compileToV0Message();
+    return bytesToBase64(new VersionedTransaction(message).serialize());
+  }
+
+  it("round trips base64", () => {
+    const bytes = new Uint8Array([0, 1, 2, 250, 255]);
+    expect(Array.from(base64ToBytes(bytesToBase64(bytes)))).toEqual([0, 1, 2, 250, 255]);
+  });
+
+  it("decodes an order paid by the connected wallet and re-encodes it", () => {
+    const payer = Keypair.generate().publicKey;
+    const base64 = sampleTransaction(payer);
+    const decoded = decodeOrderTransaction(base64, payer.toBase58());
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) expect(encodeSignedTransaction(decoded.transaction)).toBe(base64);
+  });
+
+  it("refuses a transaction paid by another wallet", () => {
+    const base64 = sampleTransaction(Keypair.generate().publicKey);
+    const decoded = decodeOrderTransaction(base64, Keypair.generate().publicKey.toBase58());
+    expect(decoded).toEqual({ ok: false, error: "The transaction is not paid by your connected wallet. Not signing it." });
+  });
+
+  it("refuses unreadable bytes", () => {
+    expect(decodeOrderTransaction("AAAA", "x").ok).toBe(false);
+  });
+});
+
+describe("referenceComparison", () => {
+  it("colours a fresh reference as premium or discount", () => {
+    expect(referenceComparison(quote({ vsReferencePct: 0.57 }))).toEqual({ text: "+0.57% above real", tone: "premium" });
+    expect(referenceComparison(quote({ vsReferencePct: -1.2 }))).toEqual({ text: "−1.20% below real", tone: "discount" });
+  });
+
+  it("labels a reference older than 10 minutes as last-close drift, never premium or discount", () => {
+    const closed = referenceComparison(quote({ vsReferencePct: -3.9, referenceObservedAt: Date.parse("2026-12-03T21:00:00Z"), observedAt: Date.parse("2026-12-04T09:00:00Z") }));
+    expect(closed.tone).toBe("drift");
+    expect(closed.text).toBe("−3.90% vs last close at 16:00:00 ET, drift, not tradable");
+  });
+
+  it("reports a missing reference", () => {
+    expect(referenceComparison(quote({ vsReferencePct: null, referencePrice: null, referenceObservedAt: null })).tone).toBe("none");
+  });
+});
+
+describe("receiptLines minimum output", () => {
+  it("adds a receive-at-least line only when a minimum is quoted", () => {
+    const wallet = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+    expect(receiptLines(quote(), wallet).some((line) => line.label === "You receive at least")).toBe(false);
+    const withMin = receiptLines(quote({ minOutput: { mint: TOKEN_MINT, symbol: "TSLAx", decimals: 8, amountRaw: "28428571", amountUi: 0.28428571, usd: 99.1 } }), wallet);
+    expect(withMin.find((line) => line.label === "You receive at least")?.value).toBe("0.28428571 TSLAx");
+  });
+});
