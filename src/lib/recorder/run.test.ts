@@ -3,7 +3,9 @@ import { acquireLease, getState } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset, ReferenceQuote } from "@/lib/domain/types";
 import type { PriceResult } from "@/lib/sources/jupiter/client";
-import { LEASE_NAME, runRecorder, type RecorderDeps } from "./run";
+import { DEFAULT_MAX_REFERENCE_AGE_MS } from "@/lib/pricing/gap";
+import { LIQUID_SLICES } from "./plan";
+import { LEASE_NAME, METALS_REFRESH_MS, runRecorder, type RecorderDeps } from "./run";
 
 const db = await connectTestDb("test_recorder");
 
@@ -93,6 +95,13 @@ async function runAll(d: RecorderDeps, now: number, runs: number) {
   }
   return results;
 }
+
+describe("metal reference freshness", () => {
+  it("refreshes gold references often enough that a liquid gold snapshot never relies on a stale one", () => {
+    const worstAgeAtUse = METALS_REFRESH_MS + LIQUID_SLICES * 60_000;
+    expect(worstAgeAtUse).toBeLessThan(DEFAULT_MAX_REFERENCE_AGE_MS);
+  });
+});
 
 describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeout: 30_000 }, () => {
   const conn = db!;

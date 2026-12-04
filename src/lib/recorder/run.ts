@@ -35,7 +35,7 @@ import {
 export const LEASE_NAME = "recorder";
 export const LEASE_TTL_MS = 120_000;
 export const HOLIDAYS_REFRESH_MS = 12 * 60 * 60 * 1000;
-export const METALS_REFRESH_MS = 10 * 60 * 1000;
+export const METALS_REFRESH_MS = 4 * 60 * 1000;
 export const DEFAULT_MAX_REFERENCE_FETCHES = 25;
 
 export interface RecorderDeps {
