@@ -7,13 +7,14 @@ const databaseUrlSchema = z.string().regex(/^postgres(ql)?:\/\//, "DATABASE_URL 
 
 let shared: Sql | null = null;
 
-export function createSql(url: string, options: { max?: number } = {}): Sql {
+export function createSql(url: string, options: { max?: number; searchPath?: string } = {}): Sql {
   return postgres(databaseUrlSchema.parse(url), {
     max: options.max ?? 5,
     prepare: false,
     idle_timeout: 20,
     connect_timeout: 15,
     onnotice: () => {},
+    ...(options.searchPath ? { connection: { search_path: options.searchPath } } : {}),
   });
 }
 

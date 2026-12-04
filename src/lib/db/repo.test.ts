@@ -13,7 +13,7 @@ import {
 } from "./repo";
 import { connectTestDb, resetTables } from "./test-db";
 
-const db = await connectTestDb();
+const db = await connectTestDb("test_repo");
 
 const nvidia: Asset = {
   rwaId: "nvidia",

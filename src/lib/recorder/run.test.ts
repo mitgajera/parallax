@@ -5,7 +5,7 @@ import type { Asset, ReferenceQuote } from "@/lib/domain/types";
 import type { PriceResult } from "@/lib/sources/jupiter/client";
 import { LEASE_NAME, runRecorder, type RecorderDeps } from "./run";
 
-const db = await connectTestDb();
+const db = await connectTestDb("test_recorder");
 
 const OPEN = Date.parse("2026-12-03T16:00:00Z");
 const SATURDAY = Date.parse("2026-12-05T16:00:00Z");

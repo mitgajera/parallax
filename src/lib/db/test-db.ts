@@ -3,16 +3,20 @@ import { migrate } from "./migrate";
 
 const TEST_URL = process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@localhost:54329/parallax_test";
 
-export async function connectTestDb(): Promise<Sql | null> {
-  const db = createSql(TEST_URL, { max: 2 });
+export async function connectTestDb(schema: string): Promise<Sql | null> {
+  if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error(`Invalid test schema name: ${schema}`);
+  const admin = createSql(TEST_URL, { max: 1 });
   try {
-    await db`SELECT 1`;
+    await admin`SELECT 1`;
   } catch {
-    await db.end({ timeout: 1 });
+    await admin.end({ timeout: 1 });
     return null;
   }
-  await db`DROP SCHEMA public CASCADE`;
-  await db`CREATE SCHEMA public`;
+  await admin.unsafe(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+  await admin.unsafe(`CREATE SCHEMA ${schema}`);
+  await admin.end({ timeout: 5 });
+
+  const db = createSql(TEST_URL, { max: 2, searchPath: schema });
   await migrate(db);
   return db;
 }
