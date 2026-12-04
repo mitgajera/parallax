@@ -55,9 +55,10 @@ export function SessionBadge({ market, session, closedReason, nextOpenAt, nextCl
         aria-hidden
         className={cn("size-2 rounded-full", open ? "bg-premium" : "border border-drift bg-transparent")}
       />
-      <span className="font-medium text-foreground">{market}</span>
-      <span>{detail}</span>
-      <span className="num text-muted-foreground" suppressHydrationWarning>
+      <span className="font-medium whitespace-nowrap text-foreground">{market}</span>
+      <span className="hidden whitespace-nowrap sm:inline">{detail}</span>
+      <span className="sr-only sm:hidden">{detail}</span>
+      <span className="num whitespace-nowrap text-muted-foreground" suppressHydrationWarning>
         {countdown}
       </span>
     </span>
