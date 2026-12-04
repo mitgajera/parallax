@@ -1,0 +1,17 @@
+{
+  "id": "tessera-tokenized-pre-ipo-assets",
+  "name": "Tessera Tokenized Pre-IPO Assets",
+  "market_cap": null,
+  "volume_24h": null,
+  "tokens": [
+    {
+      "id": "openai-tessera-pre-ipo",
+      "symbol": "topenai",
+      "name": "OpenAI (Tessera Pre-IPO)",
+      "platforms": {
+        "solana": "oPAiAikWTaFj9RYoRFD35ccfwhnMcB3ThgBZRHSkjTZ"
+      }
+    }
+  ],
+  "updated_at": null
+}

@@ -1,0 +1,17 @@
+{
+  "id": "prestocks-ecosystem",
+  "name": "PreStocks",
+  "market_cap": 9561071.854069011,
+  "volume_24h": 340978.2136735099,
+  "tokens": [
+    {
+      "id": "openai-prestocks-2",
+      "symbol": "openai",
+      "name": "OpenAI PreStocks",
+      "platforms": {
+        "solana": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF"
+      }
+    }
+  ],
+  "updated_at": "2026-12-02T08:00:00Z"
+}

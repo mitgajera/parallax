@@ -1,0 +1,17 @@
+{
+  "id": "backpack-securities-ecosystem",
+  "name": "Backpack Securities",
+  "market_cap": 43188945.43878344,
+  "volume_24h": 37600101.99092632,
+  "tokens": [
+    {
+      "id": "nvidia-backpack-securities",
+      "symbol": "nvda",
+      "name": "Nvidia (Backpack Securities)",
+      "platforms": {
+        "solana": "NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv"
+      }
+    }
+  ],
+  "updated_at": "2026-12-02T08:00:00Z"
+}

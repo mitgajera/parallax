@@ -1,0 +1,74 @@
+[
+  {
+    "id": "aluminium-futures",
+    "symbol": "xal",
+    "name": "Aluminium",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "copper-futures",
+    "symbol": "xcu",
+    "name": "Copper",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "crude-oil-brent-futures",
+    "symbol": "bz",
+    "name": "Crude Oil Brent",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "crude-oil-wti-futures",
+    "symbol": "wti",
+    "name": "Crude Oil WTI",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "gold",
+    "symbol": "xau",
+    "name": "Gold",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "lead",
+    "symbol": "xpb",
+    "name": "Lead",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "natural-gas-futures",
+    "symbol": "natgas",
+    "name": "Natural Gas",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "nickel",
+    "symbol": "xni",
+    "name": "Nickel",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "palladium",
+    "symbol": "xpd",
+    "name": "Palladium",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "platinum",
+    "symbol": "xpt",
+    "name": "Platinum",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "silver",
+    "symbol": "xag",
+    "name": "Silver",
+    "asset_type": "commodity"
+  },
+  {
+    "id": "zinc",
+    "symbol": "xzn",
+    "name": "Zinc",
+    "asset_type": "commodity"
+  }
+]

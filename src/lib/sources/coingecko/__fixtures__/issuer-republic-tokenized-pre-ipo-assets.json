@@ -1,0 +1,17 @@
+{
+  "id": "republic-tokenized-pre-ipo-assets",
+  "name": "Republic",
+  "market_cap": 34360513.16384443,
+  "volume_24h": 221751.90791170165,
+  "tokens": [
+    {
+      "id": "openai-republic-pre-ipo",
+      "symbol": "preopai",
+      "name": "OpenAI (Republic Pre-IPO)",
+      "platforms": {
+        "solana": "8jo8yuaQj2t48rKKUy5V7txxVihDo1Ayb2HvuBwSisS3"
+      }
+    }
+  ],
+  "updated_at": "2026-12-02T08:00:00Z"
+}

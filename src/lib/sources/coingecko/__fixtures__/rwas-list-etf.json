@@ -1,0 +1,14 @@
+[
+  {
+    "id": "2x-bitcoin-strategy-etf",
+    "symbol": "bitx",
+    "name": "2x Bitcoin Strategy ETF",
+    "asset_type": "etf"
+  },
+  {
+    "id": "2x-ether-etf",
+    "symbol": "ethu",
+    "name": "2x Ether ETF",
+    "asset_type": "etf"
+  }
+]

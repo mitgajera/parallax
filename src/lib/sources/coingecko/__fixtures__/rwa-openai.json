@@ -1,0 +1,87 @@
+{
+  "id": "openai-pre-ipo",
+  "symbol": "openai",
+  "name": "OpenAI (Pre-IPO)",
+  "asset_type": "stock",
+  "web_slug": "openai-pre-ipo",
+  "tokens": [
+    {
+      "id": "openai-republic-pre-ipo",
+      "symbol": "preopai",
+      "name": "OpenAI (Republic Pre-IPO)",
+      "platforms": {
+        "solana": "8jo8yuaQj2t48rKKUy5V7txxVihDo1Ayb2HvuBwSisS3"
+      },
+      "issuer_details": {
+        "id": "republic-tokenized-pre-ipo-assets",
+        "name": "Republic"
+      }
+    },
+    {
+      "id": "openai-ondo-private-market-note",
+      "symbol": "opaipon",
+      "name": "OpenAI (Ondo Private Market Note)",
+      "platforms": {
+        "ethereum": "0x1201dcfc7c0b2ce46c7604bf104234ab42a56bbd"
+      },
+      "issuer_details": {
+        "id": "ondo-tokenized-assets",
+        "name": "Ondo Finance"
+      }
+    },
+    {
+      "id": "openai-prestocks-2",
+      "symbol": "openai",
+      "name": "OpenAI PreStocks",
+      "platforms": {
+        "solana": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF"
+      },
+      "issuer_details": {
+        "id": "prestocks-ecosystem",
+        "name": "PreStocks"
+      }
+    },
+    {
+      "id": "openai-tessera-pre-ipo",
+      "symbol": "topenai",
+      "name": "OpenAI (Tessera Pre-IPO)",
+      "platforms": {
+        "solana": "oPAiAikWTaFj9RYoRFD35ccfwhnMcB3ThgBZRHSkjTZ"
+      },
+      "issuer_details": {
+        "id": "tessera-tokenized-pre-ipo-assets",
+        "name": "Tessera Tokenized Pre-IPO Assets"
+      }
+    },
+    {
+      "id": "openai-gate-pre-ipo",
+      "symbol": "openai",
+      "name": "OpenAI (Gate Pre-IPO)",
+      "platforms": {},
+      "issuer_details": {
+        "id": "gate-ecosystem",
+        "name": "Gate"
+      }
+    }
+  ],
+  "tokenized_market_data": {
+    "current_price": 833.7480335725878,
+    "market_cap": 39770473.75467269,
+    "total_volume": 551228.7986219978,
+    "high_24h": 841.5806166599574,
+    "low_24h": 767.0194448412055,
+    "price_change_24h": 66.25808767340231,
+    "price_change_percentage_24h": 8.63309,
+    "market_cap_change_24h": -808127.8677499369,
+    "market_cap_change_percentage_24h": -1.99151,
+    "last_updated": "2026-12-02T09:11:00Z",
+    "price_change_percentage_1h_in_currency": -0.28161,
+    "price_change_percentage_24h_in_currency": 8.63309,
+    "price_change_percentage_7d_in_currency": 10.62367,
+    "price_change_percentage_14d_in_currency": -8.13019,
+    "price_change_percentage_30d_in_currency": -40.37588,
+    "price_change_percentage_200d_in_currency": -33.78397,
+    "price_change_percentage_1y_in_currency": 0.98281
+  },
+  "last_updated": "2026-12-02T09:11:00Z"
+}

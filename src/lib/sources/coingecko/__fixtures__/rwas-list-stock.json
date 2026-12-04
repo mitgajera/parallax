@@ -1,0 +1,38 @@
+[
+  {
+    "id": "apple",
+    "symbol": "aapl",
+    "name": "Apple",
+    "asset_type": "stock"
+  },
+  {
+    "id": "biogen",
+    "symbol": "biib",
+    "name": "Biogen",
+    "asset_type": "stock"
+  },
+  {
+    "id": "nvidia",
+    "symbol": "nvda",
+    "name": "Nvidia",
+    "asset_type": "stock"
+  },
+  {
+    "id": "openai-pre-ipo",
+    "symbol": "openai",
+    "name": "OpenAI (Pre-IPO)",
+    "asset_type": "stock"
+  },
+  {
+    "id": "spacex",
+    "symbol": "spcx",
+    "name": "SpaceX",
+    "asset_type": "stock"
+  },
+  {
+    "id": "spacex-pre-ipo",
+    "symbol": "spacex",
+    "name": "SpaceX (Pre-IPO)",
+    "asset_type": "stock"
+  }
+]

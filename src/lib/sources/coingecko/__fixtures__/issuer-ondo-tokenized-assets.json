@@ -1,0 +1,21 @@
+{
+  "id": "ondo-tokenized-assets",
+  "name": "Ondo Finance",
+  "market_cap": 860594911.2921419,
+  "volume_24h": 130509870.41268879,
+  "tokens": [
+    {
+      "id": "nvidia-ondo-tokenized-stock",
+      "symbol": "nvdaon",
+      "name": "NVIDIA (Ondo Tokenized Stock)",
+      "platforms": {
+        "ethereum": "0x2d1f7226bd1f780af6b9a49dcc0ae00e8df4bdee",
+        "binance-smart-chain": "0xa9ee28c80f960b889dfbd1902055218cba016f75",
+        "hyperevm": "0xb989ad9b91886b1aaed8daadb26f028b29b40945",
+        "solana": "gEGtLTPNQ7jcg25zTetkbmF7teoDLcrfTnQfmn2ondo",
+        "robinhood": "0xf1b95ae4e7700b962714702ea53784dc8492a856"
+      }
+    }
+  ],
+  "updated_at": "2026-12-02T08:00:00Z"
+}

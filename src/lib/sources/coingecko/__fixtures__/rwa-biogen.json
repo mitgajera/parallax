@@ -1,0 +1,74 @@
+{
+  "id": "biogen",
+  "symbol": "biib",
+  "name": "Biogen",
+  "asset_type": "stock",
+  "web_slug": "biogen",
+  "tokens": [
+    {
+      "id": "biogen-xstock",
+      "symbol": "biibx",
+      "name": "Biogen xStock",
+      "platforms": {
+        "arbitrum-one": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "mantle": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "binance-smart-chain": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "ethereum": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "hyperevm": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "ink": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "optimistic-ethereum": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "solana": "Xsv9aoiWTdvBzVpvetL7LBkuS9xvceDdbLkfqMbTVDx",
+        "the-open-network": "EQDi0Qq3d4nrXNRrB3qLHnf06tOhaw8_mkiJo26QHgP7az6f",
+        "x-layer": "0xb954c3c643050cb532a4082d3def7fc29eced300"
+      },
+      "issuer_details": {
+        "id": "xstocks-ecosystem",
+        "name": "xStocks"
+      }
+    },
+    {
+      "id": "biogen-inc-rstock",
+      "symbol": "rbiib",
+      "name": "Biogen Tokenized Stock (Reality)",
+      "platforms": {
+        "arbitrum-one": "0xd9d5850e0c7a0014dd84291df92b78f13dd7e1fd"
+      },
+      "issuer_details": {
+        "id": "reality-ecosystem",
+        "name": "Reality"
+      }
+    },
+    {
+      "id": "biogen-inc-coinbase-tokenized-stock",
+      "symbol": "biibc",
+      "name": "Biogen Inc. (Coinbase Tokenized Stock)",
+      "platforms": {
+        "base": "0xb20000000000000000000077bbd6469ecfe8c0b4"
+      },
+      "issuer_details": {
+        "id": "coinbase-ecosystem",
+        "name": "Coinbase"
+      }
+    }
+  ],
+  "tokenized_market_data": {
+    "current_price": null,
+    "market_cap": null,
+    "total_volume": null,
+    "high_24h": null,
+    "low_24h": null,
+    "price_change_24h": null,
+    "price_change_percentage_24h": null,
+    "market_cap_change_24h": null,
+    "market_cap_change_percentage_24h": null,
+    "last_updated": null,
+    "price_change_percentage_1h_in_currency": null,
+    "price_change_percentage_24h_in_currency": null,
+    "price_change_percentage_7d_in_currency": null,
+    "price_change_percentage_14d_in_currency": null,
+    "price_change_percentage_30d_in_currency": null,
+    "price_change_percentage_200d_in_currency": null,
+    "price_change_percentage_1y_in_currency": null
+  },
+  "last_updated": null
+}

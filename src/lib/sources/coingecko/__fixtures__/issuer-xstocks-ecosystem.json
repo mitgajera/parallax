@@ -1,0 +1,55 @@
+{
+  "id": "xstocks-ecosystem",
+  "name": "xStocks",
+  "market_cap": 1085900421.3697598,
+  "volume_24h": 131692873.24774788,
+  "tokens": [
+    {
+      "id": "biogen-xstock",
+      "symbol": "biibx",
+      "name": "Biogen xStock",
+      "platforms": {
+        "arbitrum-one": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "mantle": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "binance-smart-chain": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "ethereum": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "hyperevm": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "ink": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "optimistic-ethereum": "0xb954c3c643050cb532a4082d3def7fc29eced300",
+        "solana": "Xsv9aoiWTdvBzVpvetL7LBkuS9xvceDdbLkfqMbTVDx",
+        "the-open-network": "EQDi0Qq3d4nrXNRrB3qLHnf06tOhaw8_mkiJo26QHgP7az6f",
+        "x-layer": "0xb954c3c643050cb532a4082d3def7fc29eced300"
+      }
+    },
+    {
+      "id": "nvidia-xstock",
+      "symbol": "nvdax",
+      "name": "NVIDIA xStock",
+      "platforms": {
+        "arbitrum-one": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "ethereum": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "binance-smart-chain": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "tron": "TNMR6r9Z4cL7eWNrNQ4e4sm2XPhhifexZU",
+        "ink": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "the-open-network": "EQCva-Of7acQdU_piADdlcbzsFtA-xJwZoctz8ZOXBdBoaB8",
+        "solana": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+        "mantle": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "x-layer": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "hyperliquid": "0x8e3a7531199e3f0d6e616a1f9edae9a3"
+      }
+    },
+    {
+      "id": "wrapped-nvidia-xstock",
+      "symbol": "wnvdax",
+      "name": "Wrapped NVIDIA xStock",
+      "platforms": {
+        "arbitrum-one": "0x93e62845c1dd5822ebc807ab71a5fb750decd15a",
+        "x-layer": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5",
+        "ethereum": "0x93e62845c1dd5822ebc807ab71a5fb750decd15a",
+        "monad": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5",
+        "mantle": "0x93e62845c1dd5822ebc807ab71a5fb750decd15a"
+      }
+    }
+  ],
+  "updated_at": "2026-12-02T08:00:00Z"
+}

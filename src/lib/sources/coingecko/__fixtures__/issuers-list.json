@@ -1,0 +1,34 @@
+[
+  {
+    "id": "backpack-securities-ecosystem",
+    "name": "Backpack Securities"
+  },
+  {
+    "id": "bstocks-ecosystem",
+    "name": "BTech Holdings Limited"
+  },
+  {
+    "id": "ondo-tokenized-assets",
+    "name": "Ondo Finance"
+  },
+  {
+    "id": "paxos-ecosystem",
+    "name": "Paxos Global"
+  },
+  {
+    "id": "prestocks-ecosystem",
+    "name": "PreStocks"
+  },
+  {
+    "id": "republic-tokenized-pre-ipo-assets",
+    "name": "Republic"
+  },
+  {
+    "id": "tessera-tokenized-pre-ipo-assets",
+    "name": "Tessera Tokenized Pre-IPO Assets"
+  },
+  {
+    "id": "xstocks-ecosystem",
+    "name": "xStocks"
+  }
+]
