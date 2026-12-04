@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { loadMarketSessions } from "@/lib/queries/session";
+import { SessionBadge } from "./session-badge";
+
+async function MarketBadges() {
+  await connection();
+  const sessions = await loadMarketSessions();
+  if (!sessions) return <span className="text-xs text-muted-foreground">Market status unavailable</span>;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <SessionBadge market="US stocks" serverNow={sessions.now} {...sessions.equities} />
+      <SessionBadge market="Gold" serverNow={sessions.now} className="hidden sm:inline-flex" {...sessions.commodities} />
+    </div>
+  );
+}
+
+function BadgesSkeleton() {
+  return <span aria-hidden className="h-7 w-56 animate-pulse rounded-full bg-muted" />;
+}
+
+export function SiteHeader() {
+  return (
+    <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
+        <Link
+          href="/"
+          className="font-display-wide rounded-sm text-lg font-semibold tracking-tight focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          Parallax
+        </Link>
+        <nav aria-label="Primary" className="hidden text-sm text-muted-foreground md:flex md:gap-5">
+          <Link href="/" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            Board
+          </Link>
+        </nav>
+        <div className="ml-auto">
+          <Suspense fallback={<BadgesSkeleton />}>
+            <MarketBadges />
+          </Suspense>
+        </div>
+      </div>
+    </header>
+  );
+}
