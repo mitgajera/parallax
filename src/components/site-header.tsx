@@ -1,8 +1,10 @@
+import { Crosshair } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { loadMarketSessions } from "@/lib/queries/session";
 import { SessionBadge } from "./session-badge";
+import { WalletButton } from "./wallet/wallet-button";
 
 async function MarketBadges() {
   await connection();
@@ -11,7 +13,7 @@ async function MarketBadges() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SessionBadge market="US stocks" serverNow={sessions.now} {...sessions.equities} />
-      <SessionBadge market="Gold" serverNow={sessions.now} className="hidden sm:inline-flex" {...sessions.commodities} />
+      <SessionBadge market="Gold" serverNow={sessions.now} className="hidden lg:inline-flex" {...sessions.commodities} />
     </div>
   );
 }
@@ -23,7 +25,7 @@ function BadgesSkeleton() {
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-4 sm:px-6 md:gap-6">
         <Link
           href="/"
           className="font-display-wide rounded-sm text-lg font-semibold tracking-tight focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -34,12 +36,23 @@ export function SiteHeader() {
           <Link href="/" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             Board
           </Link>
+          <Link href="/opportunities" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            Opportunities
+          </Link>
         </nav>
-        <div className="ml-auto">
+        <Link
+          href="/opportunities"
+          aria-label="Opportunities"
+          className="inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:hidden"
+        >
+          <Crosshair aria-hidden className="size-4" />
+        </Link>
+        <div className="ml-auto hidden sm:block">
           <Suspense fallback={<BadgesSkeleton />}>
             <MarketBadges />
           </Suspense>
         </div>
+        <WalletButton className="ml-auto shrink-0 sm:ml-0" />
       </div>
     </header>
   );

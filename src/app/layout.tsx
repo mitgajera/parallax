@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import { ProvenanceFooter } from "@/components/provenance-footer";
 import { SiteHeader } from "@/components/site-header";
+import { WalletProviders } from "@/components/wallet/wallet-providers";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -30,11 +31,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <ProvenanceFooter />
+        <WalletProviders>
+          <SiteHeader />
+          <main id="main" className="flex-1">
+            {children}
+          </main>
+          <ProvenanceFooter />
+        </WalletProviders>
       </body>
     </html>
   );
