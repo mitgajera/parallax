@@ -22,5 +22,5 @@ export async function connectTestDb(schema: string): Promise<Sql | null> {
 }
 
 export async function resetTables(db: Sql): Promise<void> {
-  await db`TRUNCATE snapshots, reference_quotes, asset_tokens, assets, recorder_state RESTART IDENTITY CASCADE`;
+  await db`TRUNCATE opportunities, snapshots, reference_quotes, asset_tokens, assets, recorder_state RESTART IDENTITY CASCADE`;
 }
