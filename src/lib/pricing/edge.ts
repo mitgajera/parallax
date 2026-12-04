@@ -56,26 +56,31 @@ export function tokenVsRealEdge(input: {
   const sellEff = effectivePriceAt(sellLadder, sizeUsd);
   if (buyBest === null || sellBest === null || buyEff === null || sellEff === null) return null;
 
-  const buySlippagePct = (buyEff / buyBest - 1) * 100;
-  const sellSlippagePct = (1 - sellEff / sellBest) * 100;
+  if (sellBest > buyBest) return null;
 
-  if (buyBest < referencePrice) {
-    const exitPrice = (referencePrice * sellEff) / sellBest;
+  // Costs are measured from the mid, so fees and spread are charged on both legs: when the
+  // token converges, its mid reaches the reference, not its bid or ask.
+  const mid = (buyBest + sellBest) / 2;
+  const buyCostPct = (buyEff / mid - 1) * 100;
+  const sellCostPct = (1 - sellEff / mid) * 100;
+
+  if (mid < referencePrice) {
+    const exitPrice = (referencePrice * sellEff) / mid;
     return {
       side: "buy_token",
-      grossPct: (referencePrice / buyBest - 1) * 100,
-      entryCostPct: buySlippagePct,
-      exitCostPct: sellSlippagePct,
+      grossPct: (referencePrice / mid - 1) * 100,
+      entryCostPct: buyCostPct,
+      exitCostPct: sellCostPct,
       netPct: (exitPrice / buyEff - 1) * 100,
     };
   }
-  if (sellBest > referencePrice) {
-    const rebuyPrice = (referencePrice * buyEff) / buyBest;
+  if (mid > referencePrice) {
+    const rebuyPrice = (referencePrice * buyEff) / mid;
     return {
       side: "sell_token",
-      grossPct: (sellBest / referencePrice - 1) * 100,
-      entryCostPct: sellSlippagePct,
-      exitCostPct: buySlippagePct,
+      grossPct: (mid / referencePrice - 1) * 100,
+      entryCostPct: sellCostPct,
+      exitCostPct: buyCostPct,
       netPct: (sellEff / rebuyPrice - 1) * 100,
     };
   }
