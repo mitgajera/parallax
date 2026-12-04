@@ -1,0 +1,56 @@
+import { randomUUID } from "node:crypto";
+import { after } from "next/server";
+import registry from "@/data/registry.json";
+import { sql } from "@/lib/db/client";
+import { setState } from "@/lib/db/repo";
+import type { Asset } from "@/lib/domain/types";
+import { isAuthorizedCron } from "@/lib/recorder/auth";
+import { runRecorder, type RecorderResult } from "@/lib/recorder/run";
+import { coinGeckoClient } from "@/lib/sources/coingecko/client";
+import { finnhubClient } from "@/lib/sources/finnhub/client";
+import { jupiterClient } from "@/lib/sources/jupiter/client";
+
+export const maxDuration = 60;
+
+async function recordOnce(started: number): Promise<RecorderResult & { durationMs: number }> {
+  const db = sql();
+  try {
+    const result = await runRecorder(
+      {
+        db,
+        registry: registry as Asset[],
+        jupiter: jupiterClient(),
+        finnhub: finnhubClient(),
+        coingecko: coinGeckoClient(),
+        holder: randomUUID(),
+      },
+      started,
+    );
+    const summary = { ...result, durationMs: Date.now() - started };
+    if (result.status === "ok") await setState(db, "last_run", { ...summary, startedAt: started });
+    return summary;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown error";
+    console.error("recorder run failed:", message);
+    await setState(db, "last_error", { at: started, message }).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  if (!isAuthorizedCron(request.headers.get("authorization"), process.env.CRON_SECRET)) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const started = Date.now();
+  if (new URL(request.url).searchParams.get("sync") === "1") {
+    try {
+      return Response.json(await recordOnce(started));
+    } catch {
+      return Response.json({ error: "recorder run failed" }, { status: 500 });
+    }
+  }
+
+  after(() => recordOnce(started).catch(() => undefined));
+  return Response.json({ status: "accepted" }, { status: 202 });
+}
