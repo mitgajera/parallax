@@ -20,7 +20,7 @@ interface GapBarProps {
 
 export function GapBar({ gapPct, tone, tradable, label, className }: GapBarProps) {
   const position = gapPct === null ? 0 : gapPosition(gapPct);
-  const width = `${Math.abs(position) * 50}%`;
+  const width = `${(Math.abs(position) * 50).toFixed(2)}%`;
   const ariaLabel = gapPct === null ? label : `${label} ${formatPct(gapPct)}${tradable ? "" : ", not tradable"}`;
 
   return (
