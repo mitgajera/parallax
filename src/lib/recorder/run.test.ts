@@ -114,7 +114,7 @@ describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeou
     const results = await runAll(d, OPEN, 60);
     expect(results.every((r) => r.status === "ok")).toBe(true);
 
-    const rows = await conn`SELECT mint, session, verdict, drift_reason, gap_pct, reference_source, multiplier, stock_ref_price FROM snapshots ORDER BY id`;
+    const rows = await conn`SELECT mint, session, verdict, drift_reason, gap_pct, reference_source, multiplier, stock_ref_price, reference_open, reference_previous_close FROM snapshots ORDER BY id`;
     const mints = new Set(rows.map((r) => r.mint));
     expect(mints).toEqual(new Set([NVDAX, NVDAON, GOLD]));
 
@@ -125,6 +125,8 @@ describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeou
     expect(nvdax.reference_source).toBe("finnhub");
     expect(nvdax.multiplier).toBe(1.0028);
     expect(nvdax.stock_ref_price).toBe(156.5);
+    expect(nvdax.reference_open).toBe(155);
+    expect(nvdax.reference_previous_close).toBe(154);
 
     const gold = rows.find((r) => r.mint === GOLD)!;
     expect(gold.reference_source).toBe("coingecko_rates");

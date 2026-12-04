@@ -118,6 +118,8 @@ function toSnapshot(input: {
     referencePrice: reference?.price ?? null,
     referenceObservedAt: reference?.observedAt ?? null,
     referenceSource: reference?.source ?? null,
+    referenceOpen: reference?.open ?? null,
+    referencePreviousClose: reference?.previousClose ?? null,
     session: session.session,
     closedReason: session.closedReason,
     gapPct: verdict?.gapPct ?? null,

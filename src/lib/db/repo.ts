@@ -17,6 +17,8 @@ export interface SnapshotRow {
   referencePrice: number | null;
   referenceObservedAt: number | null;
   referenceSource: ReferenceSource | null;
+  referenceOpen?: number | null;
+  referencePreviousClose?: number | null;
   session: string;
   closedReason: string | null;
   gapPct: number | null;
@@ -133,6 +135,8 @@ export async function insertSnapshots(db: Sql, snapshots: SnapshotRow[]): Promis
     reference_price: row.referencePrice,
     reference_observed_at: toDate(row.referenceObservedAt),
     reference_source: row.referenceSource,
+    reference_open: row.referenceOpen ?? null,
+    reference_previous_close: row.referencePreviousClose ?? null,
     session: row.session,
     closed_reason: row.closedReason,
     gap_pct: row.gapPct,
