@@ -1,4 +1,7 @@
 import type { Sql } from "@/lib/db/client";
+import { getState } from "@/lib/db/repo";
+import type { AssetClass, MarketHoliday } from "@/lib/domain/types";
+import { sessionFor } from "@/lib/session";
 import type { LadderRow, Opportunity } from "@/lib/trade/types";
 
 export const OPPORTUNITY_MAX_AGE_MS = 15 * 60 * 1000;
@@ -6,6 +9,7 @@ export const OPPORTUNITY_MAX_AGE_MS = 15 * 60 * 1000;
 interface OpportunityRecord {
   mint: string;
   rwa_id: string;
+  asset_class: AssetClass;
   ticker: string;
   asset_name: string;
   token_symbol: string;
@@ -27,8 +31,18 @@ interface OpportunityRecord {
 
 export async function getOpportunities(db: Sql, now: number): Promise<Opportunity[]> {
   const since = new Date(now - OPPORTUNITY_MAX_AGE_MS);
+  const holidays = (await getState<{ holidays: MarketHoliday[] }>(db, "holidays"))?.holidays ?? [];
+  const openByClass = new Map<AssetClass, boolean>();
+  const isOpen = (assetClass: AssetClass) => {
+    let open = openByClass.get(assetClass);
+    if (open === undefined) {
+      open = sessionFor(assetClass, now, holidays).session === "open";
+      openByClass.set(assetClass, open);
+    }
+    return open;
+  };
   const rows = await db<OpportunityRecord[]>`
-    SELECT o.mint, o.rwa_id, a.ticker, a.name AS asset_name, t.symbol AS token_symbol, t.issuer_name,
+    SELECT o.mint, o.rwa_id, a.asset_class, a.ticker, a.name AS asset_name, t.symbol AS token_symbol, t.issuer_name,
       o.computed_at, o.snapshot_observed_at, o.session, o.side, o.reference_symbol, o.reference_price,
       o.reference_observed_at, o.token_mid_usd, o.gross_pct, o.ladder, o.best_net_pct, o.max_size_usd, o.routers
     FROM opportunities o
@@ -36,7 +50,7 @@ export async function getOpportunities(db: Sql, now: number): Promise<Opportunit
     JOIN assets a ON a.rwa_id = o.rwa_id
     WHERE o.computed_at >= ${since}
     ORDER BY o.best_net_pct DESC NULLS LAST, abs(o.gross_pct) DESC`;
-  return rows.map((row) => ({
+  return rows.filter((row) => isOpen(row.asset_class)).map((row) => ({
     mint: row.mint,
     rwaId: row.rwa_id,
     ticker: row.ticker,

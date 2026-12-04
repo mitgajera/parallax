@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { acquireLease, getState, insertSnapshots, syncRegistry, upsertReferences, type SnapshotRow } from "@/lib/db/repo";
+import { acquireLease, getState, insertSnapshots, setState, syncRegistry, upsertReferences, type SnapshotRow } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset, LadderPoint } from "@/lib/domain/types";
 import { getOpportunities } from "@/lib/queries/opportunities";
@@ -244,6 +244,17 @@ describe.runIf(db)("runEdges (requires local Postgres: pnpm db:up)", { timeout: 
     expect(await runEdges(deps({ jupiter }), SATURDAY)).toMatchObject({ candidates: 0, attempted: 0, pruned: 1 });
     expect(jupiter.getPrices).not.toHaveBeenCalled();
     expect(await conn`SELECT mint FROM opportunities`).toHaveLength(0);
+  });
+
+  it("hides stored rows at read time once the session for that asset is no longer open", async () => {
+    await insertSnapshots(conn, [snapshot(NVDAX, "nvidia", "NVDA")]);
+    await runEdges(deps(), OPEN);
+    expect(await getOpportunities(conn, OPEN)).toHaveLength(1);
+    const afterClose = Date.parse("2026-12-03T21:05:00Z");
+    await conn`UPDATE opportunities SET computed_at = ${new Date(afterClose - 60_000)}`;
+    expect(await getOpportunities(conn, afterClose)).toHaveLength(0);
+    await setState(conn, "holidays", { fetchedAt: OPEN, holidays: [{ date: "2026-12-03", tradingHours: null }] });
+    expect(await getOpportunities(conn, OPEN)).toHaveLength(0);
   });
 
   it("skips the run while another holder has the lease", async () => {
