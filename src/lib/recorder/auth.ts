@@ -7,8 +7,9 @@ function digest(value: string): Buffer {
 }
 
 export function isAuthorizedCron(authorizationHeader: string | null, secret: string | undefined): boolean {
-  if (!secret || secret.length < MIN_SECRET_LENGTH || !authorizationHeader) return false;
-  const match = /^Bearer (.+)$/.exec(authorizationHeader);
+  const expected = secret?.trim();
+  if (!expected || expected.length < MIN_SECRET_LENGTH || !authorizationHeader) return false;
+  const match = /^\s*bearer\s+(\S+)\s*$/i.exec(authorizationHeader);
   if (!match) return false;
-  return timingSafeEqual(digest(match[1]), digest(secret));
+  return timingSafeEqual(digest(match[1]), digest(expected));
 }
