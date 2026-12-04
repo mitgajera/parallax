@@ -30,15 +30,20 @@ export function isLiquid(liquidity: Record<string, number>, mint: string): boole
   return (liquidity[mint] ?? 0) >= LIQUID_THRESHOLD_USD;
 }
 
+export function slotOf(mint: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < mint.length; i++) {
+    hash ^= mint.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
 export function selectForRun(tokens: TrackedToken[], liquidity: Record<string, number>, runIndex: number): TrackedToken[] {
-  const liquid = tokens.filter(({ token }) => isLiquid(liquidity, token.mint));
-  const illiquid = tokens.filter(({ token }) => !isLiquid(liquidity, token.mint));
-  const liquidSlice = runIndex % LIQUID_SLICES;
-  const illiquidSlice = runIndex % ILLIQUID_SLICES;
-  return [
-    ...liquid.filter((_, i) => i % LIQUID_SLICES === liquidSlice),
-    ...illiquid.filter((_, i) => i % ILLIQUID_SLICES === illiquidSlice),
-  ];
+  return tokens.filter(({ token }) => {
+    const slices = isLiquid(liquidity, token.mint) ? LIQUID_SLICES : ILLIQUID_SLICES;
+    return slotOf(token.mint) % slices === runIndex % slices;
+  });
 }
 
 export function isUsEquitySymbol(symbol: string | null): symbol is string {

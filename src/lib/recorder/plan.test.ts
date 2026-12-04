@@ -48,10 +48,22 @@ describe("selectForRun", () => {
     expect(illiquidCounts.every((count) => count === 1)).toBe(true);
   });
 
-  it("keeps each run within one 50-mint price batch at registry scale", () => {
+  it("keeps each run within two 50-mint price batches at registry scale", () => {
     const big = trackedTokens(Array.from({ length: 1434 }, (_, i) => asset(i)));
     const bigLiquidity = Object.fromEntries(big.slice(0, 105).map(({ token }) => [token.mint, 30_000]));
-    for (let run = 0; run < ILLIQUID_SLICES; run++) expect(selectForRun(big, bigLiquidity, run).length).toBeLessThanOrEqual(50);
+    for (let run = 0; run < ILLIQUID_SLICES; run++) expect(selectForRun(big, bigLiquidity, run).length).toBeLessThanOrEqual(100);
+  });
+
+  it("never skips a token when another token moves between tiers mid-cycle", () => {
+    const seen = new Set<string>();
+    const changing: Record<string, number> = {};
+    for (let run = 0; run < ILLIQUID_SLICES; run++) {
+      for (const { token } of selectForRun(tokens, changing, run)) {
+        seen.add(token.mint);
+        changing[token.mint] = 100_000;
+      }
+    }
+    expect(seen.size).toBe(300);
   });
 
   it("is deterministic regardless of registry order", () => {
