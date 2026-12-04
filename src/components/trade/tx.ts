@@ -1,4 +1,5 @@
 import { VersionedTransaction } from "@solana/web3.js";
+import { inspectOrderTransaction } from "@/lib/trade/inspect";
 
 export function base64ToBytes(value: string): Uint8Array {
   const binary = atob(value);
@@ -18,20 +19,49 @@ export function bytesToBase64(bytes: Uint8Array): string {
 
 export type DecodedOrder = { ok: true; transaction: VersionedTransaction } | { ok: false; error: string };
 
-export function decodeOrderTransaction(base64: string, expectedPayer: string): DecodedOrder {
+export function decodeOrderTransaction(base64: string, taker: string): DecodedOrder {
   let transaction: VersionedTransaction;
   try {
     transaction = VersionedTransaction.deserialize(base64ToBytes(base64));
   } catch {
     return { ok: false, error: "The transaction from the quote could not be read. Review again." };
   }
-  const payer = transaction.message.staticAccountKeys[0]?.toBase58();
-  if (payer !== expectedPayer) {
-    return { ok: false, error: "The transaction is not paid by your connected wallet. Not signing it." };
+  const inspection = inspectOrderTransaction(transaction, taker);
+  if (!inspection.ok) {
+    return { ok: false, error: "The transaction did not pass safety checks for your connected wallet. Not signing it." };
   }
   return { ok: true, transaction };
 }
 
 export function encodeSignedTransaction(transaction: VersionedTransaction): string {
   return bytesToBase64(transaction.serialize());
+}
+
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+export function base58Encode(bytes: Uint8Array): string {
+  const digits: number[] = [];
+  for (const byte of bytes) {
+    let carry = byte;
+    for (let i = 0; i < digits.length; i++) {
+      carry += digits[i] << 8;
+      digits[i] = carry % 58;
+      carry = Math.floor(carry / 58);
+    }
+    while (carry > 0) {
+      digits.push(carry % 58);
+      carry = Math.floor(carry / 58);
+    }
+  }
+  let leading = "";
+  for (const byte of bytes) {
+    if (byte !== 0) break;
+    leading += "1";
+  }
+  return leading + digits.reverse().map((digit) => BASE58_ALPHABET[digit]).join("");
+}
+
+export function transactionSignature(transaction: VersionedTransaction): string | null {
+  const first = transaction.signatures[0];
+  return first && first.length === 64 && first.some((byte) => byte !== 0) ? base58Encode(first) : null;
 }
