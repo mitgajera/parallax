@@ -119,8 +119,10 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
       const batch = unique.slice(i, i + PRICE_BATCH_SIZE);
       const response = await get("/price/v3", { ids: batch.join(",") }, priceResponseSchema);
       for (const mint of batch) {
-        const entry = response[mint];
-        if (!entry || !(entry.usdPrice > 0)) continue;
+        const parsed = priceEntrySchema.safeParse(response[mint]);
+        if (!parsed.success) continue;
+        const entry = parsed.data;
+        if (!(entry.usdPrice > 0)) continue;
         result.set(mint, {
           token: {
             mint,

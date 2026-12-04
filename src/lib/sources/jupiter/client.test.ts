@@ -87,8 +87,16 @@ describe("jupiter getPrices", () => {
     expect(urls()[0].pathname).toBe("/price/v3");
   });
 
-  it("rejects malformed price responses and invalid mints", async () => {
-    const { client } = clientWith([{ body: { [NVDAX]: { usdPrice: "152.6", decimals: 8 } } }]);
+  it("skips malformed entries without dropping the rest of the batch", async () => {
+    const { client } = clientWith([
+      { body: { [NVDAX]: price[NVDAX], [USDC_MINT]: { decimals: 6, liquidity: 10 }, [fakeMint(1)]: { usdPrice: "152.6", decimals: 8 } } },
+    ]);
+    const prices = await client.getPrices([NVDAX, USDC_MINT, fakeMint(1)], AFTER);
+    expect([...prices.keys()]).toEqual([NVDAX]);
+  });
+
+  it("rejects a non-object price response and invalid mints", async () => {
+    const { client } = clientWith([{ body: [1, 2, 3] }]);
     await expect(client.getPrices([NVDAX], AFTER)).rejects.toThrow(/Unexpected response shape/);
     await expect(client.getPrices(["not a mint"], AFTER)).rejects.toThrow(RangeError);
   });

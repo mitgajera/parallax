@@ -27,7 +27,7 @@ export const priceEntrySchema = z.object({
     .nullish(),
 });
 
-export const priceResponseSchema = z.record(z.string(), priceEntrySchema);
+export const priceResponseSchema = z.record(z.string(), z.unknown());
 
 export const orderSchema = z.union([
   z.object({
