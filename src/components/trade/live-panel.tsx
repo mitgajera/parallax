@@ -8,8 +8,8 @@ import type { QuoteRequest, QuoteResponse, TradeSide } from "@/lib/trade/types";
 import { cn } from "@/lib/utils";
 import { quoteMatchesRequest, requestExecute, requestQuote } from "./api";
 import { receiptLines } from "./receipt";
-import { formatCountdown, isUserRejection, localDeadline } from "./ticket-model";
-import { decodeOrderTransaction, encodeSignedTransaction } from "./tx";
+import { executeOutcome, formatCountdown, isUserRejection, localDeadline } from "./ticket-model";
+import { decodeOrderTransaction, encodeSignedTransaction, transactionSignature } from "./tx";
 
 const BUTTON_CLASS =
   "inline-flex h-10 w-full items-center justify-center rounded-lg px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50";
@@ -26,8 +26,9 @@ type ExecState =
   | { status: "idle"; note: string | null }
   | { status: "signing" }
   | { status: "sending" }
-  | { status: "success"; signature: string }
-  | { status: "failed"; message: string; signature: string | null };
+  | { status: "success"; signature: string | null }
+  | { status: "failed"; message: string; signature: string | null }
+  | { status: "unknown"; message: string; signature: string | null };
 
 interface LivePanelProps {
   mint: string;
@@ -49,6 +50,7 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
 
   const taker = connected && publicKey ? publicKey.toBase58() : null;
   const pending = exec.status === "signing" || exec.status === "sending";
+  const unresolved = exec.status === "unknown";
   const currentRequest: Required<QuoteRequest> | null = taker && sizeUsd !== null ? { mint, side, sizeUsd, taker } : null;
   const review =
     reviewState.status === "ready" && currentRequest && sameRequest(reviewState.review.request, currentRequest) ? reviewState.review : null;
@@ -67,7 +69,7 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
   }
 
   const startReview = async () => {
-    if (!currentRequest || inFlight.current) return;
+    if (!currentRequest || inFlight.current || unresolved) return;
     const request = currentRequest;
     setReviewState({ status: "loading" });
     setExec({ status: "idle", note: null });
@@ -129,15 +131,10 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
         return;
       }
       setExec({ status: "sending" });
+      const localSignature = transactionSignature(signed);
       const result = await requestExecute(review.quote.order.requestId, encodeSignedTransaction(signed));
       setReviewState({ status: "idle" });
-      if (!result.ok) {
-        setExec({ status: "failed", message: result.message, signature: null });
-      } else if (result.data.status === "Success" && result.data.signature) {
-        setExec({ status: "success", signature: result.data.signature });
-      } else {
-        setExec({ status: "failed", message: result.data.error ?? "The swap failed onchain.", signature: result.data.signature });
-      }
+      setExec(executeOutcome(result, localSignature));
     } finally {
       inFlight.current = false;
     }
@@ -150,7 +147,7 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
       <button
         type="button"
         onClick={startReview}
-        disabled={sizeUsd === null || reviewState.status === "loading" || pending}
+        disabled={sizeUsd === null || reviewState.status === "loading" || pending || unresolved}
         aria-busy={reviewState.status === "loading"}
         className={cn(BUTTON_CLASS, review && !expired ? "border bg-card hover:bg-muted" : "bg-primary text-primary-foreground hover:bg-primary/85")}
       >
@@ -212,8 +209,29 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
         {exec.status === "success" && (
           <p className="flex flex-col gap-1">
             <span className="font-medium text-premium">Swap confirmed.</span>
-            <SolscanLink signature={exec.signature} />
+            {exec.signature ? <SolscanLink signature={exec.signature} /> : <span className="text-muted-foreground">Check your wallet activity for the transaction.</span>}
           </p>
+        )}
+        {exec.status === "unknown" && (
+          <div className="flex flex-col gap-2">
+            <span className="font-medium text-destructive">Status unknown.</span>
+            <span className="text-muted-foreground">{exec.message}</span>
+            {exec.signature ? (
+              <>
+                <span className="num break-all text-xs text-muted-foreground">Signature {exec.signature}</span>
+                <SolscanLink signature={exec.signature} />
+              </>
+            ) : (
+              <span className="text-muted-foreground">Open your wallet activity to see whether it landed.</span>
+            )}
+            <button
+              type="button"
+              onClick={() => setExec({ status: "idle", note: null })}
+              className={cn(BUTTON_CLASS, "border bg-card hover:bg-muted")}
+            >
+              I checked, review again
+            </button>
+          </div>
         )}
         {exec.status === "failed" && (
           <p className="flex flex-col gap-1">

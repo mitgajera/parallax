@@ -61,6 +61,7 @@ export interface QuoteResponse {
   effectivePricePerShareUsd: number;
   referencePrice: number | null;
   referenceObservedAt: number | null;
+  referenceSessionOpen: boolean | null;
   vsReferencePct: number | null;
   feeBps: number;
   router: string;

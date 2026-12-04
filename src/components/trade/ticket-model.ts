@@ -83,12 +83,13 @@ export function nextRefreshDelay(deadline: number, now: number): number {
   return Math.max(MIN_AUTO_REFRESH_MS, deadline - now);
 }
 
-const REJECTION_PATTERN = /reject|denied|declined|cancel/i;
+const REJECTION_PATTERN =
+  /user (rejected|denied|declined|cancell?ed)|rejected the request|(rejected|denied|declined|cancell?ed) by (the )?user|transaction cancell?ed|approval denied/i;
 
 export function isUserRejection(error: unknown, depth = 0): boolean {
   if (depth > 3 || error === null || typeof error !== "object") return false;
-  const candidate = error as { code?: unknown; message?: unknown; error?: unknown; cause?: unknown };
-  if (candidate.code === 4001) return true;
+  const candidate = error as { code?: unknown; name?: unknown; message?: unknown; error?: unknown; cause?: unknown };
+  if (candidate.code === 4001 || candidate.name === "UserRejectedRequestError") return true;
   if (typeof candidate.message === "string" && REJECTION_PATTERN.test(candidate.message)) return true;
   return isUserRejection(candidate.error, depth + 1) || isUserRejection(candidate.cause, depth + 1);
 }
@@ -98,4 +99,24 @@ export function formatTokenAmount(amount: number, decimals: number): string {
   const abs = Math.abs(amount);
   const maxDigits = abs >= 1000 ? 2 : abs >= 1 ? 4 : Math.min(Math.max(decimals, 0), 8);
   return amount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: Math.min(maxDigits, Math.max(decimals, 0)) });
+}
+
+export type ExecuteOutcome =
+  | { status: "success"; signature: string | null }
+  | { status: "failed"; message: string; signature: string | null }
+  | { status: "unknown"; message: string; signature: string | null };
+
+export type ExecuteResult =
+  | { ok: true; data: { status: "Success" | "Failed"; signature: string | null; error: string | null } }
+  | { ok: false; status: number; message: string };
+
+export function executeOutcome(result: ExecuteResult, localSignature: string | null): ExecuteOutcome {
+  if (!result.ok) {
+    return result.status === 0 || result.status >= 500
+      ? { status: "unknown", message: "We could not confirm whether the swap was sent. Check the transaction before trying again.", signature: localSignature }
+      : { status: "failed", message: result.message, signature: null };
+  }
+  const signature = result.data.signature || localSignature;
+  if (result.data.status === "Success") return { status: "success", signature };
+  return { status: "failed", message: result.data.error ?? "The swap failed onchain.", signature };
 }

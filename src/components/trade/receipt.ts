@@ -19,9 +19,9 @@ export function legValue(leg: TradeLeg): string {
 }
 
 export function referenceComparison(quote: QuoteResponse): ReferenceComparison {
-  const { vsReferencePct, referenceObservedAt, observedAt } = quote;
+  const { vsReferencePct, referenceObservedAt, referenceSessionOpen, observedAt } = quote;
   if (vsReferencePct === null || referenceObservedAt === null) return { text: "No reference price", tone: "none" };
-  if (observedAt - referenceObservedAt > DEFAULT_MAX_REFERENCE_AGE_MS) {
+  if (observedAt - referenceObservedAt > DEFAULT_MAX_REFERENCE_AGE_MS || referenceSessionOpen !== true) {
     return { text: `${formatPct(vsReferencePct)} vs last close at ${formatNyTime(referenceObservedAt)}, drift, not tradable`, tone: "drift" };
   }
   if (Math.abs(vsReferencePct) < 0.005) return { text: "At the real price", tone: "premium" };

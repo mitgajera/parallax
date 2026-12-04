@@ -21,6 +21,7 @@ export const quoteResponseSchema = z.object({
   effectivePricePerShareUsd: z.number().finite().positive(),
   referencePrice: z.number().finite().positive().nullable(),
   referenceObservedAt: z.number().finite().nullable(),
+  referenceSessionOpen: z.boolean().nullable(),
   vsReferencePct: z.number().finite().nullable(),
   feeBps: z.number().finite().nonnegative(),
   router: z.string(),
@@ -90,9 +91,12 @@ export function requestExecute(requestId: string, signedTransaction: string): Pr
   return postJson("/api/trade/execute", { requestId, signedTransaction }, executeResponseSchema, executeErrorMessage);
 }
 
+export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
 export function quoteMatchesRequest(quote: QuoteResponse, request: QuoteRequest): boolean {
   if (quote.mint !== request.mint || quote.side !== request.side || quote.sizeUsd !== request.sizeUsd) return false;
-  const tokenLeg = request.side === "buy" ? quote.output : quote.input;
-  if (tokenLeg.mint !== request.mint) return false;
+  const [tokenLeg, usdcLeg] = request.side === "buy" ? [quote.output, quote.input] : [quote.input, quote.output];
+  if (tokenLeg.mint !== request.mint || usdcLeg.mint !== USDC_MINT) return false;
+  if (quote.minOutput && quote.minOutput.mint !== quote.output.mint) return false;
   return request.taker === undefined || quote.order !== null;
 }

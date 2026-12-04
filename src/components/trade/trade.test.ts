@@ -1,12 +1,15 @@
-import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
 import type { Asset } from "@/lib/domain/types";
+import orders from "@/lib/trade/__fixtures__/jupiter-orders.json";
 import type { QuoteResponse } from "@/lib/trade/types";
-import { quoteMatchesRequest, quoteResponseSchema } from "./api";
+import { USDC_MINT as SERVER_USDC_MINT } from "@/lib/sources/jupiter/client";
+import { USDC_MINT as API_USDC_MINT, quoteMatchesRequest, quoteResponseSchema } from "./api";
 import { addPaperTrade, PAPER_MAX_TRADES, PAPER_STORAGE_KEY, paperPnl, parsePaperBook, readPaperBook, removeTradesForMint, serializePaperBook, writePaperBook, type PaperTrade } from "./paper";
 import { receiptLines, referenceComparison } from "./receipt";
 import { findTradeListing } from "./registry-lookup";
 import {
+  executeOutcome,
   formatCountdown,
   formatTokenAmount,
   isUserRejection,
@@ -17,7 +20,7 @@ import {
   parseTicketParams,
   quoteErrorMessage,
 } from "./ticket-model";
-import { base64ToBytes, bytesToBase64, decodeOrderTransaction, encodeSignedTransaction } from "./tx";
+import { base58Encode, base64ToBytes, bytesToBase64, decodeOrderTransaction, encodeSignedTransaction, transactionSignature } from "./tx";
 
 const TOKEN_MINT = "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB";
 const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -33,6 +36,7 @@ function quote(overrides: Partial<QuoteResponse> = {}): QuoteResponse {
     effectivePricePerShareUsd: 350,
     referencePrice: 348,
     referenceObservedAt: 1_000_000 - 60_000,
+    referenceSessionOpen: true,
     vsReferencePct: 0.57,
     feeBps: 5,
     router: "iris",
@@ -124,12 +128,17 @@ describe("isUserRejection", () => {
     expect(isUserRejection(new Error("User rejected the request."))).toBe(true);
     expect(isUserRejection({ name: "WalletSignTransactionError", message: "", error: { code: 4001 } })).toBe(true);
     expect(isUserRejection({ message: "failed", cause: { message: "Transaction cancelled" } })).toBe(true);
+    expect(isUserRejection({ name: "WalletSignTransactionError", message: "", error: { message: "User declined" } })).toBe(true);
+    expect(isUserRejection({ name: "UserRejectedRequestError", message: "" })).toBe(true);
   });
 
   it("does not treat real failures as rejections", () => {
     expect(isUserRejection(new Error("Blockhash not found"))).toBe(false);
     expect(isUserRejection(null)).toBe(false);
     expect(isUserRejection("rejected")).toBe(false);
+    expect(isUserRejection(new Error("Transaction rejected: blockhash expired"))).toBe(false);
+    expect(isUserRejection({ name: "WalletSignTransactionError", message: "Signature verification rejected by program" })).toBe(false);
+    expect(isUserRejection({ name: "WalletSignTransactionError", message: "", error: { message: "Request cancelled due to timeout" } })).toBe(false);
   });
 });
 
@@ -230,6 +239,16 @@ describe("quote response checks", () => {
     expect(quoteMatchesRequest(swapped, request)).toBe(false);
   });
 
+  it("requires the other leg to be USDC and the minimum output to match the output mint", () => {
+    const request = { mint: TOKEN_MINT, side: "buy" as const, sizeUsd: 100 };
+    const otherInput = quote({ input: { ...quote().input, mint: "So11111111111111111111111111111111111111112" } });
+    expect(quoteMatchesRequest(otherInput, request)).toBe(false);
+    const output = quote().output;
+    expect(quoteMatchesRequest(quote({ minOutput: { ...output, mint: USDC_MINT } }), request)).toBe(false);
+    expect(quoteMatchesRequest(quote({ minOutput: output }), request)).toBe(true);
+    expect(API_USDC_MINT).toBe(SERVER_USDC_MINT);
+  });
+
   it("requires an order when a taker was given", () => {
     const request = { mint: TOKEN_MINT, side: "buy" as const, sizeUsd: 100, taker: "x" };
     expect(quoteMatchesRequest(quote(), request)).toBe(false);
@@ -274,32 +293,52 @@ describe("registry lookup", () => {
 });
 
 describe("transaction encoding", () => {
-  function sampleTransaction(payer: PublicKey): string {
-    const message = new TransactionMessage({
-      payerKey: payer,
-      recentBlockhash: "11111111111111111111111111111111",
-      instructions: [],
-    }).compileToV0Message();
-    return bytesToBase64(new VersionedTransaction(message).serialize());
-  }
-
   it("round trips base64", () => {
     const bytes = new Uint8Array([0, 1, 2, 250, 255]);
     expect(Array.from(base64ToBytes(bytesToBase64(bytes)))).toEqual([0, 1, 2, 250, 255]);
   });
 
-  it("decodes an order paid by the connected wallet and re-encodes it", () => {
-    const payer = Keypair.generate().publicKey;
-    const base64 = sampleTransaction(payer);
-    const decoded = decodeOrderTransaction(base64, payer.toBase58());
+  it("decodes a real gasless JupiterZ order for the taker and re-encodes it", () => {
+    const order = orders.find((entry) => entry.label === "buy-NVDAX-40000")!;
+    const decoded = decodeOrderTransaction(order.transaction, order.taker);
     expect(decoded.ok).toBe(true);
-    if (decoded.ok) expect(encodeSignedTransaction(decoded.transaction)).toBe(base64);
+    if (decoded.ok) {
+      expect(decoded.transaction.message.staticAccountKeys[0].toBase58()).not.toBe(order.taker);
+      expect(encodeSignedTransaction(decoded.transaction)).toBe(order.transaction);
+    }
   });
 
-  it("refuses a transaction paid by another wallet", () => {
-    const base64 = sampleTransaction(Keypair.generate().publicKey);
-    const decoded = decodeOrderTransaction(base64, Keypair.generate().publicKey.toBase58());
-    expect(decoded).toEqual({ ok: false, error: "The transaction is not paid by your connected wallet. Not signing it." });
+  it("refuses a real order for another wallet", () => {
+    const order = orders.find((entry) => entry.label === "buy-NVDAX-50")!;
+    const decoded = decodeOrderTransaction(order.transaction, Keypair.generate().publicKey.toBase58());
+    expect(decoded).toEqual({ ok: false, error: "The transaction did not pass safety checks for your connected wallet. Not signing it." });
+  });
+
+  it("refuses a transaction that drains SOL from the connected wallet", () => {
+    const user = Keypair.generate().publicKey;
+    const message = new TransactionMessage({
+      payerKey: user,
+      recentBlockhash: "11111111111111111111111111111111",
+      instructions: [SystemProgram.transfer({ fromPubkey: user, toPubkey: Keypair.generate().publicKey, lamports: 10_000_000_000 })],
+    }).compileToV0Message();
+    expect(decodeOrderTransaction(bytesToBase64(new VersionedTransaction(message).serialize()), user.toBase58()).ok).toBe(false);
+  });
+
+  it("computes the base58 signature of a signed transaction and none for an unsigned one", () => {
+    const payer = Keypair.generate();
+    const message = new TransactionMessage({ payerKey: payer.publicKey, recentBlockhash: "11111111111111111111111111111111", instructions: [] }).compileToV0Message();
+    const tx = new VersionedTransaction(message);
+    expect(transactionSignature(tx)).toBeNull();
+    tx.sign([payer]);
+    const signature = transactionSignature(tx)!;
+    expect(signature).toMatch(/^[1-9A-HJ-NP-Za-km-z]{86,88}$/);
+    expect(base58Encode(tx.signatures[0])).toBe(signature);
+  });
+
+  it("encodes base58 like the reference alphabet, keeping leading zeros", () => {
+    expect(base58Encode(new Uint8Array([0, 0, 1]))).toBe("112");
+    expect(base58Encode(new PublicKey("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4").toBytes())).toBe("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4");
+    expect(base58Encode(new Uint8Array(32))).toBe("11111111111111111111111111111111");
   });
 
   it("refuses unreadable bytes", () => {
@@ -319,6 +358,14 @@ describe("referenceComparison", () => {
     expect(closed.text).toBe("−3.90% vs last close at 16:00:00 ET, drift, not tradable");
   });
 
+  it("uses drift wording for a fresh reference when the session is closed or unknown", () => {
+    for (const referenceSessionOpen of [false, null]) {
+      const result = referenceComparison(quote({ vsReferencePct: 0.57, referenceSessionOpen }));
+      expect(result.tone).toBe("drift");
+      expect(result.text).toMatch(/drift, not tradable$/);
+    }
+  });
+
   it("reports a missing reference", () => {
     expect(referenceComparison(quote({ vsReferencePct: null, referencePrice: null, referenceObservedAt: null })).tone).toBe("none");
   });
@@ -330,5 +377,29 @@ describe("receiptLines minimum output", () => {
     expect(receiptLines(quote(), wallet).some((line) => line.label === "You receive at least")).toBe(false);
     const withMin = receiptLines(quote({ minOutput: { mint: TOKEN_MINT, symbol: "TSLAx", decimals: 8, amountRaw: "28428571", amountUi: 0.28428571, usd: 99.1 } }), wallet);
     expect(withMin.find((line) => line.label === "You receive at least")?.value).toBe("0.28428571 TSLAx");
+  });
+});
+
+describe("executeOutcome", () => {
+  const local = "5".repeat(88);
+
+  it("reports an unknown status with the locally computed signature on 502 or a network error", () => {
+    for (const status of [0, 502, 504]) {
+      expect(executeOutcome({ ok: false, status, message: "x" }, local)).toMatchObject({ status: "unknown", signature: local });
+    }
+  });
+
+  it("treats client errors as not sent", () => {
+    expect(executeOutcome({ ok: false, status: 429, message: "slow down" }, local)).toEqual({ status: "failed", message: "slow down", signature: null });
+  });
+
+  it("shows success even when the server returns an empty signature", () => {
+    expect(executeOutcome({ ok: true, data: { status: "Success", signature: null, error: null } }, local)).toEqual({ status: "success", signature: local });
+    expect(executeOutcome({ ok: true, data: { status: "Success", signature: "", error: null } }, null)).toEqual({ status: "success", signature: null });
+    expect(executeOutcome({ ok: true, data: { status: "Success", signature: "abc", error: null } }, local)).toEqual({ status: "success", signature: "abc" });
+  });
+
+  it("passes through onchain failures", () => {
+    expect(executeOutcome({ ok: true, data: { status: "Failed", signature: "abc", error: "expired" } }, local)).toEqual({ status: "failed", message: "expired", signature: "abc" });
   });
 });
