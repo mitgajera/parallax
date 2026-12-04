@@ -57,8 +57,10 @@ export interface QuoteResponse {
   sizeUsd: number;
   input: TradeLeg;
   output: TradeLeg;
+  minOutput: TradeLeg | null;
   effectivePricePerShareUsd: number;
   referencePrice: number | null;
+  referenceObservedAt: number | null;
   vsReferencePct: number | null;
   feeBps: number;
   router: string;
