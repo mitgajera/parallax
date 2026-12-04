@@ -1,0 +1,51 @@
+import { randomUUID } from "node:crypto";
+import { after } from "next/server";
+import registry from "@/data/registry.json";
+import { sql } from "@/lib/db/client";
+import { setState } from "@/lib/db/repo";
+import type { Asset } from "@/lib/domain/types";
+import { runEdges, type EdgesResult } from "@/lib/opportunities/run";
+import { isAuthorizedCron } from "@/lib/recorder/auth";
+import { jupiterClient } from "@/lib/sources/jupiter/client";
+
+export const maxDuration = 60;
+
+async function computeOnce(started: number): Promise<EdgesResult & { durationMs: number }> {
+  const db = sql();
+  try {
+    const result = await runEdges({ db, registry: registry as Asset[], jupiter: jupiterClient(), holder: randomUUID() }, started);
+    const summary = { ...result, durationMs: Date.now() - started };
+    if (result.status === "ok") await setState(db, "edges_last_run", { ...summary, startedAt: started });
+    return summary;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown error";
+    console.error("edges run failed:", message);
+    await setState(db, "edges_last_error", { at: started, message }).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  const authorization = request.headers.get("authorization");
+  if (!isAuthorizedCron(authorization, process.env.CRON_SECRET)) {
+    const value = (authorization ?? "").trim();
+    console.warn("cron auth rejected:", {
+      headerPresent: authorization !== null,
+      startsWithBearer: /^bearer\s/i.test(value),
+      valueLength: value.length,
+    });
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const started = Date.now();
+  if (new URL(request.url).searchParams.get("sync") === "1") {
+    try {
+      return Response.json(await computeOnce(started));
+    } catch {
+      return Response.json({ error: "edges run failed" }, { status: 500 });
+    }
+  }
+
+  after(() => computeOnce(started).catch(() => undefined));
+  return Response.json({ status: "accepted" }, { status: 202 });
+}
