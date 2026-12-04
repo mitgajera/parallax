@@ -1,0 +1,48 @@
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { SessionBadge } from "@/components/session-badge";
+import type { AssetClass, SessionState } from "@/lib/domain/types";
+import type { AssetSummary } from "@/lib/queries/asset";
+import { assetClassLabel } from "./asset-logic";
+
+function marketName(assetClass: AssetClass): string {
+  return assetClass === "commodity" ? "Spot market" : "US stocks";
+}
+
+export function AssetHeader({ asset, session, now }: { asset: AssetSummary; session: SessionState | null; now: number }) {
+  return (
+    <header className="flex flex-col gap-4">
+      <Link
+        href="/"
+        className="inline-flex h-10 w-fit items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <ArrowLeft aria-hidden className="size-4" />
+        Board
+      </Link>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="font-display-wide text-4xl font-bold tracking-tight sm:text-5xl">{asset.ticker}</span>
+            <span className="text-lg text-muted-foreground">{asset.name}</span>
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {assetClassLabel(asset.assetClass)}
+            <span aria-hidden> · </span>
+            {asset.referenceSymbol ? (
+              <>
+                Reference <span className="num text-foreground">{asset.referenceSymbol}</span>
+              </>
+            ) : (
+              "No reference symbol"
+            )}
+          </p>
+        </div>
+        {session ? (
+          <SessionBadge market={marketName(asset.assetClass)} serverNow={now} className="w-fit" {...session} />
+        ) : (
+          <span className="text-xs text-muted-foreground">Market status unavailable</span>
+        )}
+      </div>
+    </header>
+  );
+}
