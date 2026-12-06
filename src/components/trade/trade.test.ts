@@ -300,7 +300,7 @@ describe("transaction encoding", () => {
 
   it("decodes a real gasless JupiterZ order for the taker and re-encodes it", () => {
     const order = orders.find((entry) => entry.label === "buy-NVDAX-40000")!;
-    const decoded = decodeOrderTransaction(order.transaction, order.taker);
+    const decoded = decodeOrderTransaction(order.transaction, order.taker, { inputMint: order.inputMint, outputMint: order.outputMint });
     expect(decoded.ok).toBe(true);
     if (decoded.ok) {
       expect(decoded.transaction.message.staticAccountKeys[0].toBase58()).not.toBe(order.taker);
@@ -310,7 +310,7 @@ describe("transaction encoding", () => {
 
   it("refuses a real order for another wallet", () => {
     const order = orders.find((entry) => entry.label === "buy-NVDAX-50")!;
-    const decoded = decodeOrderTransaction(order.transaction, Keypair.generate().publicKey.toBase58());
+    const decoded = decodeOrderTransaction(order.transaction, Keypair.generate().publicKey.toBase58(), { inputMint: order.inputMint, outputMint: order.outputMint });
     expect(decoded).toEqual({ ok: false, error: "The transaction did not pass safety checks for your connected wallet. Not signing it." });
   });
 
@@ -321,7 +321,7 @@ describe("transaction encoding", () => {
       recentBlockhash: "11111111111111111111111111111111",
       instructions: [SystemProgram.transfer({ fromPubkey: user, toPubkey: Keypair.generate().publicKey, lamports: 10_000_000_000 })],
     }).compileToV0Message();
-    expect(decodeOrderTransaction(bytesToBase64(new VersionedTransaction(message).serialize()), user.toBase58()).ok).toBe(false);
+    expect(decodeOrderTransaction(bytesToBase64(new VersionedTransaction(message).serialize()), user.toBase58(), { inputMint: USDC_MINT, outputMint: TOKEN_MINT }).ok).toBe(false);
   });
 
   it("computes the base58 signature of a signed transaction and none for an unsigned one", () => {
@@ -342,7 +342,7 @@ describe("transaction encoding", () => {
   });
 
   it("refuses unreadable bytes", () => {
-    expect(decodeOrderTransaction("AAAA", "x").ok).toBe(false);
+    expect(decodeOrderTransaction("AAAA", "x", { inputMint: USDC_MINT, outputMint: TOKEN_MINT }).ok).toBe(false);
   });
 });
 

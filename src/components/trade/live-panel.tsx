@@ -104,7 +104,10 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
       setExec({ status: "failed", message: "This wallet cannot sign transactions here. Try another wallet.", signature: null });
       return;
     }
-    const decoded = decodeOrderTransaction(review.quote.order.transaction, review.request.taker);
+    const decoded = decodeOrderTransaction(review.quote.order.transaction, review.request.taker, {
+      inputMint: review.quote.input.mint,
+      outputMint: review.quote.output.mint,
+    });
     if (!decoded.ok) {
       setExec({ status: "failed", message: decoded.error, signature: null });
       setReviewState({ status: "idle" });
@@ -182,7 +185,8 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
               </dd>
             </dl>
             <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-              Your wallet shows the same transaction before you approve. The final amount can differ within the route&apos;s slippage limit.
+              Before you approve, check that your wallet&apos;s simulated balance changes match this receipt. If they differ, reject it. The
+              final amount can differ within the route&apos;s slippage limit.
             </p>
           </section>
         )}

@@ -24,7 +24,7 @@ import {
 import { createRateLimiter, QueueFullError } from "@/lib/sources/rate-limit";
 import { createMintDecimalsReader, MintAccountError } from "@/lib/sources/solana/mint";
 import { VersionedTransaction } from "@solana/web3.js";
-import { inspectOrderTransaction } from "./inspect";
+import { type ExpectedSwap, inspectOrderTransaction } from "./inspect";
 import { clientIp, createIpRateLimiter, type IpRateLimiter } from "./rate-limit";
 import type { ExecuteResponse, QuoteRequest, QuoteResponse, TradeError, TradeLeg } from "./types";
 import { BodyError, executeRequestSchema, firstIssue, quoteRequestSchema, readJsonBody } from "./validate";
@@ -170,7 +170,7 @@ function leg(mint: string, symbol: string, decimals: number, amountRaw: string, 
   return { mint, symbol, decimals, amountRaw, amountUi: rawToUiAmount(amountRaw, decimals, multiplier), usd };
 }
 
-function orderTransactionIsSafe(base64: string, taker: string): boolean {
+function orderTransactionIsSafe(base64: string, taker: string, expected: ExpectedSwap): boolean {
   let transaction: VersionedTransaction;
   try {
     transaction = VersionedTransaction.deserialize(Buffer.from(base64, "base64"));
@@ -178,7 +178,7 @@ function orderTransactionIsSafe(base64: string, taker: string): boolean {
     console.error("trade quote: order transaction could not be decoded");
     return false;
   }
-  const inspection = inspectOrderTransaction(transaction, taker);
+  const inspection = inspectOrderTransaction(transaction, taker, expected);
   if (!inspection.ok) console.error("trade quote: order transaction rejected:", { reason: inspection.reason });
   return inspection.ok;
 }
@@ -210,6 +210,9 @@ export async function handleQuote(request: Request, deps: TradeDeps = defaultTra
     ]);
     if (!price) return fail(422, "No live price is available for this token");
     if (chainDecimals !== null && chainDecimals !== price.token.decimals) return fail(502, "Token data did not match the chain");
+    if (chainDecimals === null && input.taker && input.side === "sell") {
+      return fail(503, "Token data could not be verified right now. Try again shortly.");
+    }
     if (listing.token.issuerName === XSTOCKS_ISSUER && price.token.multiplier === null) {
       return fail(422, "The share multiplier for this token is unavailable right now");
     }
@@ -241,7 +244,9 @@ export async function handleQuote(request: Request, deps: TradeDeps = defaultTra
           };
     if (input.taker) {
       order = await deps.jupiter.getOrder({ ...base, taker: input.taker });
-      if (!orderTransactionIsSafe(order.transaction, input.taker)) return fail(502, "Jupiter returned an unexpected transaction");
+      if (!orderTransactionIsSafe(order.transaction, input.taker, { inputMint: base.inputMint, outputMint: base.outputMint })) {
+        return fail(502, "Jupiter returned an unexpected transaction");
+      }
       quote = order;
     } else {
       quote = await deps.jupiter.getExecutionQuote(base);

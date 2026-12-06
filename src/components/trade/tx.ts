@@ -1,5 +1,5 @@
 import { VersionedTransaction } from "@solana/web3.js";
-import { inspectOrderTransaction } from "@/lib/trade/inspect";
+import { type ExpectedSwap, inspectOrderTransaction } from "@/lib/trade/inspect";
 
 export function base64ToBytes(value: string): Uint8Array {
   const binary = atob(value);
@@ -19,14 +19,14 @@ export function bytesToBase64(bytes: Uint8Array): string {
 
 export type DecodedOrder = { ok: true; transaction: VersionedTransaction } | { ok: false; error: string };
 
-export function decodeOrderTransaction(base64: string, taker: string): DecodedOrder {
+export function decodeOrderTransaction(base64: string, taker: string, expected: ExpectedSwap): DecodedOrder {
   let transaction: VersionedTransaction;
   try {
     transaction = VersionedTransaction.deserialize(base64ToBytes(base64));
   } catch {
     return { ok: false, error: "The transaction from the quote could not be read. Review again." };
   }
-  const inspection = inspectOrderTransaction(transaction, taker);
+  const inspection = inspectOrderTransaction(transaction, taker, expected);
   if (!inspection.ok) {
     return { ok: false, error: "The transaction did not pass safety checks for your connected wallet. Not signing it." };
   }

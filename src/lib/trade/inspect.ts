@@ -4,7 +4,14 @@ const SYSTEM_PROGRAM = "11111111111111111111111111111111";
 const COMPUTE_BUDGET_PROGRAM = "ComputeBudget111111111111111111111111111111";
 const ATA_PROGRAM = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
 const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 const WRAPPED_SOL_MINT = "So11111111111111111111111111111111111111112";
+export const MAX_ATA_CREATES = 3;
+
+export interface ExpectedSwap {
+  inputMint: string;
+  outputMint: string;
+}
 
 export const ALLOWED_PROGRAMS: ReadonlySet<string> = new Set([
   COMPUTE_BUDGET_PROGRAM,
@@ -34,12 +41,16 @@ const CB_SET_LOADED_DATA_LIMIT = 4;
 
 export type Inspection = { ok: true } | { ok: false; reason: string };
 
-function wrappedSolAccount(owner: string): string {
+function associatedTokenAccount(owner: string, mint: string, tokenProgram: string): string {
   const [address] = PublicKey.findProgramAddressSync(
-    [new PublicKey(owner).toBuffer(), new PublicKey(TOKEN_PROGRAM).toBuffer(), new PublicKey(WRAPPED_SOL_MINT).toBuffer()],
+    [new PublicKey(owner).toBuffer(), new PublicKey(tokenProgram).toBuffer(), new PublicKey(mint).toBuffer()],
     new PublicKey(ATA_PROGRAM),
   );
   return address.toBase58();
+}
+
+function takerAccounts(taker: string, mint: string): string[] {
+  return [TOKEN_PROGRAM, TOKEN_2022_PROGRAM].map((program) => associatedTokenAccount(taker, mint, program));
 }
 
 function readU32(data: Uint8Array, offset: number): number | null {
@@ -52,7 +63,7 @@ function readU64(data: Uint8Array, offset: number): bigint | null {
   return new DataView(data.buffer, data.byteOffset + offset, 8).getBigUint64(0, true);
 }
 
-export function inspectOrderTransaction(tx: VersionedTransaction, taker: string): Inspection {
+export function inspectOrderTransaction(tx: VersionedTransaction, taker: string, expected: ExpectedSwap): Inspection {
   const message = tx.message;
   if (message.version !== 0) return { ok: false, reason: "not a v0 transaction" };
   const keys = message.staticAccountKeys.map((key) => key.toBase58());
@@ -61,10 +72,20 @@ export function inspectOrderTransaction(tx: VersionedTransaction, taker: string)
   const takerPaysFees = keys[0] === taker;
   const key = (index: number | undefined) => (index !== undefined && index < keys.length ? keys[index] : null);
 
+  const inputAccounts = takerAccounts(taker, expected.inputMint);
+  const outputAccounts = takerAccounts(taker, expected.outputMint);
+  const wrappedSolAccounts = takerAccounts(taker, WRAPPED_SOL_MINT);
+  const keySet = new Set(keys);
+  if (!inputAccounts.some((account) => keySet.has(account)) || !outputAccounts.some((account) => keySet.has(account))) {
+    return { ok: false, reason: "transaction does not touch the taker's accounts for the requested mints" };
+  }
+  const wrappedSol = wrappedSolAccounts[0];
+
   let takerLamportsOut = 0n;
   let computeUnitLimit: bigint | null = null;
   let microLamportsPerUnit = 0n;
-  let wrappedSol: string | null = null;
+  let ataCreates = 0;
+  const seenComputeBudget = new Set<number>();
 
   for (const ix of message.compiledInstructions) {
     const program = key(ix.programIdIndex);
@@ -80,7 +101,6 @@ export function inspectOrderTransaction(tx: VersionedTransaction, taker: string)
       if (key(accounts[0]) === taker) takerLamportsOut += lamports;
     } else if (program === TOKEN_PROGRAM) {
       if (data[0] !== TOKEN_CLOSE_ACCOUNT || data.length !== 1) return { ok: false, reason: `token instruction ${data[0] ?? "empty"} is not allowed` };
-      wrappedSol ??= wrappedSolAccount(taker);
       if (key(accounts[0]) !== wrappedSol || key(accounts[1]) !== taker || key(accounts[2]) !== taker) {
         return { ok: false, reason: "token account close other than the taker's wrapped SOL account" };
       }
@@ -88,8 +108,19 @@ export function inspectOrderTransaction(tx: VersionedTransaction, taker: string)
       if (data.length > 1 || (data.length === 1 && data[0] !== ATA_CREATE && data[0] !== ATA_CREATE_IDEMPOTENT)) {
         return { ok: false, reason: "associated token instruction other than create" };
       }
+      ataCreates += 1;
+      if (ataCreates > MAX_ATA_CREATES) return { ok: false, reason: "too many token account creations" };
+      // Routed swaps create the taker's own account for intermediate mints, and the mint and token program usually
+      // come from a lookup table, so only funder and owner can be pinned statically. MAX_ATA_CREATES bounds the rest.
+      if (key(accounts[0]) !== taker || key(accounts[2]) !== taker) {
+        return { ok: false, reason: "token account creation paid for or owned by another wallet" };
+      }
     } else if (program === COMPUTE_BUDGET_PROGRAM) {
       const kind = data[0];
+      if (kind !== undefined) {
+        if (seenComputeBudget.has(kind)) return { ok: false, reason: "duplicate compute budget instruction" };
+        seenComputeBudget.add(kind);
+      }
       if (kind === CB_SET_LIMIT) {
         const limit = readU32(data, 1);
         if (limit === null) return { ok: false, reason: "malformed compute unit limit" };
