@@ -1,4 +1,4 @@
-import { CalendarClock, Crosshair } from "lucide-react";
+import { BriefcaseBusiness, CalendarClock, Crosshair } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -11,9 +11,9 @@ async function MarketBadges() {
   const sessions = await loadMarketSessions();
   if (!sessions) return <span className="text-xs text-muted-foreground">Market status unavailable</span>;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-nowrap items-center gap-2">
       <SessionBadge market="US stocks" serverNow={sessions.now} {...sessions.equities} />
-      <SessionBadge market="Gold" serverNow={sessions.now} className="hidden lg:inline-flex" {...sessions.commodities} />
+      <SessionBadge market="Gold" serverNow={sessions.now} className="hidden xl:inline-flex" {...sessions.commodities} />
     </div>
   );
 }
@@ -35,7 +35,7 @@ export function SiteHeader() {
         >
           Parallax
         </Link>
-        <nav aria-label="Primary" className="hidden text-sm text-muted-foreground md:flex md:gap-5">
+        <nav aria-label="Primary" className="hidden text-sm whitespace-nowrap text-muted-foreground lg:flex lg:gap-5">
           <Link href="/" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             Board
           </Link>
@@ -45,13 +45,19 @@ export function SiteHeader() {
           <Link href="/weekend" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             Weekend Signal
           </Link>
+          <Link href="/holdings" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            Holdings
+          </Link>
         </nav>
-        <div className="flex md:hidden">
+        <div className="flex lg:hidden">
           <Link href="/opportunities" aria-label="Opportunities" className={MOBILE_NAV}>
             <Crosshair aria-hidden className="size-4" />
           </Link>
           <Link href="/weekend" aria-label="Weekend Signal" className={MOBILE_NAV}>
             <CalendarClock aria-hidden className="size-4" />
+          </Link>
+          <Link href="/holdings" aria-label="Holdings" className={MOBILE_NAV}>
+            <BriefcaseBusiness aria-hidden className="size-4" />
           </Link>
         </div>
         <div className="ml-auto hidden sm:block">
