@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, CalendarClock, Crosshair } from "lucide-react";
+import { BellRing, BriefcaseBusiness, CalendarClock, Crosshair } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -48,6 +48,9 @@ export function SiteHeader() {
           <Link href="/holdings" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             Holdings
           </Link>
+          <Link href="/alerts" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            Alerts
+          </Link>
         </nav>
         <div className="flex lg:hidden">
           <Link href="/opportunities" aria-label="Opportunities" className={MOBILE_NAV}>
@@ -58,6 +61,9 @@ export function SiteHeader() {
           </Link>
           <Link href="/holdings" aria-label="Holdings" className={MOBILE_NAV}>
             <BriefcaseBusiness aria-hidden className="size-4" />
+          </Link>
+          <Link href="/alerts" aria-label="Alerts" className={MOBILE_NAV}>
+            <BellRing aria-hidden className="size-4" />
           </Link>
         </div>
         <div className="ml-auto hidden sm:block">
