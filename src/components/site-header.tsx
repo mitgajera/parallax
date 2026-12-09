@@ -1,4 +1,4 @@
-import { Crosshair } from "lucide-react";
+import { CalendarClock, Crosshair } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -17,6 +17,9 @@ async function MarketBadges() {
     </div>
   );
 }
+
+const MOBILE_NAV =
+  "inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 function BadgesSkeleton() {
   return <span aria-hidden className="h-7 w-56 animate-pulse rounded-full bg-muted" />;
@@ -39,14 +42,18 @@ export function SiteHeader() {
           <Link href="/opportunities" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             Opportunities
           </Link>
+          <Link href="/weekend" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            Weekend Signal
+          </Link>
         </nav>
-        <Link
-          href="/opportunities"
-          aria-label="Opportunities"
-          className="inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:hidden"
-        >
-          <Crosshair aria-hidden className="size-4" />
-        </Link>
+        <div className="flex md:hidden">
+          <Link href="/opportunities" aria-label="Opportunities" className={MOBILE_NAV}>
+            <Crosshair aria-hidden className="size-4" />
+          </Link>
+          <Link href="/weekend" aria-label="Weekend Signal" className={MOBILE_NAV}>
+            <CalendarClock aria-hidden className="size-4" />
+          </Link>
+        </div>
         <div className="ml-auto hidden sm:block">
           <Suspense fallback={<BadgesSkeleton />}>
             <MarketBadges />
