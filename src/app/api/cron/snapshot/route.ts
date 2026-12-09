@@ -3,6 +3,9 @@ import { after } from "next/server";
 import registry from "@/data/registry.json";
 import { sql } from "@/lib/db/client";
 import { setState } from "@/lib/db/repo";
+import { alertsConfig } from "@/lib/alerts/config";
+import { runAlerts, subjectIndex } from "@/lib/alerts/run";
+import { createTelegramClient } from "@/lib/sources/telegram";
 import type { Asset } from "@/lib/domain/types";
 import { isAuthorizedCron } from "@/lib/recorder/auth";
 import { runRecorder, type RecorderResult } from "@/lib/recorder/run";
@@ -11,6 +14,19 @@ import { finnhubClient } from "@/lib/sources/finnhub/client";
 import { jupiterClient } from "@/lib/sources/jupiter/client";
 
 export const maxDuration = 60;
+
+const subjects = subjectIndex(registry as Asset[]);
+
+async function alertOnce(): Promise<void> {
+  const config = alertsConfig();
+  if (!config) return;
+  try {
+    const result = await runAlerts({ db: sql(), telegram: createTelegramClient(config.botToken), subjects, siteUrl: config.siteUrl }, Date.now());
+    if (result.fired > 0 || result.expiredPending > 0) console.info("alerts run:", result);
+  } catch (error) {
+    console.error("alerts run failed:", { name: error instanceof Error ? error.name : "unknown" });
+  }
+}
 
 async function recordOnce(started: number): Promise<RecorderResult & { durationMs: number }> {
   const db = sql();
@@ -27,7 +43,10 @@ async function recordOnce(started: number): Promise<RecorderResult & { durationM
       started,
     );
     const summary = { ...result, durationMs: Date.now() - started };
-    if (result.status === "ok") await setState(db, "last_run", { ...summary, startedAt: started });
+    if (result.status === "ok") {
+      await setState(db, "last_run", { ...summary, startedAt: started });
+      await alertOnce();
+    }
     return summary;
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown error";
