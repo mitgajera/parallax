@@ -6,6 +6,7 @@ import { fetchJson, HttpError } from "@/lib/sources/http";
 import { createRateLimiter, type RateLimiter } from "@/lib/sources/rate-limit";
 import {
   executeResponseSchema,
+  holdingsResponseSchema,
   orderErrorSchema,
   orderSchema,
   priceEntrySchema,
@@ -18,6 +19,7 @@ export const JUPITER_BASE_URL = "https://api.jup.ag";
 export const JUPITER_KEYLESS_INTERVAL_MS = 2100;
 export const JUPITER_KEYED_INTERVAL_MS = 1100;
 export const PRICE_BATCH_SIZE = 50;
+export const TOKEN_INFO_BATCH_SIZE = 100;
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const USDC_DECIMALS = 6;
 export const EXECUTE_INTERVAL_MS = 100;
@@ -93,6 +95,21 @@ export interface JupiterClient {
   execute(input: ExecuteInput): Promise<ExecuteResult>;
   buildLadder(request: LadderRequest): Promise<LadderResult>;
   findLookalikes(input: { query: string; verifiedMints: Set<string> }): Promise<Lookalike[]>;
+  getHoldings(owner: string): Promise<Map<string, WalletBalance>>;
+  getTokenInfo(mints: string[]): Promise<Map<string, TokenInfo>>;
+}
+
+export interface WalletBalance {
+  mint: string;
+  amountRaw: bigint;
+  decimals: number;
+}
+
+export interface TokenInfo {
+  mint: string;
+  symbol: string;
+  name: string;
+  isVerified: boolean;
 }
 
 export interface JupiterClientOptions {
@@ -101,6 +118,7 @@ export interface JupiterClientOptions {
   rateLimiter?: RateLimiter;
   orderRateLimiter?: RateLimiter;
   executeRateLimiter?: RateLimiter;
+  walletRateLimiter?: RateLimiter;
 }
 
 export class NoRouteError extends Error {
@@ -149,6 +167,7 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
   const rateLimiter = options.rateLimiter ?? createRateLimiter(interval);
   const orderRateLimiter = options.orderRateLimiter ?? createRateLimiter(interval);
   const executeRateLimiter = options.executeRateLimiter ?? createRateLimiter(EXECUTE_INTERVAL_MS);
+  const limiters = { wallet: options.walletRateLimiter ?? createRateLimiter(interval) };
   const headers: Record<string, string> = apiKey ? { "x-api-key": apiKey } : {};
 
   function get<S extends z.ZodType>(path: string, params: Record<string, string>, schema: S, limiter = rateLimiter): Promise<z.infer<S>> {
@@ -367,7 +386,39 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
       }));
   }
 
-  return { getPrices, getExecutionQuote, getOrder, execute, buildLadder, findLookalikes };
+  async function getHoldings(owner: string): Promise<Map<string, WalletBalance>> {
+    assertMint(owner);
+    const response = await limiters.wallet.schedule(() =>
+      fetchJson(`${JUPITER_BASE_URL}/ultra/v1/holdings/${owner}`, { schema: holdingsResponseSchema, fetchImpl, headers }),
+    );
+    const balances = new Map<string, WalletBalance>();
+    for (const [mint, accounts] of Object.entries(response.tokens)) {
+      if (!MINT_PATTERN.test(mint) || accounts.length === 0) continue;
+      const decimals = accounts[0].decimals;
+      if (accounts.some((account) => account.decimals !== decimals)) continue;
+      const amountRaw = accounts.reduce((sum, account) => sum + BigInt(account.amount), 0n);
+      if (amountRaw > 0n) balances.set(mint, { mint, amountRaw, decimals });
+    }
+    return balances;
+  }
+
+  async function getTokenInfo(mints: string[]): Promise<Map<string, TokenInfo>> {
+    const unique = [...new Set(mints)];
+    unique.forEach(assertMint);
+    const result = new Map<string, TokenInfo>();
+    for (let i = 0; i < unique.length; i += TOKEN_INFO_BATCH_SIZE) {
+      const batch = unique.slice(i, i + TOKEN_INFO_BATCH_SIZE);
+      const tokens = await get("/tokens/v2/search", { query: batch.join(",") }, searchResponseSchema, limiters.wallet);
+      const wanted = new Set(batch);
+      for (const token of tokens) {
+        if (!wanted.has(token.id)) continue;
+        result.set(token.id, { mint: token.id, symbol: token.symbol, name: token.name, isVerified: token.isVerified ?? false });
+      }
+    }
+    return result;
+  }
+
+  return { getPrices, getExecutionQuote, getOrder, execute, buildLadder, findLookalikes, getHoldings, getTokenInfo };
 }
 
 export function sellAmountRaw(

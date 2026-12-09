@@ -84,3 +84,16 @@ export const executeResponseSchema = z.object({
   signature: z.string().nullish(),
   code: z.number().int(),
 });
+
+export const holdingsResponseSchema = z.object({
+  tokens: z.record(
+    z.string(),
+    z.array(
+      z.object({
+        amount: rawAmount,
+        decimals: z.number().int().nonnegative().max(30),
+        programId: z.string().optional(),
+      }),
+    ),
+  ),
+});
