@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MarketHoliday } from "@/lib/domain/types";
-import { usEquitySession } from "./us-equity";
+import { usEquitySession, weekendClosures } from "./us-equity";
 
 const t = (iso: string) => Date.parse(iso);
 
@@ -226,5 +226,34 @@ describe("usEquitySession on weekends and holidays", () => {
     expect(() =>
       usEquitySession(t("2026-12-02T15:00:00Z"), [{ date: "2026-12-02", tradingHours: { open: "9:30", close: "13:00" } }]),
     ).toThrow(RangeError);
+  });
+});
+
+describe("weekendClosures", () => {
+  it("pairs each Friday close with the next Monday open", () => {
+    expect(weekendClosures("2026-12-01", "2026-12-11", holidays)).toEqual([
+      { closeAt: t("2026-12-04T21:00:00Z"), openAt: t("2026-12-07T14:30:00Z"), closeDate: "2026-12-04", openDate: "2026-12-07" },
+      { closeAt: t("2026-12-11T21:00:00Z"), openAt: t("2026-12-14T14:30:00Z"), closeDate: "2026-12-11", openDate: "2026-12-14" },
+    ]);
+  });
+
+  it("uses the half-day close and skips the Christmas holiday", () => {
+    const closures = weekendClosures("2026-12-21", "2026-12-28", holidays);
+    expect(closures).toEqual([
+      { closeAt: t("2026-12-24T18:00:00Z"), openAt: t("2026-12-28T14:30:00Z"), closeDate: "2026-12-24", openDate: "2026-12-28" },
+    ]);
+  });
+
+  it("extends across a Monday holiday", () => {
+    const mlk: MarketHoliday[] = [{ date: "2027-01-18", tradingHours: null }];
+    expect(weekendClosures("2027-01-15", "2027-01-15", mlk)).toEqual([
+      { closeAt: t("2027-01-15T21:00:00Z"), openAt: t("2027-01-19T14:30:00Z"), closeDate: "2027-01-15", openDate: "2027-01-19" },
+    ]);
+  });
+
+  it("ignores a midweek holiday and closures that start before the range", () => {
+    const july: MarketHoliday[] = [{ date: "2027-07-05", tradingHours: null }];
+    expect(weekendClosures("2027-06-30", "2027-07-01", july)).toEqual([]);
+    expect(weekendClosures("2026-12-05", "2026-12-06", holidays)).toEqual([]);
   });
 });

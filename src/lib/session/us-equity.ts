@@ -65,6 +65,35 @@ function nextOpenAfter(now: number, startDate: string, holidays: Map<string, Mar
   throw new RangeError(`No trading day found within ${MAX_DAYS_TO_SCAN} days of ${startDate}`);
 }
 
+export interface MarketClosure {
+  closeAt: number;
+  openAt: number;
+  closeDate: string;
+  openDate: string;
+}
+
+export function weekendClosures(fromDate: string, toDate: string, holidays: MarketHoliday[]): MarketClosure[] {
+  const index = holidayIndex(holidays);
+  const closures: MarketClosure[] = [];
+  let previous: { date: string; day: TradingDay } | null = null;
+  let spansWeekend = false;
+  for (let date = fromDate; date <= addDays(toDate, MAX_DAYS_TO_SCAN); date = addDays(date, 1)) {
+    const weekday = weekdayOf(date);
+    const day = tradingDay(date, weekday, index);
+    if (!day) {
+      if (isWeekend(weekday)) spansWeekend = true;
+      continue;
+    }
+    if (previous && spansWeekend && previous.date <= toDate) {
+      closures.push({ closeAt: previous.day.closeAt, openAt: day.openAt, closeDate: previous.date, openDate: date });
+    }
+    if (previous && previous.date > toDate) break;
+    previous = { date, day };
+    spansWeekend = false;
+  }
+  return closures;
+}
+
 export function usEquitySession(now: number, holidays: MarketHoliday[]): SessionState {
   const wall = nyWallTime(now);
   const index = holidayIndex(holidays);
