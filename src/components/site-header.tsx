@@ -2,6 +2,10 @@ import { BellRing, BriefcaseBusiness, CalendarClock, Crosshair, Medal } from "lu
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import registry from "@/data/registry.json";
+import type { Asset } from "@/lib/domain/types";
+import { paletteIndex } from "@/lib/palette/search";
+import { CommandPalette } from "./command-palette";
 import { loadMarketSessions } from "@/lib/queries/session";
 import { SessionBadge } from "./session-badge";
 import { WalletButton } from "./wallet/wallet-button";
@@ -17,6 +21,8 @@ async function MarketBadges() {
     </div>
   );
 }
+
+const PALETTE_INDEX = paletteIndex(registry as Asset[]);
 
 const MOBILE_NAV =
   "inline-flex size-9 items-center sm:size-10 justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
@@ -77,7 +83,10 @@ export function SiteHeader() {
             <MarketBadges />
           </Suspense>
         </div>
-        <WalletButton compact className="ml-auto shrink-0 xl:ml-0" />
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 xl:ml-0">
+          <CommandPalette index={PALETTE_INDEX} />
+          <WalletButton compact className="shrink-0" />
+        </div>
       </div>
     </header>
   );
