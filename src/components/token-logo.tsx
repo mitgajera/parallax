@@ -6,14 +6,16 @@ import { cn } from "@/lib/utils";
 import { TickerAvatar } from "./ticker-avatar";
 
 interface TokenLogoProps {
-  src: string | null;
+  src?: string | null;
+  mint?: string;
   ticker: string;
   size?: number;
   className?: string;
 }
 
-export function TokenLogo({ src, ticker, size = 36, className }: TokenLogoProps) {
+export function TokenLogo({ src: given, mint, ticker, size = 36, className }: TokenLogoProps) {
   const [failed, setFailed] = useState(false);
+  const src = given ?? (mint ? `/api/logo/${encodeURIComponent(mint)}` : null);
   if (!src || failed) {
     return <TickerAvatar ticker={ticker} className={className} style={{ width: size, height: size, fontSize: Math.max(9, size * 0.3) }} />;
   }

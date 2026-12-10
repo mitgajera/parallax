@@ -1,3 +1,5 @@
+import { TokenLogo } from "@/components/token-logo";
+import { imageForMint } from "@/lib/token-images";
 import Link from "next/link";
 import { connection } from "next/server";
 import { RetryButton } from "@/components/board/retry-button";
@@ -98,10 +100,13 @@ function TokenTable({ issuer }: { issuer: IssuerScore }) {
           {shown.map((token) => (
             <tr key={token.mint} className={cn(token.eligibility !== "ranked" && "text-muted-foreground")}>
               <th scope="row" className="px-3 py-2 text-left font-normal whitespace-nowrap">
-                <Link href={`/asset/${encodeURIComponent(token.rwaId)}`} className={LINK}>
-                  {token.ticker}
-                </Link>
-                <span className="ml-2 text-xs text-muted-foreground">{token.symbol}</span>
+                <span className="inline-flex items-center gap-2">
+                  <TokenLogo src={imageForMint(token.mint)} ticker={token.ticker} size={22} />
+                  <Link href={`/asset/${encodeURIComponent(token.rwaId)}`} className={LINK}>
+                    {token.ticker}
+                  </Link>
+                  <span className="text-xs text-muted-foreground">{token.symbol}</span>
+                </span>
               </th>
               <td className={TD}>{gap(token.medianAbsGapPct)}</td>
               <td className={TD}>{gap(token.p90AbsGapPct)}</td>

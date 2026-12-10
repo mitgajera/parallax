@@ -1,5 +1,6 @@
 "use client";
 
+import { TokenLogo } from "@/components/token-logo";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { ExternalLink, ShieldAlert } from "lucide-react";
 import Link from "next/link";
@@ -136,12 +137,17 @@ function PositionsTable({ positions, now }: { positions: PositionView[]; now: nu
           <tbody className="divide-y">
             {positions.map((p) => (
               <tr key={p.mint} className="hover:bg-muted/30">
-                <th scope="row" className="max-w-56 px-3 py-2 text-left font-normal">
-                  <Link href={`/asset/${encodeURIComponent(p.rwaId)}`} className={cn(LINK, "font-medium")}>
-                    {p.ticker}
-                  </Link>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {p.tokenSymbol} · {p.issuerName}
+                <th scope="row" className="max-w-64 px-3 py-2 text-left font-normal">
+                  <span className="flex items-center gap-2.5">
+                    <TokenLogo mint={p.mint} ticker={p.ticker} size={28} />
+                    <span className="min-w-0">
+                      <Link href={`/asset/${encodeURIComponent(p.rwaId)}`} className={cn(LINK, "font-medium")}>
+                        {p.ticker}
+                      </Link>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {p.tokenSymbol} · {p.issuerName}
+                      </span>
+                    </span>
                   </span>
                 </th>
                 <td className={td}>{formatShares(p.shares)}</td>
@@ -160,7 +166,8 @@ function PositionsTable({ positions, now }: { positions: PositionView[]; now: nu
         {positions.map((p) => (
           <li key={p.mint} className="flex flex-col gap-2 px-4 py-3">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+              <TokenLogo mint={p.mint} ticker={p.ticker} size={32} />
+              <div className="min-w-0 flex-1">
                 <Link href={`/asset/${encodeURIComponent(p.rwaId)}`} className={cn(LINK, "font-medium")}>
                   {p.ticker}
                 </Link>

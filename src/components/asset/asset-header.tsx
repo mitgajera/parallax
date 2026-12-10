@@ -1,3 +1,5 @@
+import { TokenLogo } from "@/components/token-logo";
+import { imageForAsset } from "@/lib/token-images";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { SessionBadge } from "@/components/session-badge";
@@ -21,7 +23,9 @@ export function AssetHeader({ asset, session, now }: { asset: AssetSummary; sess
         Board
       </Link>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 items-center gap-4">
+          <TokenLogo src={imageForAsset(asset.rwaId)} ticker={asset.ticker} size={56} className="rise-in" />
+          <div className="flex min-w-0 flex-col gap-1">
           <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">{asset.ticker}</span>
             <span className="text-lg text-muted-foreground">{asset.name}</span>
@@ -37,6 +41,7 @@ export function AssetHeader({ asset, session, now }: { asset: AssetSummary; sess
               "No reference symbol"
             )}
           </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {session ? (

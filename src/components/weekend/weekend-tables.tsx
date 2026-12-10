@@ -1,3 +1,5 @@
+import { TokenLogo } from "@/components/token-logo";
+import { imageForMint } from "@/lib/token-images";
 import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { formatAgo, formatPct, formatUsd } from "@/lib/format";
@@ -16,7 +18,9 @@ function moveClass(value: number): string {
 
 function AssetCell({ row }: { row: WeekendRow }) {
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 items-center gap-2.5">
+      <TokenLogo src={imageForMint(row.mint)} ticker={row.ticker} size={28} />
+      <div className="flex min-w-0 flex-col">
       <Link href={`/asset/${encodeURIComponent(row.rwaId)}`} className={cn(LINK, "truncate")}>
         {row.ticker}
       </Link>
@@ -24,6 +28,7 @@ function AssetCell({ row }: { row: WeekendRow }) {
         {row.tokenSymbol} · {row.issuerName}
         {row.issuerCount > 1 ? ` +${row.issuerCount - 1}` : ""}
       </span>
+      </div>
     </div>
   );
 }

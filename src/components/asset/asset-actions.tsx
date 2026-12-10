@@ -1,3 +1,5 @@
+import { TokenLogo } from "@/components/token-logo";
+import { imageForMint } from "@/lib/token-images";
 import { ArrowRight, BellRing } from "lucide-react";
 import Link from "next/link";
 import { gapChipClass } from "@/components/board/gap-readout";
@@ -46,10 +48,13 @@ export function AssetActions({ tokens, headlineMint, opensIn }: AssetActionsProp
                     token.mint === primary?.mint && "bg-raised shadow-[inset_0_0_0_1px_var(--border)]",
                   )}
                 >
-                  <span className="flex min-w-0 flex-col">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <TokenLogo src={imageForMint(token.mint)} ticker={token.symbol} size={28} />
+                    <span className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{token.issuerName}</span>
                     <span className="num truncate text-xs text-muted-foreground">
                       {token.symbol} · {latest.liquidityUsd === null ? "liquidity unknown" : `${formatCompactUsd(latest.liquidityUsd)} liquidity`}
+                    </span>
                     </span>
                   </span>
                   <span className={cn("num inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium", gapChipClass(gap, verdict))}>

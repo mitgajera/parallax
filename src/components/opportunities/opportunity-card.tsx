@@ -1,5 +1,6 @@
 "use client";
 
+import { TokenLogo } from "@/components/token-logo";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
@@ -26,6 +27,8 @@ export function OpportunityCard({ opportunity, now }: { opportunity: Opportunity
   return (
     <article aria-labelledby={headingId} className="flex flex-col gap-5 panel p-4 sm:p-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+        <TokenLogo mint={opportunity.mint} ticker={opportunity.ticker} size={40} />
         <div className="flex min-w-0 flex-col gap-1">
           <h3 id={headingId} className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-lg font-semibold tracking-[-0.03em]">{opportunity.ticker}</span>
@@ -34,6 +37,7 @@ export function OpportunityCard({ opportunity, now }: { opportunity: Opportunity
           <p className="text-xs text-muted-foreground">
             {opportunity.issuerName} · <span className="num">{opportunity.tokenSymbol}</span>
           </p>
+        </div>
         </div>
         <p
           className={cn(

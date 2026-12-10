@@ -1,5 +1,6 @@
 "use client";
 
+import { TokenLogo } from "@/components/token-logo";
 import { BellRing, Send } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useId, useMemo, useState, type FormEvent } from "react";
@@ -120,7 +121,8 @@ export function AlertsView({ options }: { options: AlertTokenOption[] }) {
           </label>
           {selected ? (
             <div className="flex items-center justify-between gap-3 rounded-xl bg-raised px-3 py-2">
-              <span className="min-w-0 truncate text-sm">
+              <span className="flex min-w-0 items-center gap-2.5 truncate text-sm">
+                <TokenLogo mint={selected.mint} ticker={selected.symbol} size={24} />
                 <span className="font-medium">{selected.symbol}</span>
                 <span className="text-muted-foreground">
                   {" "}
@@ -158,8 +160,9 @@ export function AlertsView({ options }: { options: AlertTokenOption[] }) {
                         setSelected(option);
                         setQuery("");
                       }}
-                      className="flex w-full items-baseline gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
+                      <TokenLogo mint={option.mint} ticker={option.symbol} size={22} />
                       <span className="font-medium">{option.symbol}</span>
                       <span className="truncate text-muted-foreground">
                         {option.issuer} · {option.name}

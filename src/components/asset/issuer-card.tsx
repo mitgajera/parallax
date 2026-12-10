@@ -1,3 +1,5 @@
+import { TokenLogo } from "@/components/token-logo";
+import { imageForMint } from "@/lib/token-images";
 import { ExternalLink } from "lucide-react";
 import { GapReadout } from "@/components/board/gap-readout";
 import { formatCompactUsd, formatUsd, shortMint } from "@/lib/format";
@@ -29,9 +31,12 @@ export function IssuerCard({ token, cheapest, deepest }: IssuerCardProps) {
   return (
     <article className={cn("panel flex min-w-0 flex-col gap-5 p-5", highlighted && "ring-[1.5px] ring-foreground/60")}>
       <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="truncate font-medium">{token.issuerName}</h3>
-          <p className="num truncate text-xs text-muted-foreground">{token.symbol}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <TokenLogo src={imageForMint(token.mint)} ticker={token.symbol} size={32} />
+          <div className="min-w-0">
+            <h3 className="truncate font-medium">{token.issuerName}</h3>
+            <p className="num truncate text-xs text-muted-foreground">{token.symbol}</p>
+          </div>
         </div>
         {highlighted && (
           <div className="flex flex-wrap gap-1.5">
