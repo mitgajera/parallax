@@ -24,11 +24,11 @@ export function OpportunityCard({ opportunity, now }: { opportunity: Opportunity
   const sizeName = useId();
 
   return (
-    <article aria-labelledby={headingId} className="flex flex-col gap-5 rounded-xl border bg-card p-4 sm:p-5">
+    <article aria-labelledby={headingId} className="flex flex-col gap-5 panel p-4 sm:p-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h3 id={headingId} className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display-wide text-lg font-semibold tracking-tight">{opportunity.ticker}</span>
+            <span className="text-lg font-semibold tracking-[-0.03em]">{opportunity.ticker}</span>
             <span className="truncate text-sm text-muted-foreground">{opportunity.assetName}</span>
           </h3>
           <p className="text-xs text-muted-foreground">

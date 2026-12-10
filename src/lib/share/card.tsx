@@ -5,15 +5,15 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 export const CARD_CONTENT_TYPE = "image/png";
 
 const COLORS = {
-  background: "#0e0f11",
-  card: "#16181b",
-  border: "#2a2e33",
-  foreground: "#eceae4",
-  muted: "#9a9890",
-  primary: "#d9b45a",
-  premium: "#4fbf8a",
-  discount: "#f0716a",
-  drift: "#868a92",
+  background: "#f2f2f0",
+  card: "#ffffff",
+  border: "#e4e4e0",
+  foreground: "#0a0a0a",
+  muted: "#6f6f74",
+  primary: "#0a0a0a",
+  premium: "#c2410c",
+  discount: "#1d4ed8",
+  drift: "#6f6f74",
 };
 
 function toneColor(tone: CardTone | undefined): string {

@@ -23,7 +23,7 @@ export function AssetHeader({ asset, session, now }: { asset: AssetSummary; sess
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="font-display-wide text-4xl font-bold tracking-tight sm:text-5xl">{asset.ticker}</span>
+            <span className="text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">{asset.ticker}</span>
             <span className="text-lg text-muted-foreground">{asset.name}</span>
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -40,7 +40,7 @@ export function AssetHeader({ asset, session, now }: { asset: AssetSummary; sess
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {session ? (
-            <SessionBadge market={marketName(asset.assetClass)} serverNow={now} className="w-fit" {...session} />
+            <SessionBadge market={marketName(asset.assetClass)} serverNow={now} className={asset.assetClass === "commodity" ? "w-fit" : "w-fit xl:hidden"} {...session} />
           ) : (
             <span className="text-xs text-muted-foreground">Market status unavailable</span>
           )}

@@ -25,7 +25,7 @@ const responseSchema = z.object({ link: z.url().startsWith("https://t.me/"), exp
 const errorSchema = z.object({ error: z.string() });
 
 const INPUT_CLASS =
-  "h-10 w-full min-w-0 rounded-lg border bg-card px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "h-10 w-full min-w-0 rounded-full border-0 bg-card shadow-[0_0_0_1px_var(--border)] px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 const BUTTON_CLASS =
   "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50";
 const MAX_MATCHES = 8;
@@ -70,7 +70,7 @@ function Segmented({ value, onChange, label }: { value: Direction; onChange(valu
   return (
     <fieldset className="flex flex-col gap-1.5">
       <legend className="mb-1.5 text-sm font-medium">{label}</legend>
-      <div className="grid grid-cols-2 gap-1 rounded-lg border bg-card p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-full border-0 bg-card shadow-[0_0_0_1px_var(--border)] p-1">
         {options.map((option) => (
           <label
             key={option.value}
@@ -113,13 +113,13 @@ export function AlertsView({ options }: { options: AlertTokenOption[] }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-      <form onSubmit={submit} className="flex flex-col gap-5 rounded-xl border bg-card/50 p-4 sm:p-5">
+      <form onSubmit={submit} className="flex flex-col gap-5 panel p-4 sm:p-5">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.search} className="text-sm font-medium">
             Token
           </label>
           {selected ? (
-            <div className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-raised px-3 py-2">
               <span className="min-w-0 truncate text-sm">
                 <span className="font-medium">{selected.symbol}</span>
                 <span className="text-muted-foreground">
@@ -144,7 +144,7 @@ export function AlertsView({ options }: { options: AlertTokenOption[] }) {
                 id={ids.search}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search a ticker or token, e.g. TSLA or NVDAx"
+                placeholder="Search a ticker or token, e.g. TSLA or NVDAx…"
                 autoComplete="off"
                 aria-controls={ids.results}
                 className={INPUT_CLASS}
@@ -220,7 +220,7 @@ export function AlertsView({ options }: { options: AlertTokenOption[] }) {
         </button>
       </form>
 
-      <aside aria-live="polite" className="flex flex-col gap-3 rounded-xl border p-4 sm:p-5">
+      <aside aria-live="polite" className="panel flex flex-col gap-3 p-5 sm:p-6">
         {state.status === "ready" ? (
           <>
             <h2 className="text-base font-semibold">One more step</h2>

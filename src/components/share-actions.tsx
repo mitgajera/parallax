@@ -2,7 +2,7 @@ import { Download } from "lucide-react";
 import { siteUrl } from "@/lib/site";
 
 const ACTION =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "inline-flex h-9 items-center gap-1.5 rounded-full border-0 bg-card shadow-[0_0_0_1px_var(--border)] px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 function XLogo() {
   return (

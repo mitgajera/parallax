@@ -16,7 +16,7 @@ export function GapHistory({ history, tokens, now }: GapHistoryProps) {
   const ranges = sessionShadingRanges(history);
 
   return (
-    <section aria-labelledby="history-heading" className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
+    <section aria-labelledby="history-heading" className="flex flex-col gap-4 panel p-4 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="history-heading" className="font-medium">
           Gap history

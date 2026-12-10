@@ -16,7 +16,7 @@ export function TradeHeader({ listing }: { listing: TradeListing }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="font-display-wide text-3xl font-bold tracking-tight">{listing.ticker}</span>
+            <span className="num text-3xl font-medium tracking-tight">{listing.ticker}</span>
             <span className="text-lg text-muted-foreground">{listing.assetName}</span>
           </h1>
           <p className="text-sm text-muted-foreground">

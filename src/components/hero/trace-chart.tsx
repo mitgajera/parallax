@@ -18,7 +18,7 @@ function ticks(trace: PriceTrace): { x: number; label: string }[] {
   return [0, 0.25, 0.5, 0.75, 1].map((x) => ({ x, label: x === 1 ? "Now" : `${NY_HOUR.format(first + (last - first) * x)} ET` }));
 }
 
-export function TraceChart({ trace }: { trace: PriceTrace }) {
+export function TraceChart({ trace, showGap = true }: { trace: PriceTrace; showGap?: boolean }) {
   const geometry = traceGeometry(trace.points, W, H);
   const last = trace.points[trace.points.length - 1];
   if (!geometry || !last) return null;
@@ -38,6 +38,7 @@ export function TraceChart({ trace }: { trace: PriceTrace }) {
           </span>
           <span className="text-xs text-muted-foreground">Token vs the real {trace.ticker} share, last 24 hours</span>
         </span>
+        {showGap && (
         <span className="flex items-baseline gap-2">
           <span className={cn("num inline-flex items-center gap-2 text-3xl font-medium tracking-tight", above ? "text-premium" : "text-discount")}>
             <GapGlyph up={above} />
@@ -45,6 +46,7 @@ export function TraceChart({ trace }: { trace: PriceTrace }) {
           </span>
           <span className="text-xs text-muted-foreground">{above ? "above" : "below"} real</span>
         </span>
+        )}
       </figcaption>
       <svg
         viewBox={`0 0 ${W + LABEL_ROOM} ${H + AXIS}`}

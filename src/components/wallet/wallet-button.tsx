@@ -74,7 +74,7 @@ export function WalletButton({ className, compact = false }: { className?: strin
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
-          <Menu.Popup className="min-w-52 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+          <Menu.Popup className="min-w-52 rounded-2xl bg-popover p-1.5 text-popover-foreground shadow-[0_16px_40px_rgb(0_0_0/0.14),0_0_0_1px_rgb(0_0_0/0.06)] outline-none">
             <p className="num px-3 pt-2 pb-1 text-xs text-muted-foreground">
               {wallet?.adapter.name ?? "Wallet"} · {shortMint(address)}
             </p>

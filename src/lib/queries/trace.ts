@@ -27,7 +27,6 @@ export function downsample<T>(points: T[], max: number): T[] {
 }
 
 export async function getFeaturedTrace(db: Sql, now: number): Promise<PriceTrace | null> {
-  const since = new Date(now - TRACE_HOURS * 60 * 60 * 1000);
   const [featured] = await db<{ mint: string; rwa_id: string; ticker: string; symbol: string; issuer_name: string }[]>`
     SELECT s.mint, s.rwa_id, a.ticker, t.symbol, t.issuer_name
     FROM snapshots s
@@ -39,9 +38,18 @@ export async function getFeaturedTrace(db: Sql, now: number): Promise<PriceTrace
     LIMIT 1`;
   if (!featured) return null;
 
+  return getTokenTrace(db, now, { mint: featured.mint, rwaId: featured.rwa_id, ticker: featured.ticker, symbol: featured.symbol, issuerName: featured.issuer_name });
+}
+
+export async function getTokenTrace(
+  db: Sql,
+  now: number,
+  token: { mint: string; rwaId: string; ticker: string; symbol: string; issuerName: string },
+): Promise<PriceTrace | null> {
+  const since = new Date(now - TRACE_HOURS * 60 * 60 * 1000);
   const rows = await db<{ observed_at: Date; reference_price: number; gap_pct: number; session: string }[]>`
     SELECT observed_at, reference_price, gap_pct, session FROM snapshots
-    WHERE mint = ${featured.mint} AND observed_at >= ${since}
+    WHERE mint = ${token.mint} AND observed_at >= ${since}
       AND gap_pct IS NOT NULL AND reference_price IS NOT NULL
     ORDER BY observed_at`;
   if (rows.length < 2) return null;
@@ -54,10 +62,10 @@ export async function getFeaturedTrace(db: Sql, now: number): Promise<PriceTrace
     open: row.session === "open",
   }));
   return {
-    rwaId: featured.rwa_id,
-    ticker: featured.ticker,
-    symbol: featured.symbol,
-    issuerName: featured.issuer_name,
+    rwaId: token.rwaId,
+    ticker: token.ticker,
+    symbol: token.symbol,
+    issuerName: token.issuerName,
     points: downsample(points, TRACE_MAX_POINTS),
   };
 }

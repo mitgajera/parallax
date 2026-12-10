@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 export default function IssuersPage() {
   return (
     <>
-      <section className="hairline-grid border-b">
+      <section>
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 sm:px-6 sm:py-10">
-          <h1 className="font-display-wide text-2xl font-semibold tracking-tight text-balance sm:text-3xl">Issuer Tracking Score</h1>
+          <h1 className="text-4xl font-semibold tracking-[-0.045em] text-balance sm:text-5xl">Issuer Tracking Score</h1>
           <p className="max-w-prose text-sm text-muted-foreground sm:text-base">
             How closely each issuer&apos;s tokenized stocks follow the real price while the market is open, over the last {ISSUER_WINDOW_DAYS} days.
             Issuers list different stocks, so each card also shows a head-to-head count on the stocks they share.

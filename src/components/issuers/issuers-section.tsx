@@ -35,7 +35,7 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 function ScoreMeter({ score }: { score: number }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="num font-display-wide w-12 text-3xl font-semibold tracking-tight">{score}</span>
+      <span className="num num w-12 text-3xl font-medium tracking-tight">{score}</span>
       <div
         role="meter"
         aria-label="Tracking score"
@@ -124,7 +124,7 @@ function TokenTable({ issuer }: { issuer: IssuerScore }) {
 
 function IssuerCard({ issuer, rank }: { issuer: IssuerScore; rank: number }) {
   return (
-    <li className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5">
+    <li className="flex flex-col gap-4 panel p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="flex items-baseline gap-2 text-lg font-semibold">
           <span className="num text-sm text-muted-foreground">#{rank}</span>

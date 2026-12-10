@@ -22,7 +22,7 @@ export function AssetSkeleton() {
           <Block className="h-7 w-56 rounded-full" />
         </div>
       </div>
-      <div aria-hidden className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
+      <div aria-hidden className="flex flex-col gap-4 panel p-4 sm:p-6">
         <Block className="h-5 w-32" />
         <Block className="aspect-[4/1] w-full rounded-full" />
         <Block className="h-5 w-3/4" />
@@ -32,7 +32,7 @@ export function AssetSkeleton() {
         <Block className="h-5 w-32" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: LINEUP_PLACEHOLDERS }, (_, index) => (
-            <div key={index} className="flex flex-col gap-4 rounded-xl border bg-card p-4">
+            <div key={index} className="flex flex-col gap-4 panel p-4">
               <Block className="h-10 w-1/2" />
               <Block className="aspect-[320/86] w-full" />
               <Block className="h-20 w-full" />
@@ -40,7 +40,7 @@ export function AssetSkeleton() {
           ))}
         </div>
       </div>
-      <div aria-hidden className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
+      <div aria-hidden className="flex flex-col gap-4 panel p-4 sm:p-6">
         <Block className="h-5 w-32" />
         <Block className="h-64 w-full sm:h-72" />
       </div>

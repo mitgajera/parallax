@@ -128,7 +128,7 @@ export function TradeTicket({ mint, tokenSymbol, defaults }: TradeTicketProps) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-      <div className="flex flex-col gap-6 rounded-xl border bg-card p-4 sm:p-6">
+      <div className="flex flex-col gap-6 panel p-4 sm:p-6">
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium">Side</legend>
           <div className="grid grid-cols-2 gap-1 rounded-lg border bg-background p-1">
@@ -248,7 +248,7 @@ export function TradeTicket({ mint, tokenSymbol, defaults }: TradeTicketProps) {
         </section>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
+      <div className="flex flex-col gap-4 panel p-4 sm:p-6">
         <div className="flex items-center justify-between gap-4">
           <span id={paperId} className="text-sm font-medium">
             Paper trade <span className="font-normal text-muted-foreground">(no wallet, no funds)</span>

@@ -24,7 +24,7 @@ export function OpportunitiesEmpty({ sessions }: { sessions: (MarketSessions & {
       )}
       <Link
         href="/"
-        className="inline-flex h-10 items-center rounded-lg border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+        className="inline-flex h-10 items-center rounded-full border-0 bg-card shadow-[0_0_0_1px_var(--border)] px-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
       >
         See every gap on the board
       </Link>
@@ -50,7 +50,7 @@ export function OpportunitiesSkeleton() {
       </p>
       <div aria-hidden className="grid gap-4 lg:grid-cols-2">
         {Array.from({ length: 2 }, (_, index) => (
-          <div key={index} className={cn("flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5", index > 0 && "hidden lg:flex")}>
+          <div key={index} className={cn("flex flex-col gap-4 panel p-4 sm:p-5", index > 0 && "hidden lg:flex")}>
             <div className="flex justify-between gap-3">
               <span className={cn(BLOCK, "h-6 w-32")} />
               <span className={cn(BLOCK, "h-6 w-44 rounded-full")} />

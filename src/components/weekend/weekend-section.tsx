@@ -14,9 +14,9 @@ const BLOCK = "rounded-md bg-muted motion-safe:animate-pulse";
 
 function Stat({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3">
+    <div className="flex flex-col gap-1 panel px-4 py-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="num font-display-wide text-2xl font-semibold tracking-tight">{value}</dd>
+      <dd className="num text-2xl font-semibold tracking-[-0.03em]">{value}</dd>
       <dd className="text-xs text-muted-foreground">{detail}</dd>
     </div>
   );
@@ -33,7 +33,7 @@ function Scorecard({ weekend }: { weekend: WeekendResult }) {
   return (
     <section aria-labelledby="scored-heading" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 id="scored-heading" className="font-display-wide text-xl font-semibold tracking-tight">
+        <h2 id="scored-heading" className="text-xl font-semibold tracking-[-0.03em]">
           {range}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -55,7 +55,7 @@ function Scorecard({ weekend }: { weekend: WeekendResult }) {
         <Stat label="Assets scored" value={String(summary.scored)} detail={`${liquid.length + thin.length} including thin liquidity`} />
       </dl>
       {liquid.length > 0 && (
-        <div className="rounded-xl border bg-card p-4 sm:p-5">
+        <div className="panel p-4 sm:p-5">
           <h3 className="mb-3 text-sm font-medium">Implied vs actual Monday move</h3>
           <WeekendChart
             points={liquid.map((row) => ({
@@ -92,9 +92,9 @@ function LiveForecast({ weekend, now }: { weekend: WeekendResult; now: number })
   const movers = [...liquid].sort((a, b) => Math.abs(b.impliedMovePct) - Math.abs(a.impliedMovePct)).slice(0, 3);
 
   return (
-    <section aria-labelledby="live-heading" className="flex flex-col gap-4 rounded-xl border border-primary/40 bg-card p-4 sm:p-5">
+    <section aria-labelledby="live-heading" className="flex flex-col gap-4 panel ring-2 ring-primary p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="live-heading" className="font-display-wide text-xl font-semibold tracking-tight">
+        <h2 id="live-heading" className="text-xl font-semibold tracking-[-0.03em]">
           {awaiting ? "Market open, scoring soon" : "Live: implied Monday open"}
         </h2>
         <span className="num rounded-full border px-3 py-1 text-xs text-muted-foreground">

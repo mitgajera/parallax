@@ -6,7 +6,7 @@ const ACTION_CLASS =
 
 export function AssetLoadError({ retryHref, title = "Could not load this asset" }: { retryHref: string; title?: string }) {
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-destructive/30 bg-card p-6">
+    <div role="alert" className="flex flex-col items-start gap-3 panel ring-1 ring-destructive/30 p-6">
       <div className="flex items-center gap-2 text-destructive">
         <AlertCircle aria-hidden className="size-4" />
         <h1 className="text-sm font-medium">{title}</h1>

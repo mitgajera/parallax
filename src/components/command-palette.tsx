@@ -73,10 +73,10 @@ export function CommandPalette({ index }: { index: PaletteAsset[] }) {
         <kbd className="hidden rounded border px-1.5 font-mono text-[11px] text-muted-foreground xl:inline">Ctrl K</kbd>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[3px] transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <Dialog.Popup
           aria-labelledby={ids.title}
-          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-2xl transition-[opacity,transform] data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
+          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-[0_24px_60px_rgb(0_0_0/0.18),0_0_0_1px_rgb(0_0_0/0.06)] transition-[opacity,transform] data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
         >
           <Dialog.Title id={ids.title} className="sr-only">
             Search Parallax
@@ -96,7 +96,7 @@ export function CommandPalette({ index }: { index: PaletteAsset[] }) {
               aria-controls={ids.list}
               aria-activedescendant={activeId}
               aria-autocomplete="list"
-              placeholder="Search a stock, token or page"
+              placeholder="Search a stock, token or page…"
               spellCheck={false}
               autoComplete="off"
               className="h-12 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm"

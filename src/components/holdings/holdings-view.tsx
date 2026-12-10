@@ -13,7 +13,7 @@ import { requestHoldings, type HoldingsData, type ImpostorView, type PositionVie
 type State = { status: "idle" } | { status: "loading"; owner: string } | { status: "error"; message: string } | { status: "ready"; data: HoldingsData };
 
 const INPUT_CLASS =
-  "num h-10 w-full min-w-0 rounded-lg border bg-card px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "num h-10 w-full min-w-0 rounded-full border-0 bg-card shadow-[0_0_0_1px_var(--border)] px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 const BUTTON_CLASS =
   "inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50";
 const LINK = "rounded-sm hover:underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
@@ -60,7 +60,7 @@ function ImpostorAlert({ impostors }: { impostors: ImpostorView[] }) {
         {impostors.map((impostor) => {
           const real = impostor.lookalikeOf[0];
           return (
-            <li key={impostor.mint} className="num flex flex-col gap-1 rounded-lg border bg-card px-3 py-2 text-sm">
+            <li key={impostor.mint} className="num flex flex-col gap-1 rounded-xl bg-raised px-3 py-2 text-sm">
               <span>
                 <span className="font-medium">{formatShares(impostor.amount)}</span> {impostor.symbol}{" "}
                 <span className="text-muted-foreground">({impostor.name})</span>
@@ -82,9 +82,9 @@ function ImpostorAlert({ impostors }: { impostors: ImpostorView[] }) {
 
 function Stat({ label, value, detail, tone }: { label: string; value: string; detail: string; tone?: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3">
+    <div className="flex flex-col gap-1 panel px-4 py-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn("num font-display-wide text-2xl font-semibold tracking-tight", tone)}>{value}</dd>
+      <dd className={cn("num text-2xl font-semibold tracking-[-0.03em]", tone)}>{value}</dd>
       <dd className="text-xs text-muted-foreground">{detail}</dd>
     </div>
   );
@@ -108,7 +108,7 @@ function PositionsTable({ positions, now }: { positions: PositionView[]; now: nu
   const td = "px-3 py-2 text-right whitespace-nowrap";
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-xl border md:block">
+      <div className="panel hidden overflow-x-auto md:block">
         <table className="num w-full text-sm">
           <caption className="sr-only">Verified tokenized holdings</caption>
           <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
@@ -156,7 +156,7 @@ function PositionsTable({ positions, now }: { positions: PositionView[]; now: nu
           </tbody>
         </table>
       </div>
-      <ul aria-label="Verified tokenized holdings" className="num flex flex-col divide-y rounded-xl border md:hidden">
+      <ul aria-label="Verified tokenized holdings" className="panel num flex flex-col divide-y md:hidden">
         {positions.map((p) => (
           <li key={p.mint} className="flex flex-col gap-2 px-4 py-3">
             <div className="flex items-start justify-between gap-3">
@@ -284,7 +284,7 @@ export function HoldingsView() {
 
   return (
     <div className="flex flex-col gap-8">
-      <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5">
+      <form onSubmit={onSubmit} className="flex flex-col gap-3 panel p-4 sm:p-5">
         <label htmlFor="holdings-address" className="text-sm font-medium">
           Wallet address
         </label>
@@ -293,7 +293,7 @@ export function HoldingsView() {
             id="holdings-address"
             value={address}
             onChange={(event) => setAddress(event.target.value)}
-            placeholder="Paste any Solana wallet address"
+            placeholder="Paste any Solana wallet address…"
             autoComplete="off"
             spellCheck={false}
             inputMode="text"

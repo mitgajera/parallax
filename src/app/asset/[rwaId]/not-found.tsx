@@ -3,9 +3,9 @@ import Link from "next/link";
 export default function AssetNotFound() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col px-4 py-16 sm:px-6">
-      <div className="hairline-grid flex flex-col items-start gap-4 rounded-xl border bg-card p-8">
+      <div className="panel flex flex-col items-start gap-4 p-8">
         <p className="num text-xs text-muted-foreground">404</p>
-        <h1 className="font-display-wide text-3xl font-bold tracking-tight">Nothing in focus</h1>
+        <h1 className="num text-3xl font-medium tracking-tight">Nothing in focus</h1>
         <p className="max-w-md text-sm text-muted-foreground">
           This asset is not in the registry. Parallax only tracks verified tokenized assets on Solana.
         </p>
