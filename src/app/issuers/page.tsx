@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { IssuersBody, IssuersSkeleton } from "@/components/issuers/issuers-section";
+import { ShareActions } from "@/components/share-actions";
 import { ISSUER_WINDOW_DAYS, MIN_TRACKING_LIQUIDITY_USD, MIN_TRACKING_SAMPLES } from "@/lib/issuers/model";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function IssuersPage() {
             samples and ${MIN_TRACKING_LIQUIDITY_USD / 1000}K median liquidity are scored. Built from Parallax snapshots of CoinGecko token prices
             against Finnhub reference prices. Updates every 10 minutes.
           </p>
+          <ShareActions path="/issuers" text="Which tokenized stock issuers on Solana track the real price best" fileName="parallax-issuer-score" />
         </div>
       </section>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ShareActions } from "@/components/share-actions";
 import { WeekendBody, WeekendSkeleton } from "@/components/weekend/weekend-section";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function WeekendPage() {
             Implied open = Friday close × token price now ÷ token price at Friday&apos;s close. Uses the most liquid token per asset. Not
             financial advice.
           </p>
+          <ShareActions path="/weekend" text="Do weekend token moves on Solana call Monday's open? The Weekend Signal scorecard" fileName="parallax-weekend-signal" />
         </div>
       </section>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">

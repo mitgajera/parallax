@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { SessionBadge } from "@/components/session-badge";
+import { ShareActions } from "@/components/share-actions";
 import type { AssetClass, SessionState } from "@/lib/domain/types";
 import type { AssetSummary } from "@/lib/queries/asset";
 import { assetClassLabel } from "./asset-logic";
@@ -37,11 +38,18 @@ export function AssetHeader({ asset, session, now }: { asset: AssetSummary; sess
             )}
           </p>
         </div>
-        {session ? (
-          <SessionBadge market={marketName(asset.assetClass)} serverNow={now} className="w-fit" {...session} />
-        ) : (
-          <span className="text-xs text-muted-foreground">Market status unavailable</span>
-        )}
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {session ? (
+            <SessionBadge market={marketName(asset.assetClass)} serverNow={now} className="w-fit" {...session} />
+          ) : (
+            <span className="text-xs text-muted-foreground">Market status unavailable</span>
+          )}
+          <ShareActions
+            path={`/asset/${encodeURIComponent(asset.rwaId)}`}
+            text={`${asset.ticker} tokenized on Solana vs the real price, live on Parallax`}
+            fileName={`parallax-${asset.ticker.toLowerCase()}`}
+          />
+        </div>
       </div>
     </header>
   );
