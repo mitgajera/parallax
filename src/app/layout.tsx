@@ -3,6 +3,7 @@ import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import { ProvenanceFooter } from "@/components/provenance-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WalletProviders } from "@/components/wallet/wallet-providers";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -10,6 +11,8 @@ const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["lati
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  twitter: { card: "summary_large_image" },
   title: { default: "Parallax", template: "%s · Parallax" },
   description: "See the gap between tokenized and real. Every tokenized stock on Solana, priced against the real market, honest about when the gap is tradable.",
 };

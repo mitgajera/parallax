@@ -1,23 +1,13 @@
+import { siteUrl } from "@/lib/site";
 import { isBotToken } from "@/lib/sources/telegram";
 
-export const DEFAULT_SITE_URL = "https://parallax-v1.vercel.app";
+export { DEFAULT_SITE_URL, siteUrl } from "@/lib/site";
 
 export interface AlertsConfig {
   botToken: string;
   botUsername: string;
   webhookSecret: string;
   siteUrl: string;
-}
-
-export function siteUrl(env: Record<string, string | undefined> = process.env): string {
-  const value = env.SITE_URL?.trim();
-  if (!value) return DEFAULT_SITE_URL;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.hostname === "localhost" ? url.origin : DEFAULT_SITE_URL;
-  } catch {
-    return DEFAULT_SITE_URL;
-  }
 }
 
 export function alertsConfig(env: Record<string, string | undefined> = process.env): AlertsConfig | null {
