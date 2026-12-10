@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, BriefcaseBusiness, CalendarClock, Crosshair, LayoutGrid, Medal } from "lucide-react";
+import { BellRing, BriefcaseBusiness, CalendarClock, Radar, Crosshair, LayoutGrid, Medal } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/", label: "Board", short: "Board", icon: LayoutGrid },
   { href: "/opportunities", label: "Opportunities", short: "Opportunities", icon: Crosshair },
   { href: "/weekend", label: "Weekend Signal", short: "Weekend", icon: CalendarClock },
+  { href: "/radar", label: "Liquidation Radar", short: "Radar", icon: Radar },
   { href: "/issuers", label: "Issuer Tracking Score", short: "Issuers", icon: Medal },
   { href: "/holdings", label: "Holdings", short: "Holdings", icon: BriefcaseBusiness },
   { href: "/alerts", label: "Alerts", short: "Alerts", icon: BellRing },

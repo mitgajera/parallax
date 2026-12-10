@@ -15,6 +15,7 @@ export const PAGES: PaletteItem[] = [
   { id: "page:/", kind: "page", label: "Board", hint: "Every tokenized asset vs the real price", href: "/" },
   { id: "page:/opportunities", kind: "page", label: "Opportunities", hint: "Gaps that survive costs", href: "/opportunities" },
   { id: "page:/weekend", kind: "page", label: "Weekend Signal", hint: "Weekend moves vs Monday's open", href: "/weekend" },
+  { id: "page:/radar", kind: "page", label: "Liquidation Radar", hint: "Kamino loans at risk from an opening gap", href: "/radar" },
   { id: "page:/issuers", kind: "page", label: "Issuer Tracking Score", hint: "Which issuers track best", href: "/issuers" },
   { id: "page:/holdings", kind: "page", label: "Holdings", hint: "Check a wallet for premiums and impostors", href: "/holdings" },
   { id: "page:/alerts", kind: "page", label: "Alerts", hint: "Telegram alerts on tradable gaps", href: "/alerts" },

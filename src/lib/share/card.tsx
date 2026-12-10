@@ -84,7 +84,7 @@ export function renderCard(content: CardContent): ImageResponse {
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 36, fontSize: 20, color: COLORS.muted }}>
-          <span>Data by CoinGecko · Reference prices by Finnhub{content.stamp ? ` · ${content.stamp}` : ""}</span>
+          <span>{content.source ?? "Data by CoinGecko · Reference prices by Finnhub"}{content.stamp ? ` · ${content.stamp}` : ""}</span>
           <span>parallax-v1.vercel.app</span>
         </div>
       </div>

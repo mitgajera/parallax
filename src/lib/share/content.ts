@@ -21,6 +21,7 @@ export interface CardContent {
   valueLabel: string;
   rows: CardRow[];
   stamp: string;
+  source?: string;
 }
 
 function money(value: number): string {
@@ -119,6 +120,41 @@ export function issuersCard(issuers: IssuerScore[], now: number): CardContent {
       value: `${issuer.score} · ${issuer.medianAbsGapPct!.toFixed(2)}% gap`,
       bar: issuer.score!,
     })),
+    stamp: nyStamp(now),
+  };
+}
+
+export interface RadarCardInput {
+  debtUsd: number;
+  stockCollateralUsd: number;
+  loans: number;
+  atTenPct: { debtUsd: number; loans: number } | null;
+  atTwentyPct: { debtUsd: number; loans: number } | null;
+}
+
+function compactMoney(value: number): string {
+  if (value >= 1e6) return `$${(value / 1e6).toFixed(1)}M`;
+  if (value >= 1e3) return `$${(value / 1e3).toFixed(0)}K`;
+  return `$${value.toFixed(0)}`;
+}
+
+export function radarCard(input: RadarCardInput, now: number): CardContent {
+  const rows: CardRow[] = [
+    { label: "Stock collateral", value: compactMoney(input.stockCollateralUsd) },
+    { label: "Debt backed by it", value: compactMoney(input.debtUsd) },
+  ];
+  if (input.atTwentyPct) {
+    rows.push({ label: "Past the line at −20%", value: `${compactMoney(input.atTwentyPct.debtUsd)}, ${input.atTwentyPct.loans} loans`, tone: "premium" });
+  }
+  return {
+    kicker: "Liquidation Radar",
+    title: "Kamino loans backed by tokenized stocks",
+    subtitle: `${input.loans.toLocaleString("en-US")} loans read live from Solana`,
+    value: input.atTenPct ? compactMoney(input.atTenPct.debtUsd) : "n/a",
+    valueTone: "premium",
+    valueLabel: input.atTenPct ? "of debt past the liquidation line if stocks open 10% lower" : "Not available",
+    source: "Loans read from Kamino on Solana · Prices by Kamino oracles",
+    rows,
     stamp: nyStamp(now),
   };
 }

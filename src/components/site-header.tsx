@@ -34,12 +34,12 @@ export function SiteHeader() {
         <Suspense fallback={<NavPills pathname={null} />}>
           <NavLinks />
         </Suspense>
-        <div className="ml-auto hidden xl:block">
+        <div className="ml-auto hidden 2xl:block">
           <Suspense fallback={<span aria-hidden className="block h-8 w-52 animate-pulse rounded-full bg-muted" />}>
             <MarketBadge />
           </Suspense>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 2xl:ml-0">
           <CommandPalette index={PALETTE_INDEX} />
           <WalletButton compact className="shrink-0" />
         </div>
