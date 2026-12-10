@@ -35,7 +35,7 @@ export function SiteHeader() {
           <NavLinks />
         </Suspense>
         <div className="ml-auto hidden 2xl:block">
-          <Suspense fallback={<span aria-hidden className="block h-8 w-52 animate-pulse rounded-full bg-muted" />}>
+          <Suspense fallback={<span aria-hidden className="shimmer block h-8 w-52 rounded-full" />}>
             <MarketBadge />
           </Suspense>
         </div>

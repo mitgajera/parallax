@@ -11,7 +11,7 @@ import { excludedSummary, formatClosureRange, formatClosureWindow, formatPoints 
 import { PendingTable, ScoredTable, type PendingRow } from "./weekend-tables";
 
 const LIQUID_LABEL = `$${WEEKEND_LIQUID_USD / 1000}K`;
-const BLOCK = "rounded-md bg-muted motion-safe:animate-pulse";
+const BLOCK = "rounded-md shimmer";
 
 function Stat({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (

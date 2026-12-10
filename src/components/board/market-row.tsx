@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, ChevronDown, Eye, PanelBottomOpen, Star } from "lucide-react";
 import Link from "next/link";
+import { FlashValue } from "@/components/flash-value";
 import { TokenLogo } from "@/components/token-logo";
 import { formatCompactUsd, formatUsd } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -74,7 +75,9 @@ export function MarketRow({ group, starred, expanded, onStar, onExpand, onQuickV
         <span className="num hidden text-right text-sm text-muted-foreground md:block">{formatUsd(lead.tokenPriceUsd)}</span>
 
         <span className="text-right">
-          <GapReadout gapPct={best.gapPct} view={view} />
+          <FlashValue value={best.gapPct} className="inline-block p-0.5">
+            <GapReadout gapPct={best.gapPct} view={view} />
+          </FlashValue>
         </span>
 
         <span className="num hidden text-right text-sm text-muted-foreground xl:block">{formatCompactUsd(group.liquidityUsd)}</span>

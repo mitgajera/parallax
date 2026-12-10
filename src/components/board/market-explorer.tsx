@@ -4,6 +4,7 @@ import { SearchIcon, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { starToast } from "@/components/toaster";
 import { useWatchlist } from "@/components/watchlist";
 import type { BoardRow } from "@/lib/queries/board";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ import {
   groupByAsset,
   isFiltered,
   serializeFilters,
+  type AssetGroup,
   type BoardFilters,
   type SortKey,
 } from "./board-model";
@@ -45,6 +47,12 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
   const visible = filterGroups(groups, filters, watchlist.items);
   const counts = classCounts(groups, filters, watchlist.items);
   const page = visible.slice(0, shown);
+
+  function star(group: AssetGroup) {
+    const added = !watchlist.items.has(group.rwaId);
+    watchlist.toggle(group.rwaId);
+    starToast(group.ticker, added, () => watchlist.toggle(group.rwaId));
+  }
   const quickGroup = quickId === null ? null : (groups.find((group) => group.rwaId === quickId) ?? null);
 
   useEffect(() => {
@@ -63,7 +71,7 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
       if (event.key === "j" || (event.key === "ArrowDown" && cursor !== null)) move(index + 1);
       else if (event.key === "k" || (event.key === "ArrowUp" && cursor !== null)) move(index - 1);
       else if (event.key === "o" && current) setQuickId(current.rwaId);
-      else if (event.key === "s" && current) watchlist.toggle(current.rwaId);
+      else if (event.key === "s" && current) star(current);
       else if (event.key === "x" && current) toggleExpanded(current.rwaId);
       else if (event.key === "Enter" && current && target === document.body) router.push(`/asset/${encodeURIComponent(current.rwaId)}`);
       else if (event.key === "Escape" && cursor !== null) setCursor(null);
@@ -221,7 +229,7 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
                 index={index % PAGE_SIZE}
                 starred={watchlist.items.has(group.rwaId)}
                 expanded={expanded.has(group.rwaId)}
-                onStar={() => watchlist.toggle(group.rwaId)}
+                onStar={() => star(group)}
                 onExpand={() => toggleExpanded(group.rwaId)}
                 onQuickView={() => {
                   setCursor(group.rwaId);
@@ -247,7 +255,7 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
       <QuickView
         group={quickGroup}
         starred={quickGroup !== null && watchlist.items.has(quickGroup.rwaId)}
-        onStar={() => quickGroup && watchlist.toggle(quickGroup.rwaId)}
+        onStar={() => quickGroup && star(quickGroup)}
         onClose={() => setQuickId(null)}
       />
     </div>

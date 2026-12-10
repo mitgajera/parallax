@@ -4,7 +4,7 @@ import { SessionBadge } from "@/components/session-badge";
 import type { MarketSessions } from "@/lib/queries/session";
 import { cn } from "@/lib/utils";
 
-const BLOCK = "rounded-md bg-muted motion-safe:animate-pulse";
+const BLOCK = "rounded-md shimmer";
 
 export function OpportunitiesEmpty({ sessions }: { sessions: (MarketSessions & { now: number }) | null }) {
   return (

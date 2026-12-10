@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 const LINEUP_PLACEHOLDERS = 3;
 
 function Block({ className }: { className: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-muted motion-reduce:animate-none", className)} />;
+  return <div className={cn("shimmer rounded-md", className)} />;
 }
 
 export function AssetSkeleton() {

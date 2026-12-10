@@ -9,7 +9,7 @@ import { loadRadar, type RadarData } from "@/lib/queries/load-radar";
 import { cn } from "@/lib/utils";
 import { RadarCurve } from "./radar-curve";
 
-const BLOCK = "rounded-2xl bg-muted motion-safe:animate-pulse";
+const BLOCK = "rounded-2xl shimmer";
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (

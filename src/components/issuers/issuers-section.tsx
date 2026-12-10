@@ -8,7 +8,7 @@ import { COST_PROBE_SIZE_USD, MIN_TRACKING_LIQUIDITY_USD, MIN_TRACKING_SAMPLES, 
 import { loadIssuerTracking } from "@/lib/queries/load-issuers";
 import { cn } from "@/lib/utils";
 
-const BLOCK = "rounded-md bg-muted motion-safe:animate-pulse";
+const BLOCK = "rounded-md shimmer";
 const TH = "px-3 py-2 text-right font-medium whitespace-nowrap";
 const TD = "px-3 py-2 text-right whitespace-nowrap";
 const LINK = "rounded-sm font-medium hover:underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";

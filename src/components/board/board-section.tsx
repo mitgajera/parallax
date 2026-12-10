@@ -7,6 +7,7 @@ import { MarketExplorer } from "./market-explorer";
 import { isTradable, listIssuers, paramsFromRecord, parseFilters } from "./board-model";
 import { BoardEmpty, BoardError } from "./board-states";
 import { GapStrip } from "./gap-strip";
+import { LiveRefresh } from "./live-refresh";
 
 type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
@@ -51,9 +52,12 @@ export async function BoardBody({ searchParams }: { searchParams: Promise<Search
     <div className="flex flex-col gap-12">
       <GapStrip rows={board.rows} equities={sessions?.equities ?? null} now={board.now} />
       <section aria-labelledby="all-tokens-heading" className="flex flex-col gap-4">
-        <h2 id="all-tokens-heading" className="text-xl font-semibold tracking-[-0.03em]">
-          Markets
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="all-tokens-heading" className="text-xl font-semibold tracking-[-0.03em]">
+            Markets
+          </h2>
+          <LiveRefresh />
+        </div>
         <MarketExplorer rows={board.rows} issuers={issuers} initialFilters={parseFilters(paramsFromRecord(params), issuers)} />
       </section>
     </div>

@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ProvenanceFooter } from "@/components/provenance-footer";
 import { SiteHeader } from "@/components/site-header";
+import { ToastProvider } from "@/components/toaster";
 import { WalletProviders } from "@/components/wallet/wallet-providers";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <WalletProviders>
+          <ToastProvider>
           <SiteHeader />
           <main id="main" className="flex-1">
             {children}
@@ -41,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={null}>
             <MobileTabBar />
           </Suspense>
+          </ToastProvider>
         </WalletProviders>
       </body>
     </html>

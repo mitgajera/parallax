@@ -65,15 +65,15 @@ export function LandingHero() {
               </Link>
             </div>
           </div>
-          <Suspense fallback={<div aria-hidden className="h-[74px] rounded-xl bg-muted motion-safe:animate-pulse" />}>
+          <Suspense fallback={<div aria-hidden className="h-[74px] rounded-xl shimmer" />}>
             <HeroStats />
           </Suspense>
         </div>
         <div className="flex flex-col gap-8 border-t bg-raised p-6 sm:p-10 lg:border-t-0 lg:border-l">
-          <Suspense fallback={<div aria-hidden className="h-72 rounded-xl bg-muted motion-safe:animate-pulse" />}>
+          <Suspense fallback={<div aria-hidden className="h-72 rounded-xl shimmer" />}>
             <HeroChart />
           </Suspense>
-          <Suspense fallback={<div aria-hidden className="h-80 rounded-xl bg-muted motion-safe:animate-pulse" />}>
+          <Suspense fallback={<div aria-hidden className="h-80 rounded-xl shimmer" />}>
             <HeroPulse />
           </Suspense>
         </div>

@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { RetryButton } from "./retry-button";
 
-const BLOCK = "rounded-md bg-muted motion-safe:animate-pulse";
+const BLOCK = "rounded-md shimmer";
 const SKELETON_ROWS = 10;
 
 export function BoardEmpty() {

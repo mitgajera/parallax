@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-const BLOCK = "rounded-md bg-muted motion-safe:animate-pulse";
+const BLOCK = "rounded-md shimmer";
 
 export function TradeSkeleton() {
   return (
