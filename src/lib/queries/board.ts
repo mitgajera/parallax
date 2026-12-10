@@ -72,7 +72,7 @@ export async function getBoardRows(db: Sql, now: number): Promise<BoardRow[]> {
       s.mint, s.rwa_id, a.name AS asset_name, a.ticker, a.asset_class,
       t.symbol AS token_symbol, t.issuer_name,
       s.observed_at, s.token_price_usd, s.liquidity_usd,
-      s.reference_symbol, s.reference_price, s.reference_observed_at,
+      COALESCE(s.reference_symbol, a.reference_symbol) AS reference_symbol, s.reference_price, s.reference_observed_at,
       s.session, s.gap_pct, s.verdict, s.drift_reason
     FROM snapshots s
     JOIN asset_tokens t ON t.mint = s.mint

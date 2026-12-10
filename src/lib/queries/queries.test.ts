@@ -79,6 +79,14 @@ describe.runIf(db)("queries (requires local Postgres: pnpm db:up)", () => {
     expect(await getLastRecordedAt(conn)).toBe(NOW - 5 * 60_000);
   });
 
+  it("falls back to the asset's listing symbol when a snapshot has no reference quote", async () => {
+    await insertSnapshots(conn, [
+      snap(TSLAX, "tesla", 5, { referenceSymbol: null, referencePrice: null, referenceObservedAt: null, referenceSource: null, gapPct: null, verdict: null }),
+    ]);
+    const [row] = await getBoardRows(conn, NOW);
+    expect(row).toMatchObject({ mint: TSLAX, referenceSymbol: "TSLA", referencePrice: null, gapPct: null });
+  });
+
   it("returns an empty board and null last-recorded time without data", async () => {
     expect(await getBoardRows(conn, NOW)).toEqual([]);
     expect(await getLastRecordedAt(conn)).toBeNull();

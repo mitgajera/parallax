@@ -22,9 +22,13 @@ export function verdictView(input: {
   gapPct: number | null;
   verdict: "premium" | "drift" | null;
   driftReason: DriftReason | null;
+  referenceSymbol?: string | null;
 }): VerdictView {
   const { gapPct, verdict, driftReason } = input;
   if (gapPct === null || verdict === null) {
+    if (input.referenceSymbol?.endsWith(".HK")) {
+      return { tone: "none", tradable: false, label: "HK listing", detail: "Hong Kong reference prices are not covered by our feed yet." };
+    }
     return { tone: "none", tradable: false, label: "No reference", detail: "No real-world price to compare against." };
   }
   if (verdict === "drift") {

@@ -19,5 +19,16 @@ describe("verdictView", () => {
 
   it("explains a missing reference", () => {
     expect(verdictView({ gapPct: null, verdict: null, driftReason: null })).toMatchObject({ tone: "none", tradable: false, label: "No reference" });
+    expect(verdictView({ gapPct: null, verdict: null, driftReason: null, referenceSymbol: "NVDA" }).label).toBe("No reference");
+  });
+
+  it("says a Hong Kong listing has no reference feed instead of a generic gap", () => {
+    expect(verdictView({ gapPct: null, verdict: null, driftReason: null, referenceSymbol: "1299.HK" })).toEqual({
+      tone: "none",
+      tradable: false,
+      label: "HK listing",
+      detail: "Hong Kong reference prices are not covered by our feed yet.",
+    });
+    expect(verdictView({ gapPct: 1.2, verdict: "premium", driftReason: null, referenceSymbol: "1299.HK" }).label).toBe("Premium");
   });
 });
