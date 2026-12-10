@@ -14,7 +14,8 @@ const TRIGGER_CLASS =
 const ITEM_CLASS =
   "flex h-10 cursor-default items-center gap-2 rounded-md px-3 text-sm outline-none select-none data-[highlighted]:bg-muted data-[highlighted]:text-foreground";
 
-export function WalletButton({ className }: { className?: string }) {
+export function WalletButton({ className, compact = false }: { className?: string; compact?: boolean }) {
+  const label = compact ? "max-sm:sr-only" : undefined;
   const { publicKey, wallet, connected, connecting, disconnecting, connect, disconnect, select } = useWallet();
   const { visible, setVisible } = useWalletModal();
   const connectRequested = useRef(false);
@@ -45,7 +46,7 @@ export function WalletButton({ className }: { className?: string }) {
         }}
       >
         <Wallet aria-hidden className="size-4" />
-        {connecting ? "Connecting" : "Connect"}
+        <span className={label}>{connecting ? "Connecting" : "Connect"}</span>
       </button>
     );
   }
@@ -69,7 +70,7 @@ export function WalletButton({ className }: { className?: string }) {
         aria-label={`Wallet ${shortMint(address)}, ${wallet?.adapter.name ?? "connected"}. Open wallet menu`}
       >
         <span aria-hidden className="size-2 rounded-full bg-premium" />
-        <span className="num text-xs">{shortMint(address)}</span>
+        <span className={cn("num text-xs", label)}>{shortMint(address)}</span>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} className="z-50">

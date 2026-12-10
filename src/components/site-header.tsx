@@ -1,4 +1,4 @@
-import { BellRing, BriefcaseBusiness, CalendarClock, Crosshair } from "lucide-react";
+import { BellRing, BriefcaseBusiness, CalendarClock, Crosshair, Medal } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -13,13 +13,13 @@ async function MarketBadges() {
   return (
     <div className="flex flex-nowrap items-center gap-2">
       <SessionBadge market="US stocks" serverNow={sessions.now} {...sessions.equities} />
-      <SessionBadge market="Gold" serverNow={sessions.now} className="hidden xl:inline-flex" {...sessions.commodities} />
+      <SessionBadge market="Gold" serverNow={sessions.now} className="hidden 2xl:inline-flex" {...sessions.commodities} />
     </div>
   );
 }
 
 const MOBILE_NAV =
-  "inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "inline-flex size-9 items-center sm:size-10 justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 function BadgesSkeleton() {
   return <span aria-hidden className="h-7 w-56 animate-pulse rounded-full bg-muted" />;
@@ -45,6 +45,9 @@ export function SiteHeader() {
           <Link href="/weekend" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             Weekend Signal
           </Link>
+          <Link href="/issuers" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            Issuers
+          </Link>
           <Link href="/holdings" className="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             Holdings
           </Link>
@@ -59,6 +62,9 @@ export function SiteHeader() {
           <Link href="/weekend" aria-label="Weekend Signal" className={MOBILE_NAV}>
             <CalendarClock aria-hidden className="size-4" />
           </Link>
+          <Link href="/issuers" aria-label="Issuer Tracking Score" className={MOBILE_NAV}>
+            <Medal aria-hidden className="size-4" />
+          </Link>
           <Link href="/holdings" aria-label="Holdings" className={MOBILE_NAV}>
             <BriefcaseBusiness aria-hidden className="size-4" />
           </Link>
@@ -66,12 +72,12 @@ export function SiteHeader() {
             <BellRing aria-hidden className="size-4" />
           </Link>
         </div>
-        <div className="ml-auto hidden sm:block">
+        <div className="ml-auto hidden xl:block">
           <Suspense fallback={<BadgesSkeleton />}>
             <MarketBadges />
           </Suspense>
         </div>
-        <WalletButton className="ml-auto shrink-0 sm:ml-0" />
+        <WalletButton compact className="ml-auto shrink-0 xl:ml-0" />
       </div>
     </header>
   );
