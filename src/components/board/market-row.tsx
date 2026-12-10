@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { verdictView } from "@/lib/verdict";
 import type { AssetGroup } from "./board-model";
 import { GapReadout } from "./gap-readout";
+import { SWIPE_THRESHOLD, useSwipeRight } from "./use-swipe";
 
 export const MARKET_GRID =
   "grid grid-cols-[2.5rem_minmax(0,1fr)_auto_2.5rem] items-center gap-x-1.5 sm:gap-x-2 md:grid-cols-[2.5rem_minmax(0,1.6fr)_7rem_7rem_8.5rem_5rem] xl:grid-cols-[2.5rem_minmax(0,1.6fr)_6rem_7rem_7rem_8.5rem_6rem_5rem]";
@@ -31,10 +32,31 @@ export function MarketRow({ group, starred, expanded, onStar, onExpand, onQuickV
   const { lead, best } = group;
   const view = verdictView(best);
   const panelId = `tokens-${group.rwaId}`;
+  const swipe = useSwipeRight(onStar);
+  const armed = swipe.offset >= SWIPE_THRESHOLD;
 
   return (
     <li data-row={group.rwaId} className="rise-in scroll-mt-24 scroll-mb-24 border-b last:border-b-0" style={{ animationDelay: `${Math.min(index, 12) * 18}ms` }}>
-      <div className={cn(MARKET_GRID, "group relative px-2 py-2.5 transition-colors duration-150 hover:bg-raised sm:px-3", expanded && "bg-raised", active && "bg-raised shadow-[inset_3px_0_0_var(--foreground)]")}>
+      <div className="relative overflow-hidden">
+      {swipe.offset > 0 && (
+        <span
+          aria-hidden
+          className={cn("absolute inset-y-0 left-0 flex w-full items-center pl-5 transition-colors duration-150", armed ? "bg-amber-400 text-white" : "bg-amber-100 text-amber-600")}
+        >
+          <Star className={cn("size-5 transition-transform duration-150", armed && "scale-125 fill-current")} />
+        </span>
+      )}
+      <div
+        {...swipe.handlers}
+        style={swipe.offset > 0 ? { transform: `translateX(${swipe.offset}px)` } : undefined}
+        className={cn(
+          MARKET_GRID,
+          "group relative touch-pan-y bg-card px-2 py-2.5 transition-[background-color,transform] duration-150 hover:bg-raised sm:px-3",
+          swipe.offset > 0 && "duration-0",
+          expanded && "bg-raised",
+          active && "bg-raised shadow-[inset_3px_0_0_var(--foreground)]",
+        )}
+      >
         <button
           type="button"
           onClick={onStar}
@@ -106,6 +128,7 @@ export function MarketRow({ group, starred, expanded, onStar, onExpand, onQuickV
             <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-200", expanded && "rotate-180")} />
           </button>
         </span>
+      </div>
       </div>
 
       <div
