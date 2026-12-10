@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GapBar } from "@/components/gap-bar";
-import { TickerAvatar } from "@/components/ticker-avatar";
+import { TokenLogo } from "@/components/token-logo";
 import type { SessionState } from "@/lib/domain/types";
 import { formatUsd } from "@/lib/format";
 import type { BoardRow } from "@/lib/queries/board";
@@ -50,7 +50,7 @@ function GapCard({ row }: { row: BoardRow }) {
       className="panel flex h-full flex-col gap-5 p-5 outline-none transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className="flex items-center gap-3">
-        <TickerAvatar ticker={row.ticker} />
+        <TokenLogo src={row.image} ticker={row.ticker} />
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="font-semibold tracking-tight">{row.ticker}</span>
           <span className="truncate text-xs text-muted-foreground">{row.issuerName}</span>

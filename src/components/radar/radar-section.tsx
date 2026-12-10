@@ -2,7 +2,8 @@ import { ExternalLink } from "lucide-react";
 import { connection } from "next/server";
 import { RetryButton } from "@/components/board/retry-button";
 import { GapGlyph } from "@/components/gap-glyph";
-import { TickerAvatar } from "@/components/ticker-avatar";
+import { TokenLogo } from "@/components/token-logo";
+import { imageForMint } from "@/lib/token-images";
 import { formatAgo, formatCompactUsd, formatDuration, formatPct, formatUsd, shortMint } from "@/lib/format";
 import { loadRadar, type RadarData } from "@/lib/queries/load-radar";
 import { cn } from "@/lib/utils";
@@ -110,7 +111,7 @@ function ExposureTable({ data }: { data: RadarData }) {
               <tr key={row.mint} className="border-b last:border-b-0">
                 <td className="px-5 py-3">
                   <a href={`/asset/${encodeURIComponent(row.stock.rwaId)}`} className="flex items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                    <TickerAvatar ticker={row.stock.ticker} />
+                    <TokenLogo src={imageForMint(row.mint)} ticker={row.stock.ticker} />
                     <span className="flex flex-col">
                       <span className="font-medium">{row.name}</span>
                       <span className="text-xs text-muted-foreground">{row.stock.issuerName}</span>

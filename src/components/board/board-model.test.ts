@@ -3,6 +3,9 @@ import type { SessionState } from "@/lib/domain/types";
 import type { BoardRow } from "@/lib/queries/board";
 import {
   DEFAULT_FILTERS,
+  classCounts,
+  filterGroups,
+  groupByAsset,
   applyFilters,
   biggestRealGaps,
   isFiltered,
@@ -22,6 +25,7 @@ function row(overrides: Partial<BoardRow>): BoardRow {
     assetClass: "stock",
     tokenSymbol: "Xx",
     issuerName: "xStocks",
+    image: null,
     observedAt: 0,
     tokenPriceUsd: 100,
     liquidityUsd: 1000,
@@ -53,7 +57,7 @@ describe("parseFilters", () => {
 
   it("reads valid values", () => {
     const params = new URLSearchParams("class=etf&issuer=Ondo&q=%20tes%20&sort=gap");
-    expect(parseFilters(params, ISSUERS)).toEqual({ assetClass: "etf", issuer: "Ondo", query: "tes", sort: "gap" });
+    expect(parseFilters(params, ISSUERS)).toEqual({ assetClass: "etf", issuer: "Ondo", query: "tes", sort: "gap", includeThin: false });
   });
 
   it("falls back on unknown class, sort and issuer", () => {
@@ -78,7 +82,7 @@ describe("serializeFilters", () => {
   });
 
   it("round-trips through parseFilters", () => {
-    const filters = { assetClass: "commodity" as const, issuer: "Paxos", query: "gold & co", sort: "ticker" as const };
+    const filters = { assetClass: "commodity" as const, issuer: "Paxos", query: "gold & co", sort: "ticker" as const, includeThin: true };
     expect(parseFilters(new URLSearchParams(serializeFilters(filters)), ISSUERS)).toEqual(filters);
   });
 
@@ -186,5 +190,39 @@ describe("noTradableGapsCopy", () => {
 
   it("never claims tradability without market status", () => {
     expect(noTradableGapsCopy(null, 0)).toContain("no gap is shown as tradable");
+  });
+});
+
+describe("groupByAsset", () => {
+  const nvda = [
+    row({ ticker: "NVDA", issuerName: "xStocks", liquidityUsd: 40_000, gapPct: -0.2, image: "https://img/nvda.png" }),
+    row({ ticker: "NVDA", issuerName: "Ondo", liquidityUsd: 10_000, gapPct: 1.4 }),
+    row({ ticker: "NVDA", issuerName: "Backpack", liquidityUsd: 2_000, gapPct: 9, verdict: "drift", driftReason: "stale_token" }),
+  ];
+  const groups = groupByAsset([...nvda, row({ ticker: "TINY", liquidityUsd: 500, gapPct: 0.4 })]);
+
+  it("makes one entry per company with the most liquid token first", () => {
+    expect(groups.map((group) => group.ticker)).toEqual(["NVDA", "TINY"]);
+    const [group] = groups;
+    expect(group.tokens.map((token) => token.issuerName)).toEqual(["xStocks", "Ondo", "Backpack"]);
+    expect(group.lead.issuerName).toBe("xStocks");
+    expect(group.liquidityUsd).toBe(52_000);
+    expect(group.image).toBe("https://img/nvda.png");
+  });
+
+  it("picks the largest tradable gap as the best, ignoring drift", () => {
+    expect(groups[0].best.issuerName).toBe("Ondo");
+  });
+
+  it("hides thin companies unless asked, and filters the watchlist", () => {
+    const none = new Set<string>();
+    expect(filterGroups(groups, DEFAULT_FILTERS, none).map((group) => group.ticker)).toEqual(["NVDA"]);
+    expect(filterGroups(groups, { ...DEFAULT_FILTERS, includeThin: true }, none)).toHaveLength(2);
+    expect(filterGroups(groups, { ...DEFAULT_FILTERS, assetClass: "watchlist", includeThin: true }, new Set(["rwa-TINY"])).map((group) => group.ticker)).toEqual(["TINY"]);
+    expect(classCounts(groups, DEFAULT_FILTERS, new Set(["rwa-NVDA"]))).toEqual({ all: 1, stock: 1, etf: 0, commodity: 0, watchlist: 1 });
+  });
+
+  it("finds a company by any of its issuers", () => {
+    expect(filterGroups(groups, { ...DEFAULT_FILTERS, query: "backpack" }, new Set())).toHaveLength(1);
   });
 });

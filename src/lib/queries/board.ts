@@ -1,5 +1,6 @@
 import type { Sql } from "@/lib/db/client";
 import type { AssetClass, DriftReason } from "@/lib/domain/types";
+import { imageForMint } from "@/lib/token-images";
 
 export interface BoardRow {
   mint: string;
@@ -9,6 +10,7 @@ export interface BoardRow {
   assetClass: AssetClass;
   tokenSymbol: string;
   issuerName: string;
+  image: string | null;
   observedAt: number;
   tokenPriceUsd: number;
   liquidityUsd: number | null;
@@ -52,6 +54,7 @@ function toRow(record: BoardRecord): BoardRow {
     assetClass: record.asset_class,
     tokenSymbol: record.token_symbol,
     issuerName: record.issuer_name,
+    image: imageForMint(record.mint),
     observedAt: record.observed_at.getTime(),
     tokenPriceUsd: record.token_price_usd,
     liquidityUsd: record.liquidity_usd,

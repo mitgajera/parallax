@@ -3,7 +3,7 @@ import { cache } from "react";
 import { SessionBadge } from "@/components/session-badge";
 import { loadBoard } from "@/lib/queries/load-board";
 import { loadMarketSessions } from "@/lib/queries/session";
-import { BoardExplorer } from "./board-explorer";
+import { MarketExplorer } from "./market-explorer";
 import { isTradable, listIssuers, paramsFromRecord, parseFilters } from "./board-model";
 import { BoardEmpty, BoardError } from "./board-states";
 import { GapStrip } from "./gap-strip";
@@ -52,9 +52,9 @@ export async function BoardBody({ searchParams }: { searchParams: Promise<Search
       <GapStrip rows={board.rows} equities={sessions?.equities ?? null} now={board.now} />
       <section aria-labelledby="all-tokens-heading" className="flex flex-col gap-4">
         <h2 id="all-tokens-heading" className="text-xl font-semibold tracking-[-0.03em]">
-          All tokens
+          Markets
         </h2>
-        <BoardExplorer rows={board.rows} issuers={issuers} initialFilters={parseFilters(paramsFromRecord(params), issuers)} now={board.now} />
+        <MarketExplorer rows={board.rows} issuers={issuers} initialFilters={parseFilters(paramsFromRecord(params), issuers)} />
       </section>
     </div>
   );
