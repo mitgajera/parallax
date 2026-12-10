@@ -12,7 +12,7 @@ export interface ChartPoint {
   hit: boolean;
 }
 
-const AXIS_TICK = { fill: "var(--muted-foreground)", fontSize: 12, fontFamily: "var(--font-jetbrains)" };
+const AXIS_TICK = { fill: "var(--muted-foreground)", fontSize: 12, fontFamily: "var(--font-geist-mono)" };
 
 function PointTooltip({ active, payload }: { active?: boolean; payload?: { payload: ChartPoint }[] }) {
   const point = active ? payload?.[0]?.payload : undefined;

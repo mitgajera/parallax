@@ -44,7 +44,7 @@ export function BoardExplorer({ rows, issuers, initialFilters, now }: BoardExplo
         )}
       </div>
       {visible.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-12 text-center">
+        <div className="panel flex flex-col items-center gap-3 px-4 py-12 text-center">
           <p className="text-sm font-medium">No tokens match these filters</p>
           <p className="text-sm text-muted-foreground">Try another issuer or a shorter search.</p>
           <Button variant="outline" size="lg" className="h-10 px-4" onClick={clear}>

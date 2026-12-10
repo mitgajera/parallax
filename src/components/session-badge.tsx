@@ -46,14 +46,13 @@ export function SessionBadge({ market, session, closedReason, nextOpenAt, nextCl
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs",
-        open ? "border-premium/40 text-foreground" : "border-border text-muted-foreground",
+        "inline-flex h-8 items-center gap-2 rounded-full bg-card px-3 text-xs text-muted-foreground shadow-[0_0_0_1px_var(--border)]",
         className,
       )}
     >
       <span
         aria-hidden
-        className={cn("size-2 rounded-full", open ? "bg-premium" : "border border-drift bg-transparent")}
+        className={cn("relative size-2 rounded-full", open ? "bg-live motion-safe:after:absolute motion-safe:after:inset-0 motion-safe:after:animate-ping motion-safe:after:rounded-full motion-safe:after:bg-live/60" : "border border-drift bg-transparent")}
       />
       <span className="font-medium whitespace-nowrap text-foreground">{market}</span>
       <span className="hidden whitespace-nowrap sm:inline">{detail}</span>

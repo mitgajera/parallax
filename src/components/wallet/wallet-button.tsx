@@ -9,7 +9,7 @@ import { shortMint } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const TRIGGER_CLASS =
-  "inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60";
+  "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60";
 
 const ITEM_CLASS =
   "flex h-10 cursor-default items-center gap-2 rounded-md px-3 text-sm outline-none select-none data-[highlighted]:bg-muted data-[highlighted]:text-foreground";
@@ -36,7 +36,7 @@ export function WalletButton({ className, compact = false }: { className?: strin
     return (
       <button
         type="button"
-        className={cn(TRIGGER_CLASS, "border-primary/50 bg-primary text-primary-foreground hover:bg-primary/85", className)}
+        className={cn(TRIGGER_CLASS, "border-primary bg-primary text-primary-foreground hover:bg-primary/85", className)}
         disabled={busy}
         aria-busy={busy}
         onClick={() => {
@@ -69,7 +69,7 @@ export function WalletButton({ className, compact = false }: { className?: strin
         className={cn(TRIGGER_CLASS, "bg-card hover:bg-muted", className)}
         aria-label={`Wallet ${shortMint(address)}, ${wallet?.adapter.name ?? "connected"}. Open wallet menu`}
       >
-        <span aria-hidden className="size-2 rounded-full bg-premium" />
+        <span aria-hidden className="size-2 rounded-full bg-live" />
         <span className={cn("num text-xs", label)}>{shortMint(address)}</span>
       </Menu.Trigger>
       <Menu.Portal>

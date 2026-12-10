@@ -66,7 +66,7 @@ export function CommandPalette({ index }: { index: PaletteAsset[] }) {
     <Dialog.Root open={open} onOpenChange={change}>
       <Dialog.Trigger
         aria-label="Search assets and pages"
-        className="inline-flex size-9 shrink-0 items-center justify-center gap-2 rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:size-10 xl:h-9 xl:w-auto xl:border xl:bg-card xl:px-3"
+        className="inline-flex size-9 shrink-0 items-center justify-center gap-2 rounded-full bg-card text-muted-foreground shadow-[0_0_0_1px_var(--border)] transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:w-auto xl:px-3.5"
       >
         <Search aria-hidden className="size-4" />
         <span className="hidden text-sm xl:inline">Search</span>

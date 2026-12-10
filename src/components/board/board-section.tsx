@@ -48,10 +48,10 @@ export async function BoardBody({ searchParams }: { searchParams: Promise<Search
 
   const issuers = listIssuers(board.rows);
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-12">
       <GapStrip rows={board.rows} equities={sessions?.equities ?? null} now={board.now} />
       <section aria-labelledby="all-tokens-heading" className="flex flex-col gap-4">
-        <h2 id="all-tokens-heading" className="font-display-wide text-base font-semibold tracking-tight">
+        <h2 id="all-tokens-heading" className="text-xl font-semibold tracking-[-0.03em]">
           All tokens
         </h2>
         <BoardExplorer rows={board.rows} issuers={issuers} initialFilters={parseFilters(paramsFromRecord(params), issuers)} now={board.now} />

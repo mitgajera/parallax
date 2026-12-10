@@ -4,7 +4,7 @@ import { SearchIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CLASS_OPTIONS, SORT_OPTIONS, type BoardFilters, type SortKey } from "./board-model";
 
-const FIELD = "h-10 rounded-md border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring dark:[color-scheme:dark]";
+const FIELD = "h-10 rounded-full border-0 bg-card px-4 text-sm text-foreground shadow-[0_0_0_1px_var(--border)] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring";
 const LABEL = "text-xs font-medium text-muted-foreground";
 
 interface BoardFiltersBarProps {
@@ -20,7 +20,7 @@ export function BoardFiltersBar({ filters, issuers, onChange }: BoardFiltersBarP
         <span id="board-class-label" className={LABEL}>
           Asset class
         </span>
-        <div role="group" aria-labelledby="board-class-label" className="flex rounded-md border bg-card p-0.5">
+        <div role="group" aria-labelledby="board-class-label" className="flex rounded-full bg-muted p-1">
           {CLASS_OPTIONS.map((option) => {
             const active = filters.assetClass === option.value;
             return (
@@ -30,8 +30,8 @@ export function BoardFiltersBar({ filters, issuers, onChange }: BoardFiltersBarP
                 aria-pressed={active}
                 onClick={() => onChange({ assetClass: option.value })}
                 className={cn(
-                  "h-9 flex-1 rounded-sm px-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active ? "bg-raised font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  "h-8 flex-1 rounded-full px-3.5 text-sm transition-[color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active ? "bg-card font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.04)]" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {option.label}
@@ -60,17 +60,17 @@ export function BoardFiltersBar({ filters, issuers, onChange }: BoardFiltersBarP
       <label className="flex flex-col gap-1">
         <span className={LABEL}>Search</span>
         <span className="relative">
-          <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
             name="q"
             value={filters.query}
             onChange={(event) => onChange({ query: event.target.value })}
-            placeholder="Ticker or name"
+            placeholder="Ticker or name, e.g. NVDA…"
             autoComplete="off"
             spellCheck={false}
             maxLength={64}
-            className={cn(FIELD, "w-full pl-9 placeholder:text-muted-foreground")}
+            className={cn(FIELD, "w-full pl-10 placeholder:text-muted-foreground")}
           />
         </span>
       </label>

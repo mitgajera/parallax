@@ -64,7 +64,7 @@ export function GaugeFigure({ id, ticker, gapPct, tradable, tone, size = "lg", a
           stroke="var(--drift)"
           strokeWidth={1.25}
           strokeDasharray="4 3"
-          style={{ fontFamily: "var(--font-archivo)", fontStretch: "125%", fontWeight: 700 }}
+          style={{ fontFamily: "var(--font-geist)", fontWeight: 600, letterSpacing: "-0.04em" }}
         >
           {ticker}
         </text>
@@ -77,7 +77,7 @@ export function GaugeFigure({ id, ticker, gapPct, tradable, tone, size = "lg", a
           fontSize={g.tickerSize}
           fill={ghostColour}
           fillOpacity={0.8}
-          style={{ fontFamily: "var(--font-archivo)", fontStretch: "125%", fontWeight: 700 }}
+          style={{ fontFamily: "var(--font-geist)", fontWeight: 600, letterSpacing: "-0.04em" }}
         >
           {ticker}
         </text>
@@ -143,7 +143,7 @@ export function GaugeFigure({ id, ticker, gapPct, tradable, tone, size = "lg", a
           dominantBaseline="central"
           fontSize={g.tickerSize}
           fill={fogged ? "var(--drift)" : "var(--foreground)"}
-          style={{ fontFamily: "var(--font-archivo)", fontStretch: "125%", fontWeight: 700 }}
+          style={{ fontFamily: "var(--font-geist)", fontWeight: 600, letterSpacing: "-0.04em" }}
           aria-hidden
         >
           {ticker}
@@ -176,7 +176,7 @@ export function GaugeFigure({ id, ticker, gapPct, tradable, tone, size = "lg", a
               textAnchor="middle"
               fontSize={g.labelSize}
               fill="var(--muted-foreground)"
-              style={{ fontFamily: "var(--font-jetbrains)" }}
+              style={{ fontFamily: "var(--font-geist-mono)" }}
             >
               {tick.label}
             </text>

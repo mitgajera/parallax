@@ -7,10 +7,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-jetbrains);
-  --font-display: var(--font-archivo);
-  --font-heading: var(--font-archivo);
+  --font-sans: var(--font-geist);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-geist);
+  --font-heading: var(--font-geist);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -32,6 +32,7 @@
   --color-premium: var(--premium);
   --color-discount: var(--discount);
   --color-drift: var(--drift);
+  --color-live: var(--live);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -39,58 +40,33 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-/* Rangefinder palette. Every text pair is WCAG AA checked (docs/DESIGN-RESEARCH.md, Direction A). */
+/* Light system: grey canvas, white panels, black actions. Premium is orange and discount is blue, so the pair survives colour blindness; a sign or glyph always rides along. Every text pair meets WCAG AA. */
 :root {
-  --background: #f6f4ef;
-  --foreground: #15161a;
+  --background: #f2f2f0;
+  --foreground: #0b0b0c;
   --card: #ffffff;
-  --card-foreground: #15161a;
+  --card-foreground: #0b0b0c;
   --popover: #ffffff;
-  --popover-foreground: #15161a;
-  --raised: #fbfaf6;
-  --primary: #8a6514;
+  --popover-foreground: #0b0b0c;
+  --raised: #f7f7f5;
+  --primary: #0b0b0c;
   --primary-foreground: #ffffff;
-  --secondary: #ece8df;
-  --secondary-foreground: #15161a;
-  --muted: #ece8df;
-  --muted-foreground: #5e5c55;
-  --accent: #ece8df;
-  --accent-foreground: #15161a;
-  --destructive: #b3362f;
-  --border: #dad6cc;
-  --input: #dad6cc;
-  --ring: #8a6514;
-  --brass: #8a6514;
-  --premium: #17784f;
-  --discount: #b3362f;
-  --drift: #62666d;
-  --radius: 0.5rem;
-}
-
-.dark {
-  --background: #0e0f11;
-  --foreground: #eceae4;
-  --card: #16181b;
-  --card-foreground: #eceae4;
-  --popover: #16181b;
-  --popover-foreground: #eceae4;
-  --raised: #1d2024;
-  --primary: #d9b45a;
-  --primary-foreground: #0e0f11;
-  --secondary: #1d2024;
-  --secondary-foreground: #eceae4;
-  --muted: #1d2024;
-  --muted-foreground: #9a9890;
-  --accent: #1d2024;
-  --accent-foreground: #eceae4;
-  --destructive: #f0716a;
-  --border: #2a2e33;
-  --input: #2a2e33;
-  --ring: #d9b45a;
-  --brass: #d9b45a;
-  --premium: #4fbf8a;
-  --discount: #f0716a;
-  --drift: #868a92;
+  --secondary: #ebebe8;
+  --secondary-foreground: #0b0b0c;
+  --muted: #ebebe8;
+  --muted-foreground: #626267;
+  --accent: #ebebe8;
+  --accent-foreground: #0b0b0c;
+  --destructive: #b42318;
+  --border: #e3e3df;
+  --input: #dcdcd8;
+  --ring: #0b0b0c;
+  --brass: #0b0b0c;
+  --premium: #c2410c;
+  --discount: #1d4ed8;
+  --drift: #6f6f74;
+  --live: #15803d;
+  --radius: 0.875rem;
 }
 
 @layer base {
@@ -99,21 +75,28 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "cv11";
+    font-feature-settings: "ss01";
+    -webkit-tap-highlight-color: transparent;
   }
   html {
     @apply font-sans;
+    color-scheme: light;
+  }
+  button, a, [role="option"] {
+    touch-action: manipulation;
   }
 }
 
 @utility font-display-wide {
-  font-family: var(--font-archivo);
-  font-stretch: 125%;
+  font-family: var(--font-geist);
+  font-weight: 600;
+  letter-spacing: -0.035em;
 }
 
 @utility num {
-  font-family: var(--font-jetbrains);
+  font-family: var(--font-geist-mono);
   font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.01em;
 }
 
 /* Hatch means "not tradable": market closed, drift, or stale data. One visual language for all three. */
@@ -126,10 +109,7 @@
 }
 
 @utility hairline-grid {
-  background-image:
-    linear-gradient(to right, color-mix(in oklab, var(--border) 45%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklab, var(--border) 45%, transparent) 1px, transparent 1px);
-  background-size: 48px 48px;
+  background-color: var(--background);
 }
 
 @keyframes flash-premium {
@@ -157,4 +137,25 @@
   .flash-discount {
     animation: flash-discount 600ms ease-out;
   }
+}
+
+@utility panel {
+  background-color: var(--card);
+  border-radius: calc(var(--radius) * 1.45);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 6%, transparent), 0 1px 2px color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+
+@utility chip-premium {
+  color: var(--premium);
+  background-color: color-mix(in oklab, var(--premium) 10%, white);
+}
+
+@utility chip-discount {
+  color: var(--discount);
+  background-color: color-mix(in oklab, var(--discount) 9%, white);
+}
+
+@utility chip-drift {
+  color: var(--drift);
+  background-color: var(--muted);
 }

@@ -19,7 +19,7 @@ interface GapHistoryChartProps {
   ticks: number[];
 }
 
-const AXIS_TICK = { fill: "var(--muted-foreground)", fontSize: 12, fontFamily: "var(--font-jetbrains)" };
+const AXIS_TICK = { fill: "var(--muted-foreground)", fontSize: 12, fontFamily: "var(--font-geist-mono)" };
 
 function includeZero(bound: "min" | "max") {
   return (value: number) => (bound === "min" ? Math.min(value, 0) : Math.max(value, 0));
@@ -83,7 +83,7 @@ export function GapHistoryChart({ rows, series, ranges, from, to, ticks }: GapHi
                 border: "1px solid var(--border)",
                 borderRadius: "var(--radius)",
                 color: "var(--popover-foreground)",
-                fontFamily: "var(--font-jetbrains)",
+                fontFamily: "var(--font-geist-mono)",
                 fontSize: 12,
               }}
               labelStyle={{ color: "var(--muted-foreground)" }}
