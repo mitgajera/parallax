@@ -31,12 +31,19 @@ describe("createIpRateLimiter", () => {
     expect(limiter.take("b")).toBe(true);
   });
 
-  it("stays fast with a full key table", () => {
-    const limiter = createIpRateLimiter({ capacity: 1, refillPerMinute: 1, maxKeys: 10_000, now: () => 0 });
-    for (let i = 0; i < 10_000; i++) limiter.take(`seed-${i}`);
-    const started = performance.now();
-    for (let i = 0; i < 50_000; i++) limiter.take(`new-${i}`);
-    expect(performance.now() - started).toBeLessThan(1_000);
+  it("keeps eviction cost far from linear in the key table size", () => {
+    const evictionTime = (maxKeys: number) => {
+      const limiter = createIpRateLimiter({ capacity: 1, refillPerMinute: 1, maxKeys, now: () => 0 });
+      for (let i = 0; i < maxKeys; i++) limiter.take(`seed-${i}`);
+      const started = performance.now();
+      for (let i = 0; i < 20_000; i++) limiter.take(`new-${i}`);
+      return performance.now() - started;
+    };
+    const best = (maxKeys: number) => Math.min(evictionTime(maxKeys), evictionTime(maxKeys), evictionTime(maxKeys));
+    evictionTime(2_000);
+    const small = best(2_000);
+    const large = best(64_000);
+    expect(large).toBeLessThan(small * 16 + 20);
   });
 
   it("rejects invalid configuration", () => {
