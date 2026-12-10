@@ -1,7 +1,8 @@
 "use client";
 
 import { SearchIcon, Star } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useWatchlist } from "@/components/watchlist";
 import type { BoardRow } from "@/lib/queries/board";
@@ -19,6 +20,7 @@ import {
   type SortKey,
 } from "./board-model";
 import { MARKET_GRID, MarketRow } from "./market-row";
+import { QuickView } from "./quick-view";
 
 const PAGE_SIZE = 25;
 const FIELD =
@@ -34,11 +36,43 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
   const [filters, setFilters] = useState(initialFilters);
   const [shown, setShown] = useState(PAGE_SIZE);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [quickId, setQuickId] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
   const watchlist = useWatchlist();
+  const router = useRouter();
 
   const groups = useMemo(() => groupByAsset(rows), [rows]);
   const visible = filterGroups(groups, filters, watchlist.items);
   const counts = classCounts(groups, filters, watchlist.items);
+  const page = visible.slice(0, shown);
+  const quickGroup = quickId === null ? null : (groups.find((group) => group.rwaId === quickId) ?? null);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (quickId !== null || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      if (page.length === 0) return;
+      const index = cursor === null ? -1 : page.findIndex((group) => group.rwaId === cursor);
+      const move = (to: number) => {
+        const next = page[Math.max(0, Math.min(page.length - 1, to))];
+        setCursor(next.rwaId);
+        document.querySelector(`[data-row="${CSS.escape(next.rwaId)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      };
+      const current = index >= 0 ? page[index] : null;
+      if (event.key === "j" || (event.key === "ArrowDown" && cursor !== null)) move(index + 1);
+      else if (event.key === "k" || (event.key === "ArrowUp" && cursor !== null)) move(index - 1);
+      else if (event.key === "o" && current) setQuickId(current.rwaId);
+      else if (event.key === "s" && current) watchlist.toggle(current.rwaId);
+      else if (event.key === "x" && current) toggleExpanded(current.rwaId);
+      else if (event.key === "Enter" && current && target === document.body) router.push(`/asset/${encodeURIComponent(current.rwaId)}`);
+      else if (event.key === "Escape" && cursor !== null) setCursor(null);
+      else return;
+      event.preventDefault();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   function update(next: Partial<BoardFilters>) {
     const merged = { ...filters, ...next };
@@ -136,6 +170,7 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
           {!filters.includeThin && " with at least $25K liquidity"}
         </p>
         <div className="flex items-center gap-2">
+          <KeyHint />
           {isFiltered(filters) && (
             <Button variant="ghost" size="lg" className="h-10 px-4" onClick={clear}>
               Clear filters
@@ -179,7 +214,7 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
             <span />
           </div>
           <ul>
-            {visible.slice(0, shown).map((group, index) => (
+            {page.map((group, index) => (
               <MarketRow
                 key={group.rwaId}
                 group={group}
@@ -188,6 +223,11 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
                 expanded={expanded.has(group.rwaId)}
                 onStar={() => watchlist.toggle(group.rwaId)}
                 onExpand={() => toggleExpanded(group.rwaId)}
+                onQuickView={() => {
+                  setCursor(group.rwaId);
+                  setQuickId(group.rwaId);
+                }}
+                active={cursor === group.rwaId}
               />
             ))}
           </ul>
@@ -203,7 +243,25 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
           )}
         </div>
       )}
+
+      <QuickView
+        group={quickGroup}
+        starred={quickGroup !== null && watchlist.items.has(quickGroup.rwaId)}
+        onStar={() => quickGroup && watchlist.toggle(quickGroup.rwaId)}
+        onClose={() => setQuickId(null)}
+      />
     </div>
+  );
+}
+
+function KeyHint() {
+  return (
+    <p className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex">
+      <kbd className="kbd">j</kbd>
+      <kbd className="kbd">k</kbd> move
+      <kbd className="kbd ml-2">o</kbd> quick view
+      <kbd className="kbd ml-2">s</kbd> star
+    </p>
   );
 }
 

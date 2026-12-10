@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ChevronDown, Star } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Eye, PanelBottomOpen, Star } from "lucide-react";
 import Link from "next/link";
 import { TokenLogo } from "@/components/token-logo";
 import { formatCompactUsd, formatUsd } from "@/lib/format";
@@ -10,7 +10,7 @@ import type { AssetGroup } from "./board-model";
 import { GapReadout } from "./gap-readout";
 
 export const MARKET_GRID =
-  "grid grid-cols-[2.5rem_minmax(0,1fr)_auto_2.5rem] items-center gap-x-1.5 sm:gap-x-2 md:grid-cols-[2.5rem_minmax(0,1.6fr)_7rem_7rem_8.5rem_2.5rem] xl:grid-cols-[2.5rem_minmax(0,1.6fr)_6rem_7rem_7rem_8.5rem_6rem_2.5rem]";
+  "grid grid-cols-[2.5rem_minmax(0,1fr)_auto_2.5rem] items-center gap-x-1.5 sm:gap-x-2 md:grid-cols-[2.5rem_minmax(0,1.6fr)_7rem_7rem_8.5rem_5rem] xl:grid-cols-[2.5rem_minmax(0,1.6fr)_6rem_7rem_7rem_8.5rem_6rem_5rem]";
 
 const ICON_BUTTON =
   "relative z-10 inline-flex size-10 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,transform] duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-90";
@@ -21,17 +21,19 @@ interface MarketRowProps {
   expanded: boolean;
   onStar: () => void;
   onExpand: () => void;
+  onQuickView: () => void;
+  active: boolean;
   index: number;
 }
 
-export function MarketRow({ group, starred, expanded, onStar, onExpand, index }: MarketRowProps) {
+export function MarketRow({ group, starred, expanded, onStar, onExpand, onQuickView, active, index }: MarketRowProps) {
   const { lead, best } = group;
   const view = verdictView(best);
   const panelId = `tokens-${group.rwaId}`;
 
   return (
-    <li className="rise-in border-b last:border-b-0" style={{ animationDelay: `${Math.min(index, 12) * 18}ms` }}>
-      <div className={cn(MARKET_GRID, "group relative px-2 py-2.5 transition-colors duration-150 hover:bg-raised sm:px-3", expanded && "bg-raised")}>
+    <li data-row={group.rwaId} className="rise-in scroll-mt-24 scroll-mb-24 border-b last:border-b-0" style={{ animationDelay: `${Math.min(index, 12) * 18}ms` }}>
+      <div className={cn(MARKET_GRID, "group relative px-2 py-2.5 transition-colors duration-150 hover:bg-raised sm:px-3", expanded && "bg-raised", active && "bg-raised shadow-[inset_3px_0_0_var(--foreground)]")}>
         <button
           type="button"
           onClick={onStar}
@@ -77,16 +79,30 @@ export function MarketRow({ group, starred, expanded, onStar, onExpand, index }:
 
         <span className="num hidden text-right text-sm text-muted-foreground xl:block">{formatCompactUsd(group.liquidityUsd)}</span>
 
-        <button
-          type="button"
-          onClick={onExpand}
-          aria-expanded={expanded}
-          aria-controls={panelId}
-          aria-label={expanded ? `Hide ${group.ticker} tokens` : `Show all ${group.tokens.length} ${group.ticker} tokens`}
-          className={ICON_BUTTON}
-        >
-          <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-200", expanded && "rotate-180")} />
-        </button>
+        <span className="flex items-center justify-end">
+          <button
+            type="button"
+            onClick={onQuickView}
+            aria-label={`Quick view ${group.ticker}`}
+            title="Quick view (o)"
+            className={cn(ICON_BUTTON, "hidden opacity-0 group-hover:opacity-100 focus-visible:opacity-100 md:inline-flex", active && "opacity-100")}
+          >
+            <Eye aria-hidden className="size-4" />
+          </button>
+          <button type="button" onClick={onQuickView} aria-label={`Open ${group.ticker} details`} className={cn(ICON_BUTTON, "md:hidden")}>
+            <PanelBottomOpen aria-hidden className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            aria-label={expanded ? `Hide ${group.ticker} tokens` : `Show all ${group.tokens.length} ${group.ticker} tokens`}
+            className={cn(ICON_BUTTON, "hidden md:inline-flex")}
+          >
+            <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-200", expanded && "rotate-180")} />
+          </button>
+        </span>
       </div>
 
       <div
