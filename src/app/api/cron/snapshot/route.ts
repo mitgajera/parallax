@@ -12,6 +12,9 @@ import { runRecorder, type RecorderResult } from "@/lib/recorder/run";
 import { coinGeckoClient } from "@/lib/sources/coingecko/client";
 import { finnhubClient } from "@/lib/sources/finnhub/client";
 import { jupiterClient } from "@/lib/sources/jupiter/client";
+import { createMemoSender, parseSignerSecret } from "@/lib/sources/solana/memo";
+import { siteUrl } from "@/lib/site";
+import { reconcileCommits, runWeekendCommit } from "@/lib/weekend/run-commit";
 
 export const maxDuration = 60;
 
@@ -25,6 +28,20 @@ async function alertOnce(): Promise<void> {
     if (result.fired > 0 || result.expiredPending > 0) console.info("alerts run:", result);
   } catch (error) {
     console.error("alerts run failed:", { name: error instanceof Error ? error.name : "unknown" });
+  }
+}
+
+async function commitOnce(): Promise<void> {
+  const signer = parseSignerSecret(process.env.FORECAST_SIGNER_SECRET);
+  if (!signer) return;
+  try {
+    const deps = { db: sql(), sender: createMemoSender(signer, process.env.SOLANA_RPC_URL || undefined), site: siteUrl() };
+    const result = await runWeekendCommit(deps, Date.now());
+    if (result.status !== "idle") console.info("weekend commit:", result);
+    const reconciled = await reconcileCommits(deps, Date.now());
+    if (reconciled > 0) console.info("weekend commit reconciled:", reconciled);
+  } catch (error) {
+    console.error("weekend commit failed:", { name: error instanceof Error ? error.name : "unknown" });
   }
 }
 
@@ -46,6 +63,7 @@ async function recordOnce(started: number): Promise<RecorderResult & { durationM
     if (result.status === "ok") {
       await setState(db, "last_run", { ...summary, startedAt: started });
       await alertOnce();
+      await commitOnce();
     }
     return summary;
   } catch (error) {

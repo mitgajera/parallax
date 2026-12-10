@@ -5,6 +5,7 @@ import { loadWeekendSignal } from "@/lib/queries/load-weekend";
 import type { WeekendResult } from "@/lib/queries/weekend";
 import { cn } from "@/lib/utils";
 import { WEEKEND_LIQUID_USD, type ScoredRow } from "@/lib/weekend/model";
+import { CommitProof } from "./commit-proof";
 import { WeekendChart } from "./weekend-chart";
 import { excludedSummary, formatClosureRange, formatClosureWindow, formatPoints } from "./weekend-format";
 import { PendingTable, ScoredTable, type PendingRow } from "./weekend-tables";
@@ -22,7 +23,7 @@ function Stat({ label, value, detail }: { label: string; value: string; detail: 
   );
 }
 
-function Scorecard({ weekend }: { weekend: WeekendResult }) {
+function Scorecard({ weekend, signing }: { weekend: WeekendResult; signing: boolean }) {
   const { summary } = weekend;
   const liquid = weekend.rows.filter((row): row is ScoredRow => row.status === "scored" && row.liquid);
   const thin = weekend.rows.filter((row): row is ScoredRow => row.status === "scored" && !row.liquid);
@@ -40,11 +41,12 @@ function Scorecard({ weekend }: { weekend: WeekendResult }) {
           Scored against the real opening price on {liquid.length} assets with at least {LIQUID_LABEL} of token liquidity.
         </p>
       </div>
+      <CommitProof weekend={weekend} signing={signing} />
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label="Direction right"
           value={summary.directionHitPct === null ? "n/a" : `${Math.round(summary.directionHitPct)}%`}
-          detail={`${summary.directionHits} of ${summary.scored} assets`}
+          detail={`${summary.directionHits} of ${summary.scored} assets. Guessing "always up" gets ${summary.alwaysUpHitPct === null ? "n/a" : `${Math.round(summary.alwaysUpHitPct)}%`}`}
         />
         <Stat label="Median error" value={formatPoints(summary.medianAbsErrorPct)} detail="Implied vs actual move, absolute" />
         <Stat
@@ -84,7 +86,7 @@ function Scorecard({ weekend }: { weekend: WeekendResult }) {
   );
 }
 
-function LiveForecast({ weekend, now }: { weekend: WeekendResult; now: number }) {
+function LiveForecast({ weekend, now, signing }: { weekend: WeekendResult; now: number; signing: boolean }) {
   const pending = weekend.rows.filter((row): row is PendingRow => row.status === "pending");
   const liquid = pending.filter((row) => row.liquid);
   const shown = (liquid.length > 0 ? liquid : pending).slice(0, 25);
@@ -118,6 +120,7 @@ function LiveForecast({ weekend, now }: { weekend: WeekendResult; now: number })
           </>
         )}
       </p>
+      <CommitProof weekend={weekend} signing={signing} />
       {shown.length > 0 ? (
         <PendingTable rows={shown} now={now} caption="Implied Monday open by asset" />
       ) : (
@@ -185,6 +188,7 @@ export async function WeekendBody() {
     );
   }
 
+  const signing = Boolean(process.env.FORECAST_SIGNER_SECRET?.trim());
   const open = load.weekends.find((weekend) => weekend.phase !== "scored");
   const scored = load.weekends.filter((weekend) => weekend.phase === "scored");
   const [latest] = scored;
@@ -192,7 +196,7 @@ export async function WeekendBody() {
   return (
     <div className="flex flex-col gap-10">
       {open ? (
-        <LiveForecast weekend={open} now={load.now} />
+        <LiveForecast weekend={open} now={load.now} signing={signing} />
       ) : (
         load.nextClosure && (
           <div className="hatch flex flex-col gap-1 rounded-xl border border-dashed px-4 py-4 sm:px-5">
@@ -205,7 +209,7 @@ export async function WeekendBody() {
         )
       )}
       {latest ? (
-        <Scorecard weekend={latest} />
+        <Scorecard weekend={latest} signing={signing} />
       ) : (
         !open && <p className="text-sm text-muted-foreground">No weekend has been scored yet. The first score lands after the next Monday open.</p>
       )}

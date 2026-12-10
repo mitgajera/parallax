@@ -11,7 +11,7 @@ function assertPositive(name: string, value: number): void {
   if (!Number.isFinite(value) || value <= 0) throw new RangeError(`Invalid ${name}: ${value}`);
 }
 
-function direction(movePct: number): -1 | 0 | 1 {
+export function moveDirection(movePct: number): -1 | 0 | 1 {
   if (Math.abs(movePct) < FLAT_MOVE_THRESHOLD_PCT) return 0;
   return movePct > 0 ? 1 : -1;
 }
@@ -39,6 +39,6 @@ export function scoreWeekendSignal(input: {
     impliedMovePct,
     actualMovePct,
     errorPct: impliedMovePct - actualMovePct,
-    directionCorrect: direction(impliedMovePct) === direction(actualMovePct),
+    directionCorrect: moveDirection(impliedMovePct) === moveDirection(actualMovePct),
   };
 }

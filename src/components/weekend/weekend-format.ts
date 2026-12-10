@@ -26,9 +26,10 @@ const EXCLUDED_LABELS: Record<ExcludedReason, [string, string]> = {
   implausible_move: ["implausible token move", "implausible token moves"],
   no_close: ["missing Friday close", "missing Friday closes"],
   close_mismatch: ["Friday close disagreed between sources", "Friday closes disagreed between sources"],
+  not_committed: ["asset was not in the onchain forecast", "assets were not in the onchain forecast"],
 };
 
-const EXCLUDED_ORDER: ExcludedReason[] = ["no_weekend_trading", "implausible_move", "no_close", "close_mismatch"];
+const EXCLUDED_ORDER: ExcludedReason[] = ["no_weekend_trading", "implausible_move", "no_close", "close_mismatch", "not_committed"];
 
 export function excludedSummary(rows: WeekendRow[]): string | null {
   const counts = new Map<ExcludedReason, number>();

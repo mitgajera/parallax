@@ -3,6 +3,7 @@ import { getState } from "@/lib/db/repo";
 import type { MarketHoliday } from "@/lib/domain/types";
 import { nyWallTime } from "@/lib/session/ny-time";
 import { type MarketClosure, weekendClosures } from "@/lib/session/us-equity";
+import { committedMoves, lockAtFor } from "@/lib/weekend/commit";
 import { buildWeekendRows, summarizeWeekend, type WeekendReference, type WeekendRow, type WeekendSummary, type WeekendTokenInput } from "@/lib/weekend/model";
 
 export const MAX_WEEKENDS = 8;
@@ -10,14 +11,64 @@ const CLOSE_WINDOW_MS = 35 * 60 * 1000;
 const LATEST_WINDOW_MS = 90 * 60 * 1000;
 const OPEN_QUOTE_WINDOW_MS = 7 * 60 * 60 * 1000;
 const CLOSE_QUOTE_WINDOW_MS = 3 * 60 * 60 * 1000;
+const UNDEFINED_TABLE = "42P01";
 
 export type WeekendPhase = "live" | "awaiting_open" | "scored";
+
+export interface WeekendCommitView {
+  status: "sending" | "confirmed" | "failed";
+  sha256: string;
+  signature: string | null;
+  lockAt: number;
+  confirmedAt: number | null;
+  blockTime: number | null;
+  landedBeforeOpen: boolean | null;
+  count: number;
+}
 
 export interface WeekendResult {
   closure: MarketClosure;
   phase: WeekendPhase;
   rows: WeekendRow[];
   summary: WeekendSummary;
+  commit: WeekendCommitView | null;
+}
+
+interface CommitRecord {
+  status: WeekendCommitView["status"];
+  sha256: string;
+  signature: string | null;
+  lock_at: Date;
+  confirmed_at: Date | null;
+  block_time: Date | null;
+  payload: string;
+}
+
+async function weekendCommit(db: Sql, closure: MarketClosure): Promise<{ view: WeekendCommitView; moves: Map<string, number> } | null> {
+  const records = await db<CommitRecord[]>`
+    SELECT status, sha256, signature, lock_at, confirmed_at, block_time, payload FROM weekend_commits WHERE close_at = ${new Date(closure.closeAt)}`.catch(
+    (error: unknown) => {
+      if ((error as { code?: string }).code === UNDEFINED_TABLE) return [] as CommitRecord[];
+      throw error;
+    },
+  );
+  const [record] = records;
+  if (!record) return null;
+  const moves = committedMoves(record.payload);
+  const blockTime = record.block_time?.getTime() ?? null;
+  return {
+    view: {
+      status: record.status,
+      sha256: record.sha256,
+      signature: record.signature,
+      lockAt: record.lock_at.getTime(),
+      confirmedAt: record.confirmed_at?.getTime() ?? null,
+      blockTime,
+      landedBeforeOpen: blockTime === null ? null : blockTime < closure.openAt,
+      count: moves.size,
+    },
+    moves,
+  };
 }
 
 export interface WeekendSignalData {
@@ -110,11 +161,21 @@ async function weekendReferences(db: Sql, closure: MarketClosure, now: number): 
   return references;
 }
 
+export async function weekendForecastRows(db: Sql, closure: MarketClosure, now: number): Promise<WeekendRow[]> {
+  const [tokens, references] = await Promise.all([weekendTokens(db, closure, Math.min(now, lockAtFor(closure))), weekendReferences(db, closure, now)]);
+  return buildWeekendRows(tokens, references);
+}
+
 async function weekendResult(db: Sql, closure: MarketClosure, now: number): Promise<WeekendResult> {
-  const [tokens, references] = await Promise.all([weekendTokens(db, closure, Math.min(now, closure.openAt)), weekendReferences(db, closure, now)]);
-  const rows = buildWeekendRows(tokens, references);
+  const [tokens, references, commit] = await Promise.all([
+    weekendTokens(db, closure, Math.min(now, lockAtFor(closure))),
+    weekendReferences(db, closure, now),
+    weekendCommit(db, closure),
+  ]);
+  const committed = commit?.view.status === "confirmed" && commit.view.landedBeforeOpen ? commit.moves : null;
+  const rows = buildWeekendRows(tokens, references, committed);
   const phase: WeekendPhase = now < closure.openAt ? "live" : rows.some((row) => row.status === "scored") ? "scored" : "awaiting_open";
-  return { closure, phase, rows, summary: summarizeWeekend(rows) };
+  return { closure, phase, rows, summary: summarizeWeekend(rows), commit: commit?.view ?? null };
 }
 
 export async function getWeekendSignal(db: Sql, now: number): Promise<WeekendSignalData> {

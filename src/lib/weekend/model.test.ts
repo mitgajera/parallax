@@ -98,6 +98,8 @@ describe("summarizeWeekend", () => {
     expect(summary.medianAbsErrorPct).toBeCloseTo(2, 10);
     expect(summary.baselineMeanAbsErrorPct).toBeCloseTo(3, 10);
     expect(summary.errorReductionPct).toBeCloseTo(100 / 3, 10);
+    expect(summary.alwaysUpHits).toBe(1);
+    expect(summary.alwaysUpHitPct).toBe(50);
   });
 
   it("returns nulls when nothing is scored", () => {
@@ -109,6 +111,29 @@ describe("summarizeWeekend", () => {
       meanAbsErrorPct: null,
       baselineMeanAbsErrorPct: null,
       errorReductionPct: null,
+      alwaysUpHits: 0,
+      alwaysUpHitPct: null,
     });
+  });
+});
+
+describe("buildWeekendRows with an onchain commit", () => {
+  it("scores the committed move instead of a recomputed one", () => {
+    const [row] = buildWeekendRows([token({})], new Map([["NVDA", ref({})]]), new Map([["mintA", -3]]));
+    expect(row.status).toBe("scored");
+    if (row.status !== "scored") return;
+    expect(row.impliedMovePct).toBeCloseTo(-3, 10);
+    expect(row.impliedOpen).toBeCloseTo(138.81 * 0.97, 10);
+    expect(row.actualMovePct).toBeCloseTo((133.375 / 138.81 - 1) * 100, 10);
+  });
+
+  it("excludes a liquid asset that was not in the commit", () => {
+    const [row] = buildWeekendRows([token({})], new Map([["NVDA", ref({})]]), new Map([["other", 1]]));
+    expect(row).toMatchObject({ status: "excluded", reason: "not_committed" });
+  });
+
+  it("keeps thin assets on the live calculation", () => {
+    const [row] = buildWeekendRows([token({ liquidityUsd: 100 })], new Map([["NVDA", ref({})]]), new Map());
+    expect(row.status).toBe("scored");
   });
 });

@@ -61,7 +61,8 @@ describe("weekendCard", () => {
       closure: { closeAt: Date.parse("2026-12-04T21:00:00Z"), openAt: Date.parse("2026-12-07T14:30:00Z"), closeDate: "2026-12-04", openDate: "2026-12-07" },
       phase: "scored",
       rows: [],
-      summary: { scored: 76, directionHits: 53, directionHitPct: 69.7, medianAbsErrorPct: 0.81, meanAbsErrorPct: 1, baselineMeanAbsErrorPct: 1.7, errorReductionPct: 41.2 },
+      summary: { scored: 76, directionHits: 53, directionHitPct: 69.7, medianAbsErrorPct: 0.81, meanAbsErrorPct: 1, baselineMeanAbsErrorPct: 1.7, errorReductionPct: 41.2, alwaysUpHits: 40, alwaysUpHitPct: 52.6 },
+      commit: null,
     } as WeekendResult;
     const card = weekendCard(weekend, NOW);
     expect(card).toMatchObject({ value: "70%", valueLabel: "direction right, 53 of 76", subtitle: "Fri, Dec 4 close to Mon, Dec 7 open" });

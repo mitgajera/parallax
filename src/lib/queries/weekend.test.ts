@@ -98,7 +98,7 @@ describe.runIf(db)("getWeekendSignal (requires local Postgres: pnpm db:up)", () 
     const [row] = weekend.rows;
     expect(row).toMatchObject({ status: "scored", mint: NVDAX, issuerCount: 2, fridayClose: 138.81, actualOpen: 133.375 });
     if (row.status !== "scored") return;
-    expect(row.impliedOpen).toBeCloseTo((138.81 * 133) / 140, 8);
+    expect(row.impliedOpen).toBeCloseTo((138.81 * 120) / 140, 8);
     expect(weekend.summary.scored).toBe(1);
     expect(data.nextClosure).toMatchObject({ closeDate: "2026-12-11", openDate: "2026-12-14" });
   });

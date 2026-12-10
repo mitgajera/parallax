@@ -1,0 +1,21 @@
+CREATE TABLE weekend_commits (
+  close_at timestamptz PRIMARY KEY,
+  close_date text NOT NULL UNIQUE,
+  open_at timestamptz NOT NULL,
+  lock_at timestamptz NOT NULL,
+  payload text NOT NULL,
+  sha256 text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+  memo text NOT NULL,
+  status text NOT NULL CHECK (status IN ('sending', 'confirmed', 'failed')),
+  signature text,
+  raw_transaction text,
+  last_valid_block_height bigint,
+  block_time timestamptz,
+  signer text,
+  error text,
+  attempts integer NOT NULL DEFAULT 0,
+  last_attempt_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  confirmed_at timestamptz,
+  CHECK (status <> 'confirmed' OR (signature IS NOT NULL AND confirmed_at IS NOT NULL))
+);

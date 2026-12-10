@@ -1,4 +1,4 @@
-import { impliedOpen, scoreWeekendSignal } from "@/lib/pricing/weekend";
+import { impliedOpen, moveDirection, scoreWeekendSignal } from "@/lib/pricing/weekend";
 
 export const WEEKEND_LIQUID_USD = 25_000;
 export const MAX_IMPLIED_MOVE_PCT = 25;
@@ -24,7 +24,7 @@ export interface WeekendReference {
   mondayPreviousClose: number | null;
 }
 
-export type ExcludedReason = "no_close" | "close_mismatch" | "implausible_move" | "no_weekend_trading";
+export type ExcludedReason = "no_close" | "close_mismatch" | "implausible_move" | "no_weekend_trading" | "not_committed";
 
 interface RowBase {
   rwaId: string;
@@ -63,10 +63,15 @@ export interface WeekendSummary {
   meanAbsErrorPct: number | null;
   baselineMeanAbsErrorPct: number | null;
   errorReductionPct: number | null;
+  alwaysUpHits: number;
+  alwaysUpHitPct: number | null;
 }
 
 function pickMostLiquid(tokens: WeekendTokenInput[]): WeekendTokenInput {
-  return tokens.reduce((best, token) => ((token.liquidityUsd ?? 0) > (best.liquidityUsd ?? 0) ? token : best));
+  return tokens.reduce((best, token) => {
+    const diff = (token.liquidityUsd ?? 0) - (best.liquidityUsd ?? 0);
+    return diff > 0 || (diff === 0 && token.mint < best.mint) ? token : best;
+  });
 }
 
 function fridayCloseFor(reference: WeekendReference | undefined): number | "close_mismatch" | null {
@@ -79,7 +84,12 @@ function fridayCloseFor(reference: WeekendReference | undefined): number | "clos
   return mondayPreviousClose ?? recordedClose ?? null;
 }
 
-function buildRow(token: WeekendTokenInput, issuerCount: number, reference: WeekendReference | undefined): WeekendRow {
+function buildRow(
+  token: WeekendTokenInput,
+  issuerCount: number,
+  reference: WeekendReference | undefined,
+  committed: Map<string, number> | null,
+): WeekendRow {
   const base: RowBase = {
     rwaId: token.rwaId,
     ticker: token.ticker,
@@ -103,11 +113,22 @@ function buildRow(token: WeekendTokenInput, issuerCount: number, reference: Week
 
   const actualOpen = reference?.mondayOpen;
   if (!actualOpen) return { ...base, status: "pending", fridayClose, impliedOpen: implied, impliedMovePct };
+  if (committed && base.liquid) {
+    const committedMove = committed.get(token.mint);
+    if (committedMove === undefined) return { ...base, status: "excluded", reason: "not_committed" };
+    const committedOpen = fridayClose * (1 + committedMove / 100);
+    const score = scoreWeekendSignal({ fridayClose, impliedOpen: committedOpen, actualOpen });
+    return { ...base, status: "scored", fridayClose, impliedOpen: committedOpen, actualOpen, ...score };
+  }
   const score = scoreWeekendSignal({ fridayClose, impliedOpen: implied, actualOpen });
   return { ...base, status: "scored", fridayClose, impliedOpen: implied, actualOpen, ...score };
 }
 
-export function buildWeekendRows(tokens: WeekendTokenInput[], references: Map<string, WeekendReference>): WeekendRow[] {
+export function buildWeekendRows(
+  tokens: WeekendTokenInput[],
+  references: Map<string, WeekendReference>,
+  committed: Map<string, number> | null = null,
+): WeekendRow[] {
   const byAsset = new Map<string, WeekendTokenInput[]>();
   for (const token of tokens) {
     if (!(token.tokenAtClose > 0) || !(token.tokenLatest > 0)) continue;
@@ -117,7 +138,7 @@ export function buildWeekendRows(tokens: WeekendTokenInput[], references: Map<st
   }
   const rows = [...byAsset.values()].map((list) => {
     const token = pickMostLiquid(list);
-    return buildRow(token, list.length, references.get(token.referenceSymbol));
+    return buildRow(token, list.length, references.get(token.referenceSymbol), committed);
   });
   return rows.sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0) || a.ticker.localeCompare(b.ticker));
 }
@@ -139,6 +160,7 @@ export function summarizeWeekend(rows: WeekendRow[]): WeekendSummary {
   const directionHits = scored.filter((row) => row.directionCorrect).length;
   const meanAbsErrorPct = mean(absErrors);
   const baselineMeanAbsErrorPct = mean(scored.map((row) => Math.abs(row.actualMovePct)));
+  const alwaysUpHits = scored.filter((row) => moveDirection(row.actualMovePct) === 1).length;
   return {
     scored: scored.length,
     directionHits,
@@ -148,5 +170,7 @@ export function summarizeWeekend(rows: WeekendRow[]): WeekendSummary {
     baselineMeanAbsErrorPct,
     errorReductionPct:
       meanAbsErrorPct === null || !baselineMeanAbsErrorPct ? null : (1 - meanAbsErrorPct / baselineMeanAbsErrorPct) * 100,
+    alwaysUpHits,
+    alwaysUpHitPct: scored.length === 0 ? null : (alwaysUpHits / scored.length) * 100,
   };
 }
