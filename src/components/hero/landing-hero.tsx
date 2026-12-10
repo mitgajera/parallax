@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { isTradable } from "@/components/board/board-model";
 import { loadBoard, loadFeaturedTrace } from "@/lib/queries/load-board";
+import { HeroPulse } from "./hero-pulse";
 import { TraceChart } from "./trace-chart";
 
 async function HeroStats() {
@@ -30,7 +31,7 @@ async function HeroStats() {
 async function HeroChart() {
   await connection();
   const trace = await loadFeaturedTrace();
-  if (!trace) return <p className="text-sm text-muted-foreground">The live chart appears once the recorder has a few hours of prices.</p>;
+  if (!trace) return null;
   return <TraceChart trace={trace} />;
 }
 
@@ -68,9 +69,12 @@ export function LandingHero() {
             <HeroStats />
           </Suspense>
         </div>
-        <div className="border-t bg-raised p-6 sm:p-10 lg:border-t-0 lg:border-l">
+        <div className="flex flex-col gap-8 border-t bg-raised p-6 sm:p-10 lg:border-t-0 lg:border-l">
           <Suspense fallback={<div aria-hidden className="h-72 rounded-xl bg-muted motion-safe:animate-pulse" />}>
             <HeroChart />
+          </Suspense>
+          <Suspense fallback={<div aria-hidden className="h-80 rounded-xl bg-muted motion-safe:animate-pulse" />}>
+            <HeroPulse />
           </Suspense>
         </div>
       </div>
