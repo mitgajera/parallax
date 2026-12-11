@@ -4,13 +4,14 @@ import { useState } from "react";
 import { Logo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
 import { toast } from "@/components/app/toast";
+import { BlinkButton } from "@/components/share/blink-button";
 import { useWatchlist } from "@/components/watchlist";
 import type { AssetSummary } from "@/lib/queries/asset";
 import { imageForAsset } from "@/lib/token-images";
 import { assetClassLabel } from "./asset-logic";
 import { Glyph } from "./glyphs";
 
-export function AssetHeader({ asset, tokenCount }: { asset: AssetSummary; tokenCount: number }) {
+export function AssetHeader({ asset, tokenCount, blink }: { asset: AssetSummary; tokenCount: number; blink: { mint: string; symbol: string } | null }) {
   const { items, toggle } = useWatchlist();
   const starred = items.has(asset.rwaId);
   const [pops, setPops] = useState(0);
@@ -50,6 +51,7 @@ export function AssetHeader({ asset, tokenCount }: { asset: AssetSummary; tokenC
         </div>
       </div>
       <div className="ah-r">
+        {blink && <BlinkButton mint={blink.mint} symbol={blink.symbol} className="btn blink" />}
         <button type="button" className="ib" aria-label="Copy link to this page" onClick={share}>
           <Glyph name="share" />
         </button>

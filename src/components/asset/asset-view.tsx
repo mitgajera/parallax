@@ -6,6 +6,8 @@ import { chooseHeadlineToken, isPreIpo } from "./asset-logic";
 import { type ChartSeries, GapChart } from "./gap-chart";
 import { bucketize, bucketSessions, openBands, rangeOptions } from "./history-logic";
 import { IssuerTable } from "./issuer-table";
+import { BestIssuer } from "./best-issuer";
+import { MarketActivity } from "./market-activity";
 
 export function AssetView({ data }: { data: AssetPageData }) {
   const { asset, tokens, history, session, now } = data;
@@ -27,7 +29,7 @@ export function AssetView({ data }: { data: AssetPageData }) {
 
   return (
     <div className="as">
-      <AssetHeader asset={asset} tokenCount={tokens.length} />
+      <AssetHeader asset={asset} tokenCount={tokens.length} blink={head ? { mint: head.mint, symbol: head.symbol } : null} />
       <div className="wrap">
         <AssetHero head={head} hasReference={hasReference} preIpo={preIpo} session={session} now={now} />
         <div className={series.length ? "mid" : "mid solo"}>
@@ -43,6 +45,8 @@ export function AssetView({ data }: { data: AssetPageData }) {
           )}
           <AssetActions tokens={tokens} head={head} hasReference={hasReference} preIpo={preIpo} session={session} now={now} />
         </div>
+        {!preIpo && tokens.length > 1 && <BestIssuer rwaId={asset.rwaId} tokens={tokens} />}
+        <MarketActivity rwaId={asset.rwaId} />
         <IssuerTable tokens={tokens} hasReference={hasReference} preIpo={preIpo} />
       </div>
     </div>
