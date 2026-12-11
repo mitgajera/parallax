@@ -7,6 +7,7 @@ import { getMarketSessions } from "@/lib/queries/session";
 import { getCoinGeckoSpark } from "@/lib/queries/token-spark";
 import { getTokenTrace, type TracePoint } from "@/lib/queries/trace";
 import { lockAtFor } from "@/lib/weekend/commit";
+import { liveVerdict } from "@/lib/live-verdict";
 
 export const HERO_TRACE_HOURS = 48;
 const SPARK_HOURS = 24;
@@ -117,7 +118,7 @@ export async function loadLanding(): Promise<LandingData | null> {
   const db = sql();
   try {
     const [board, sessions, recordedAt] = await Promise.all([getBoardRows(db, now), getMarketSessions(db, now), getLastRecordedAt(db)]);
-    const liquid = liquidRows(board);
+    const liquid = liquidRows(board.map((row) => liveVerdict(row, row.assetClass, sessions, now)));
     const windowRows = liquid.slice(0, WINDOW_ROWS);
     const widest = widestGaps(liquid, HERO_PICKS);
 

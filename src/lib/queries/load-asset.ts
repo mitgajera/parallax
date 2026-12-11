@@ -2,6 +2,7 @@ import { cache } from "react";
 import { sql } from "@/lib/db/client";
 import type { SessionState } from "@/lib/domain/types";
 import { getAsset, getGapHistory, type AssetSummary, type AssetTokenView, type GapPoint } from "@/lib/queries/asset";
+import { liveVerdict } from "@/lib/live-verdict";
 import { getMarketSessions } from "@/lib/queries/session";
 import { getTokenTrace, type PriceTrace } from "@/lib/queries/trace";
 import { chooseHeadlineToken } from "@/components/asset/asset-logic";
@@ -34,8 +35,10 @@ export const loadAssetPage = cache(async (rwaId: string): Promise<AssetPageResul
         ? getTokenTrace(db, now, { mint: headline.mint, rwaId, ticker: found.asset.ticker, symbol: headline.symbol, issuerName: headline.issuerName }).catch(() => null)
         : Promise.resolve(null),
     ]);
+    const assetClass = found.asset.assetClass;
+    const tokens = found.tokens.map((token) => (token.latest ? { ...token, latest: liveVerdict(token.latest, assetClass, sessions, now) } : token));
     const session = sessions ? (found.asset.assetClass === "commodity" ? sessions.commodities : sessions.equities) : null;
-    return { status: "ok", data: { now, asset: found.asset, tokens: found.tokens, history, session, trace } };
+    return { status: "ok", data: { now, asset: found.asset, tokens, history, session, trace } };
   } catch {
     return { status: "error" };
   }
