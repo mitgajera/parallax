@@ -4,6 +4,7 @@ import { getBoardRows, getLastRecordedAt } from "@/lib/queries/board";
 import { loadRadar } from "@/lib/queries/load-radar";
 import { loadWeekendSignal } from "@/lib/queries/load-weekend";
 import { getMarketSessions } from "@/lib/queries/session";
+import { getCoinGeckoSpark } from "@/lib/queries/token-spark";
 import { getTokenTrace, type TracePoint } from "@/lib/queries/trace";
 import { lockAtFor } from "@/lib/weekend/commit";
 
@@ -120,8 +121,9 @@ export async function loadLanding(): Promise<LandingData | null> {
     const windowRows = liquid.slice(0, WINDOW_ROWS);
     const widest = widestGaps(liquid, HERO_PICKS);
 
-    const [sparks, traces, weekend, radar] = await Promise.all([
+    const [sparks, cgSparks, traces, weekend, radar] = await Promise.all([
       getSparks(db, windowRows.map((row) => row.mint), now),
+      Promise.all(windowRows.map((row) => settle(getCoinGeckoSpark(row.rwaId)))),
       Promise.all(
         widest.map((row) =>
           settle(getTokenTrace(db, now, { mint: row.mint, rwaId: row.rwaId, ticker: row.ticker, symbol: row.ticker, issuerName: "" }, HERO_TRACE_HOURS)),
@@ -139,7 +141,10 @@ export async function loadLanding(): Promise<LandingData | null> {
       companies: new Set(board.map((row) => row.rwaId)).size,
       tokens: board.length,
       issuers: [...new Set(board.filter((row) => row.assetClass !== "commodity").map((row) => row.issuerName))],
-      rows: windowRows.map((row) => ({ ...row, spark: sparks.get(row.mint) ?? [] })),
+      rows: windowRows.map((row, index) => {
+        const fromCoinGecko = cgSparks[index];
+        return { ...row, spark: fromCoinGecko && fromCoinGecko.length >= 6 ? fromCoinGecko : (sparks.get(row.mint) ?? []) };
+      }),
       heroes: widest.flatMap((row, index) => {
         const trace = traces[index]?.points;
         return trace && trace.length > 1 ? [{ ...row, trace }] : [];

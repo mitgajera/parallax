@@ -29,8 +29,8 @@ export function GapTape({ data }: { data: LandingData }) {
   if (data.rows.length === 0) return null;
   return (
     <div className="wrap">
-      <div className="tape" role="region" aria-label="Live gaps">
-        <div className="tape-in">
+      <div className="gtape" role="region" aria-label="Live gaps">
+        <div className="gtape-in">
           <Chips rows={data.rows} />
           <Chips rows={data.rows} copy />
         </div>
