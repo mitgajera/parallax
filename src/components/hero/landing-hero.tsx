@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -21,7 +22,7 @@ async function HeroStats() {
       {stats.map((stat) => (
         <div key={stat.label} className="flex flex-col gap-1">
           <dt className="order-2 text-xs text-muted-foreground">{stat.label}</dt>
-          <dd className="num order-1 text-2xl font-medium tracking-tight sm:text-3xl">{stat.value}</dd>
+          <dd className="num order-1 text-2xl font-medium tracking-tight sm:text-3xl"><RollingNumber value={stat.value.toLocaleString("en-US")} /></dd>
         </div>
       ))}
     </dl>
@@ -40,7 +41,7 @@ const BUTTON =
 
 export function LandingHero() {
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-2 sm:px-6">
+    <section className="mx-auto max-w-7xl px-4 sm:px-6">
       <div className="panel grid overflow-hidden lg:grid-cols-[1fr_1.1fr]">
         <div className="flex flex-col justify-between gap-10 p-6 sm:p-10">
           <div className="flex flex-col gap-6">
@@ -52,8 +53,8 @@ export function LandingHero() {
               The real price of every tokenized stock.
             </h1>
             <p className="max-w-[46ch] text-base text-pretty text-muted-foreground">
-              Tokens trade around the clock. Wall Street does not. Parallax prices each token against the real share and only calls a gap
-              tradable while the market is open.
+              Tokens trade all week. The real share trades 32.5 hours of it. Parallax shows the gap, whether it is real, and what is left after
+              costs.
             </p>
             <div className="flex flex-wrap gap-2">
               <Link href="/markets" className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/85`}>
