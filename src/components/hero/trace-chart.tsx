@@ -1,3 +1,7 @@
+"use client";
+
+import { useRef, useState, type PointerEvent } from "react";
+import { RollingNumber } from "@/components/rolling-number";
 import { formatPct, formatUsd } from "@/lib/format";
 import type { PriceTrace } from "@/lib/queries/trace";
 import { cn } from "@/lib/utils";
@@ -11,6 +15,8 @@ const LABEL_ROOM = 96;
 const MIN_LABEL_SPACING = 22;
 
 const NY_HOUR = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hour12: true });
+const NY_STAMP = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
+const LABEL_FONT = { fontFamily: "var(--font-inter)", fontVariantNumeric: "tabular-nums" } as const;
 
 function ticks(trace: PriceTrace): { x: number; label: string }[] {
   const first = trace.points[0].t;
@@ -19,11 +25,30 @@ function ticks(trace: PriceTrace): { x: number; label: string }[] {
 }
 
 export function TraceChart({ trace, showGap = true }: { trace: PriceTrace; showGap?: boolean }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const geometry = traceGeometry(trace.points, W, H);
   const last = trace.points[trace.points.length - 1];
   if (!geometry || !last) return null;
 
-  const above = last.gapPct >= 0;
+  const t0 = trace.points[0].t;
+  const span = last.t - t0;
+  const px = (t: number) => ((t - t0) / span) * W;
+  const py = (v: number) => H - ((v - geometry.min) / (geometry.max - geometry.min)) * H;
+  const focus = hover === null ? null : trace.points[hover];
+  const shown = focus ?? last;
+
+  function track(event: PointerEvent<SVGSVGElement>) {
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const x = ((event.clientX - box.left) / box.width) * (W + LABEL_ROOM);
+    const t = t0 + Math.min(1, Math.max(0, x / W)) * span;
+    let best = 0;
+    for (let i = 1; i < trace.points.length; i++) if (Math.abs(trace.points[i].t - t) < Math.abs(trace.points[best].t - t)) best = i;
+    setHover(best);
+  }
+
+  const above = shown.gapPct >= 0;
   const tokenColor = above ? "var(--premium)" : "var(--discount)";
   const crowded = Math.abs(geometry.last.tokenY - geometry.last.realY) < MIN_LABEL_SPACING;
   const tokenLabelY = crowded ? geometry.last.tokenY + (above ? -12 : 12) : geometry.last.tokenY;
@@ -36,13 +61,17 @@ export function TraceChart({ trace, showGap = true }: { trace: PriceTrace; showG
           <span className="text-sm font-medium">
             {trace.symbol} <span className="font-normal text-muted-foreground">by {trace.issuerName}</span>
           </span>
-          <span className="text-xs text-muted-foreground">Token vs the real {trace.ticker} share, last 24 hours</span>
+          <span className="num text-xs text-muted-foreground">
+            {focus
+              ? `${NY_STAMP.format(focus.t)} ET, ${focus.open ? "market open" : "market closed"}`
+              : `Token vs the real ${trace.ticker} share, last 24 hours`}
+          </span>
         </span>
         {showGap && (
         <span className="flex items-baseline gap-2">
           <span className={cn("num inline-flex items-center gap-2 text-3xl font-medium tracking-tight", above ? "text-premium" : "text-discount")}>
             <GapGlyph up={above} />
-            {formatPct(last.gapPct)}
+            <RollingNumber value={formatPct(shown.gapPct)} />
           </span>
           <span className="text-xs text-muted-foreground">{above ? "above" : "below"} real</span>
         </span>
@@ -52,7 +81,11 @@ export function TraceChart({ trace, showGap = true }: { trace: PriceTrace; showG
         viewBox={`0 0 ${W + LABEL_ROOM} ${H + AXIS}`}
         role="img"
         aria-label={`${trace.symbol} token ${formatUsd(last.token)} against real ${trace.ticker} ${formatUsd(last.real)}, gap ${formatPct(last.gapPct)}`}
-        className="h-auto w-full overflow-visible"
+        className="h-auto w-full touch-pan-y overflow-visible select-none"
+        ref={svgRef}
+        onPointerMove={track}
+        onPointerDown={track}
+        onPointerLeave={() => setHover(null)}
       >
         <defs>
           <pattern id="closed-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -67,18 +100,25 @@ export function TraceChart({ trace, showGap = true }: { trace: PriceTrace; showG
         ))}
         <line x1={0} y1={H + 0.5} x2={W} y2={H + 0.5} stroke="var(--border)" />
         {ticks(trace).map((tick) => (
-          <text key={tick.x} x={tick.x * W} y={H + 20} textAnchor={tick.x === 0 ? "start" : tick.x === 1 ? "end" : "middle"} fontSize={11} fill="var(--muted-foreground)" style={{ fontFamily: "var(--font-geist-mono)" }}>
+          <text key={tick.x} x={tick.x * W} y={H + 20} textAnchor={tick.x === 0 ? "start" : tick.x === 1 ? "end" : "middle"} fontSize={11} fill="var(--muted-foreground)" style={LABEL_FONT}>
             {tick.label}
           </text>
         ))}
-        <path d={geometry.realPath} fill="none" stroke="var(--foreground)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        <path d={geometry.tokenPath} fill="none" stroke={tokenColor} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path pathLength={1} className="draw-line" d={geometry.realPath} fill="none" stroke="var(--foreground)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path pathLength={1} className="draw-line" d={geometry.tokenPath} fill="none" stroke={tokenColor} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         <circle cx={geometry.last.x} cy={geometry.last.realY} r={4} fill="var(--foreground)" stroke="var(--card)" strokeWidth={2} />
         <circle cx={geometry.last.x} cy={geometry.last.tokenY} r={4} fill={tokenColor} stroke="var(--card)" strokeWidth={2} />
-        <text x={W + 12} y={tokenLabelY} dominantBaseline="middle" fontSize={12} fill={tokenColor} style={{ fontFamily: "var(--font-geist-mono)" }}>
+        {focus && (
+          <g pointerEvents="none">
+            <line x1={px(focus.t)} x2={px(focus.t)} y1={0} y2={H} stroke="var(--muted-foreground)" strokeDasharray="3 3" />
+            <circle cx={px(focus.t)} cy={py(focus.real)} r={4.5} fill="var(--foreground)" stroke="var(--card)" strokeWidth={2} />
+            <circle cx={px(focus.t)} cy={py(focus.token)} r={4.5} fill={tokenColor} stroke="var(--card)" strokeWidth={2} />
+          </g>
+        )}
+        <text x={W + 12} y={tokenLabelY} dominantBaseline="middle" fontSize={12} fill={tokenColor} style={LABEL_FONT}>
           {formatUsd(last.token)}
         </text>
-        <text x={W + 12} y={realLabelY} dominantBaseline="middle" fontSize={12} fill="var(--foreground)" style={{ fontFamily: "var(--font-geist-mono)" }}>
+        <text x={W + 12} y={realLabelY} dominantBaseline="middle" fontSize={12} fill="var(--foreground)" style={LABEL_FONT}>
           {formatUsd(last.real)}
         </text>
       </svg>

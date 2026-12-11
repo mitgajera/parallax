@@ -253,7 +253,7 @@ export function FinalCta() {
         <div className="relative flex flex-wrap gap-2">
           <Link
             href="/markets"
-            className="group inline-flex h-12 items-center gap-2 rounded-full bg-background px-6 text-sm font-medium text-foreground outline-none transition-transform hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-background/60 active:scale-[0.98]"
+            className="group inline-flex h-12 items-center gap-2 rounded-full bg-background px-6 text-sm font-medium text-foreground outline-none transition-[background-color,transform] duration-150 hover:bg-background/90 focus-visible:ring-2 focus-visible:ring-background/60 active:scale-[0.97]"
           >
             Open Markets
             <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />

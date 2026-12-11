@@ -176,7 +176,7 @@ export function GaugeFigure({ id, ticker, gapPct, tradable, tone, size = "lg", a
               textAnchor="middle"
               fontSize={g.labelSize}
               fill="var(--muted-foreground)"
-              style={{ fontFamily: "var(--font-geist-mono)" }}
+              style={{ fontFamily: "var(--font-inter)", fontVariantNumeric: "tabular-nums" }}
             >
               {tick.label}
             </text>
