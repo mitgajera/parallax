@@ -16,8 +16,8 @@ export function AssetLoadError({ retryHref, title = "Could not load this asset" 
         <a href={retryHref} className={`${ACTION_CLASS} bg-primary text-primary-foreground hover:bg-primary/85`}>
           Try again
         </a>
-        <Link href="/" className={`${ACTION_CLASS} border hover:bg-muted`}>
-          Back to the board
+        <Link href="/markets" className={`${ACTION_CLASS} border hover:bg-muted`}>
+          Back to Markets
         </Link>
       </div>
     </div>

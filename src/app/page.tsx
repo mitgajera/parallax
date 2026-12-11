@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { BoardBody } from "@/components/board/board-section";
-import { BoardSkeleton } from "@/components/board/board-states";
 import { LandingHero } from "@/components/hero/landing-hero";
+import { DataSources, FeatureTour, FinalCta, HowItWorks } from "@/components/landing/landing-sections";
 
-export const metadata: Metadata = { title: "Board" };
+export const metadata: Metadata = {
+  title: { absolute: "Parallax · The real price of every tokenized stock" },
+  description: "Tokenized stocks on Solana priced against the real share, market-session aware and netted for costs.",
+};
 
-export default function BoardPage({ searchParams }: PageProps<"/">) {
+export default function LandingPage() {
   return (
     <>
       <LandingHero />
-      <div id="board" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-10 sm:px-6">
-        <Suspense fallback={<BoardSkeleton />}>
-          <BoardBody searchParams={searchParams} />
-        </Suspense>
-      </div>
+      <HowItWorks />
+      <FeatureTour />
+      <DataSources />
+      <FinalCta />
     </>
   );
 }

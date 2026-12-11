@@ -16,11 +16,11 @@ export function AssetHeader({ asset, session, now }: { asset: AssetSummary; sess
   return (
     <header className="flex flex-col gap-4">
       <Link
-        href="/"
+        href="/markets"
         className="inline-flex h-10 w-fit items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <ArrowLeft aria-hidden className="size-4" />
-        Board
+        Markets
       </Link>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">

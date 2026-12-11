@@ -16,7 +16,7 @@ export function BoardEmpty() {
 export function BoardError() {
   return (
     <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-destructive/40 px-4 py-6">
-      <p className="text-sm font-medium text-destructive">Couldn&apos;t load the board</p>
+      <p className="text-sm font-medium text-destructive">Couldn&apos;t load markets</p>
       <p className="max-w-prose text-sm text-muted-foreground">The price database did not respond. This is usually brief.</p>
       <RetryButton />
     </div>
@@ -37,7 +37,7 @@ export function BoardSkeleton() {
   return (
     <div className="flex flex-col gap-8" aria-busy="true">
       <p className="sr-only" role="status">
-        Loading the board
+        Loading markets
       </p>
       <div aria-hidden className="flex flex-col gap-3">
         <span className={cn(BLOCK, "h-5 w-40")} />

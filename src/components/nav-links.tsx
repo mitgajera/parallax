@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/", label: "Markets", short: "Markets", icon: LayoutGrid },
+  { href: "/markets", label: "Markets", short: "Markets", icon: LayoutGrid },
   { href: "/opportunities", label: "Opportunities", short: "Opportunities", icon: Crosshair },
   { href: "/weekend", label: "Weekend Signal", short: "Weekend", icon: CalendarClock },
   { href: "/radar", label: "Liquidation Radar", short: "Radar", icon: Radar },
@@ -17,7 +17,7 @@ const LINKS = [
 ] as const;
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/asset/");
+  if (href === "/markets") return pathname === "/markets" || pathname.startsWith("/asset/");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

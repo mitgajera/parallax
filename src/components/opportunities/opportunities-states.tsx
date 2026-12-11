@@ -23,10 +23,10 @@ export function OpportunitiesEmpty({ sessions }: { sessions: (MarketSessions & {
         <p className="text-xs text-muted-foreground">Market status unavailable.</p>
       )}
       <Link
-        href="/"
+        href="/markets"
         className="inline-flex h-10 items-center rounded-full border-0 bg-card shadow-[0_0_0_1px_var(--border)] px-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
       >
-        See every gap on the board
+        See every gap in Markets
       </Link>
     </div>
   );

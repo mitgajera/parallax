@@ -14,13 +14,13 @@ export default function AssetError({ retry }: { error: unknown; retry: () => voi
           <AlertCircle aria-hidden className="size-4" />
           <h1 className="text-sm font-medium">This asset page failed to render</h1>
         </div>
-        <p className="text-sm text-muted-foreground">Something went wrong while drawing the page. Try again, or go back to the board.</p>
+        <p className="text-sm text-muted-foreground">Something went wrong while drawing the page. Try again, or go back to Markets.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => retry()} className={`${ACTION_CLASS} bg-primary text-primary-foreground hover:bg-primary/85`}>
             Try again
           </button>
-          <Link href="/" className={`${ACTION_CLASS} border hover:bg-muted`}>
-            Back to the board
+          <Link href="/markets" className={`${ACTION_CLASS} border hover:bg-muted`}>
+            Back to Markets
           </Link>
         </div>
       </div>

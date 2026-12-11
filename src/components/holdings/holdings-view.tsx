@@ -207,10 +207,10 @@ function Results({ data }: { data: HoldingsData }) {
           <p className="text-sm font-medium">No verified tokenized stocks in this wallet</p>
           <p className="max-w-prose text-sm text-muted-foreground">
             Parallax recognizes {impostors.length > 0 ? "only verified mints, so the lookalikes above are not counted" : "verified mints from every issuer"}. Find an
-            asset on the board to see where it trades.
+            asset in Markets to see where it trades.
           </p>
-          <Link href="/" className={cn(LINK, "self-start text-sm text-primary")}>
-            Go to the board
+          <Link href="/markets" className={cn(LINK, "self-start text-sm text-primary")}>
+            Go to Markets
           </Link>
         </div>
       ) : (

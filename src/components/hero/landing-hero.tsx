@@ -56,8 +56,8 @@ export function LandingHero() {
               tradable while the market is open.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Link href="#board" className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/85`}>
-                Open the board
+              <Link href="/markets" className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/85`}>
+                Open Markets
                 <ArrowRight aria-hidden className="size-4" />
               </Link>
               <Link href="/opportunities" className={`${BUTTON} bg-muted hover:bg-secondary/70`}>

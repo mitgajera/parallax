@@ -13,7 +13,13 @@ const ROWS = 6;
 
 function pulseRows(groups: AssetGroup[]): AssetGroup[] {
   return groups
-    .filter((group) => group.liquidityUsd >= LIQUID_GROUP_USD && group.best.gapPct !== null && group.assetClass !== "commodity")
+    .filter(
+      (group) =>
+        group.liquidityUsd >= LIQUID_GROUP_USD &&
+        group.best.gapPct !== null &&
+        group.best.driftReason !== "implausible_gap" &&
+        group.assetClass !== "commodity",
+    )
     .sort((a, b) => Math.abs(b.best.gapPct!) - Math.abs(a.best.gapPct!))
     .slice(0, ROWS);
 }

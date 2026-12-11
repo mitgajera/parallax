@@ -10,10 +10,10 @@ export default function AssetNotFound() {
           This asset is not in the registry. Parallax only tracks verified tokenized assets on Solana.
         </p>
         <Link
-          href="/"
+          href="/markets"
           className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
         >
-          Back to the board
+          Back to Markets
         </Link>
       </div>
     </div>

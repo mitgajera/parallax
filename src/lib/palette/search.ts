@@ -12,7 +12,7 @@ export interface PaletteItem {
 }
 
 export const PAGES: PaletteItem[] = [
-  { id: "page:/", kind: "page", label: "Board", hint: "Every tokenized asset vs the real price", href: "/" },
+  { id: "page:/markets", kind: "page", label: "Markets", hint: "Every tokenized asset vs the real price", href: "/markets" },
   { id: "page:/opportunities", kind: "page", label: "Opportunities", hint: "Gaps that survive costs", href: "/opportunities" },
   { id: "page:/weekend", kind: "page", label: "Weekend Signal", hint: "Weekend moves vs Monday's open", href: "/weekend" },
   { id: "page:/radar", kind: "page", label: "Liquidation Radar", hint: "Kamino loans at risk from an opening gap", href: "/radar" },
