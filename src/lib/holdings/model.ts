@@ -106,7 +106,7 @@ export function indexRegistry(assets: Asset[]): RegistryIndex {
       const target = { mint: token.mint, rwaId: asset.rwaId, ticker: asset.ticker, tokenSymbol: token.symbol, issuerName: token.issuerName };
       byMint.set(token.mint, { asset, target });
       push(bySymbol, normalizeLabel(token.symbol), target);
-      push(byName, normalizeLabel(token.coinId), target);
+      push(byName, normalizeLabel(token.coinId.startsWith("jupiter:") ? `${asset.name} ${token.issuerName}` : token.coinId), target);
     }
   }
   return { byMint, bySymbol, byName };

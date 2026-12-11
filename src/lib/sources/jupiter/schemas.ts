@@ -97,3 +97,15 @@ export const holdingsResponseSchema = z.object({
     ),
   ),
 });
+
+export const taggedTokensSchema = z.array(
+  z.object({
+    id: z.string().min(1),
+    symbol: z.string(),
+    name: z.string(),
+    tags: z.array(z.string()).nullish(),
+    isVerified: z.boolean().nullish(),
+    liquidity: z.number().nullish(),
+    dev: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).nullish(),
+  }),
+);

@@ -1,0 +1,47 @@
+import allowlistJson from "@/data/jupiter-allowlist.json";
+import type { Asset, AssetClass } from "@/lib/domain/types";
+import type { CoinGeckoClient } from "@/lib/sources/coingecko/client";
+import { ASSET_CLASSES } from "@/lib/sources/coingecko/registry";
+import type { FinnhubClient } from "@/lib/sources/finnhub/client";
+import type { JupiterClient } from "@/lib/sources/jupiter/client";
+import type { MintAuthorities } from "@/lib/sources/solana/mint";
+import { JUPITER_COIN_PREFIX, planSupplement, SUPPLEMENT_ISSUERS, type AllowEntry, type Candidate, type RwaRef, type SupplementResult } from "./supplement";
+
+export interface SupplementDeps {
+  jupiter: Pick<JupiterClient, "listTaggedTokens">;
+  coingecko: Pick<CoinGeckoClient, "listRwas">;
+  finnhub: Pick<FinnhubClient, "getProfile">;
+  readAuthorities: (mints: string[]) => Promise<Map<string, MintAuthorities>>;
+  allowlist?: Map<string, AllowEntry>;
+}
+
+export function reviewedAllowlist(): Map<string, AllowEntry> {
+  return new Map(Object.entries(allowlistJson as Record<string, AllowEntry>));
+}
+
+export async function supplementRegistry(assets: Asset[], deps: SupplementDeps): Promise<SupplementResult> {
+  const tags = new Set(SUPPLEMENT_ISSUERS.map((issuer) => issuer.tag));
+  const issuerIds = new Set(SUPPLEMENT_ISSUERS.map((issuer) => issuer.issuerId));
+  const issuerMints = new Set(
+    assets
+      .flatMap((asset) => asset.tokens)
+      .filter((token) => token.issuerId !== null && issuerIds.has(token.issuerId) && !token.coinId.startsWith(JUPITER_COIN_PREFIX))
+      .map((token) => token.mint),
+  );
+  const verified = await deps.jupiter.listTaggedTokens("verified");
+  const candidates: Candidate[] = verified
+    .filter((token) => issuerMints.has(token.mint) || token.tags.some((tag) => tags.has(tag)))
+    .map(({ mint, symbol, name, tags: tokenTags, isVerified, dev }) => ({ mint, symbol, name, tags: tokenTags, isVerified, dev }));
+  const authorities = await deps.readAuthorities([...issuerMints, ...candidates.map((token) => token.mint)]);
+  const lists = await Promise.all(ASSET_CLASSES.map((assetClass: AssetClass) => deps.coingecko.listRwas(assetClass)));
+  const rwas: RwaRef[] = lists.flat().map((rwa) => ({ id: rwa.id, symbol: rwa.symbol, name: rwa.name, assetType: rwa.asset_type }));
+
+  const input = { assets, candidates, authorities, rwas, profileNames: new Map<string, string>(), allowlist: deps.allowlist ?? reviewedAllowlist() };
+  const first = planSupplement(input);
+  if (first.needsProfile.length === 0) return first;
+  for (const symbol of [...new Set(first.needsProfile)]) {
+    const profile = await deps.finnhub.getProfile(symbol).catch(() => null);
+    input.profileNames.set(symbol, profile?.name ?? "");
+  }
+  return planSupplement(input);
+}

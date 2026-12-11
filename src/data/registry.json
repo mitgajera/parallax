@@ -1738,6 +1738,13 @@
     "referenceSymbol": "EWZ",
     "tokens": [
       {
+        "coinId": "jupiter:EWZzCki1igp2y73UyUM4RCG4QUVMQAtnrQUVNaDHzDxJ",
+        "symbol": "EWZ",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "EWZzCki1igp2y73UyUM4RCG4QUVMQAtnrQUVNaDHzDxJ"
+      },
+      {
         "coinId": "ishares-msci-brazil-etf-ondo-tokenized",
         "symbol": "EWZON",
         "issuerId": "ondo-tokenized-assets",
@@ -1881,6 +1888,13 @@
     "assetClass": "etf",
     "referenceSymbol": "EWY",
     "tokens": [
+      {
+        "coinId": "jupiter:EWY4owSJYMpwN33qGDu5gGxpkQkpMJu8ZUsQJaNZG5dv",
+        "symbol": "EWY",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "EWY4owSJYMpwN33qGDu5gGxpkQkpMJu8ZUsQJaNZG5dv"
+      },
       {
         "coinId": "ishares-msci-south-korea-etf-ondo-tokenized",
         "symbol": "EWYON",
@@ -2285,6 +2299,22 @@
     ]
   },
   {
+    "rwaId": "proshares-ultra-vix-short-term-futures-etf",
+    "name": "ProShares Ultra VIX Short-Term Futures ETF",
+    "ticker": "UVXY",
+    "assetClass": "etf",
+    "referenceSymbol": "UVXY",
+    "tokens": [
+      {
+        "coinId": "jupiter:UVXY4ojmAMTaPwUmrRmcuxWHjMHCbz3BxX2RBMzjYKx",
+        "symbol": "UVXY",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "UVXY4ojmAMTaPwUmrRmcuxWHjMHCbz3BxX2RBMzjYKx"
+      }
+    ]
+  },
+  {
     "rwaId": "proshares-ultrapro-qqq",
     "name": "ProShares UltraPro QQQ",
     "ticker": "TQQQ",
@@ -2314,6 +2344,13 @@
     "assetClass": "etf",
     "referenceSymbol": "SQQQ",
     "tokens": [
+      {
+        "coinId": "jupiter:SQQQAa3gUxgnqcEsdjPA4RQNQBgB97TnG2hJhk2WaGE",
+        "symbol": "SQQQ",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "SQQQAa3gUxgnqcEsdjPA4RQNQBgB97TnG2hJhk2WaGE"
+      },
       {
         "coinId": "proshares-ultrapro-short-qqq-ondo-tokenized",
         "symbol": "SQQQON",
@@ -3224,6 +3261,13 @@
     "referenceSymbol": "ABNB",
     "tokens": [
       {
+        "coinId": "jupiter:ABNB56TteaTZG1S3DY2W8VMncQmHMvNCGaZgAba49CLP",
+        "symbol": "ABNB",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "ABNB56TteaTZG1S3DY2W8VMncQmHMvNCGaZgAba49CLP"
+      },
+      {
         "coinId": "airbnb-ondo-tokenized-stock",
         "symbol": "ABNBON",
         "issuerId": "ondo-tokenized-assets",
@@ -3990,6 +4034,13 @@
     "referenceSymbol": "ANT",
     "tokens": [
       {
+        "coinId": "jupiter:ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+        "symbol": "ANT",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe"
+      },
+      {
         "coinId": "anthropic-ondo-tokenized-stock",
         "symbol": "ANTON",
         "issuerId": "ondo-tokenized-assets",
@@ -4315,6 +4366,13 @@
     "assetClass": "stock",
     "referenceSymbol": "ARM",
     "tokens": [
+      {
+        "coinId": "jupiter:ARMbSB1MBRQrY6PNMao1HdQ431VafC6JRJCsGZ2Yv3iJ",
+        "symbol": "ARM",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "ARMbSB1MBRQrY6PNMao1HdQ431VafC6JRJCsGZ2Yv3iJ"
+      },
       {
         "coinId": "arm-holdings-plc-ondo-tokenized-stock",
         "symbol": "ARMON",
@@ -4996,6 +5054,13 @@
     "referenceSymbol": "BRK.B",
     "tokens": [
       {
+        "coinId": "jupiter:BRKyxuqqxN4ZdGZ5JfQeP4uUCovKy71zqhLDFC3JXFNk",
+        "symbol": "BRK.B",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "BRKyxuqqxN4ZdGZ5JfQeP4uUCovKy71zqhLDFC3JXFNk"
+      },
+      {
         "coinId": "berkshire-hathaway-xstock",
         "symbol": "BRK.BX",
         "issuerId": "xstocks-ecosystem",
@@ -5257,6 +5322,13 @@
     "referenceSymbol": "BLK",
     "tokens": [
       {
+        "coinId": "jupiter:BLKKYfF41c6xRPrtX1rdYbxLE1xxEdZUnxQsB5hcZ8Nf",
+        "symbol": "BLK",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "BLKKYfF41c6xRPrtX1rdYbxLE1xxEdZUnxQsB5hcZ8Nf"
+      },
+      {
         "coinId": "blackrock-inc-ondo-tokenized-stock",
         "symbol": "BLKON",
         "issuerId": "ondo-tokenized-assets",
@@ -5296,6 +5368,13 @@
     "referenceSymbol": "XYZ",
     "tokens": [
       {
+        "coinId": "jupiter:XYZdVZ8jwqZCGN4XR7CiGkeWggo5huk7kNuXaCVs4nY",
+        "symbol": "XYZ",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "XYZdVZ8jwqZCGN4XR7CiGkeWggo5huk7kNuXaCVs4nY"
+      },
+      {
         "coinId": "block-ondo-tokenized-stocks",
         "symbol": "XYZON",
         "issuerId": "ondo-tokenized-assets",
@@ -5318,6 +5397,13 @@
     "assetClass": "stock",
     "referenceSymbol": "BE",
     "tokens": [
+      {
+        "coinId": "jupiter:BEBVfXZ8uCxRBuunEbW9wcq9r7W9ySNo14oJBJkDgpZx",
+        "symbol": "BE",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "BEBVfXZ8uCxRBuunEbW9wcq9r7W9ySNo14oJBJkDgpZx"
+      },
       {
         "coinId": "bloom-energy-ondo-tokenized",
         "symbol": "BEON",
@@ -6109,6 +6195,13 @@
     "referenceSymbol": "CBRS",
     "tokens": [
       {
+        "coinId": "jupiter:CBRSFBbQPpp77NpMcwbTN6fhBHmZM94oFLJvruytw4Fi",
+        "symbol": "CBRS",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "CBRSFBbQPpp77NpMcwbTN6fhBHmZM94oFLJvruytw4Fi"
+      },
+      {
         "coinId": "cerebras-systems-ondo-tokenized",
         "symbol": "CBRSON",
         "issuerId": "ondo-tokenized-assets",
@@ -6247,6 +6340,22 @@
         "issuerId": "xstocks-ecosystem",
         "issuerName": "xStocks",
         "mint": "XsNNMt7WTNA2sV3jrb1NNfNgapxRF5i4i6GcnTRRHts"
+      }
+    ]
+  },
+  {
+    "rwaId": "chewy",
+    "name": "Chewy",
+    "ticker": "CHWY",
+    "assetClass": "stock",
+    "referenceSymbol": "CHWY",
+    "tokens": [
+      {
+        "coinId": "jupiter:CHWYHz2zfKajomqPV9it26n7vu7AgZZfqGHXCWtGWuJg",
+        "symbol": "CHWY",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "CHWYHz2zfKajomqPV9it26n7vu7AgZZfqGHXCWtGWuJg"
       }
     ]
   },
@@ -6481,6 +6590,13 @@
     "assetClass": "stock",
     "referenceSymbol": "CMG",
     "tokens": [
+      {
+        "coinId": "jupiter:CMGi497VQA9RiHVWpQi5B847vN8RLaEwcMhB5kEUhkAQ",
+        "symbol": "CMG",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "CMGi497VQA9RiHVWpQi5B847vN8RLaEwcMhB5kEUhkAQ"
+      },
       {
         "coinId": "chipotle-ondo-tokenized-stock",
         "symbol": "CMGON",
@@ -6834,6 +6950,13 @@
     "assetClass": "stock",
     "referenceSymbol": "NET",
     "tokens": [
+      {
+        "coinId": "jupiter:NETqruv6aqCknkyHpuMCBiBM3kxkhTEMPqhqNNUWFUe",
+        "symbol": "NET",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "NETqruv6aqCknkyHpuMCBiBM3kxkhTEMPqhqNNUWFUe"
+      },
       {
         "coinId": "cloudflare-ondo-tokenized",
         "symbol": "NETON",
@@ -7242,6 +7365,13 @@
     "assetClass": "stock",
     "referenceSymbol": "CRWV",
     "tokens": [
+      {
+        "coinId": "jupiter:CRWVJeR2yEZuDUKYfGuKCHvLz8ywn4LGvovHfy5WiFmi",
+        "symbol": "CRWV",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "CRWVJeR2yEZuDUKYfGuKCHvLz8ywn4LGvovHfy5WiFmi"
+      },
       {
         "coinId": "coreweave-ondo-tokenized",
         "symbol": "CRWVON",
@@ -8164,6 +8294,22 @@
         "issuerId": "xstocks-ecosystem",
         "issuerName": "xStocks",
         "mint": "Xs1CqRVt2mGVfMSHf7M6cDhkjpw8HDF14XbQNzDnGg4"
+      }
+    ]
+  },
+  {
+    "rwaId": "dutch-bros-inc",
+    "name": "Dutch Bros Inc.",
+    "ticker": "BROS",
+    "assetClass": "stock",
+    "referenceSymbol": "BROS",
+    "tokens": [
+      {
+        "coinId": "jupiter:BRVaZKg6J9iF2BEsdpsxJ9NyvN9PPxPZuoQUX2v8qqkk",
+        "symbol": "BROS",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "BRVaZKg6J9iF2BEsdpsxJ9NyvN9PPxPZuoQUX2v8qqkk"
       }
     ]
   },
@@ -9091,6 +9237,22 @@
         "issuerId": "xstocks-ecosystem",
         "issuerName": "xStocks",
         "mint": "XsfdW27Z6gk5otDjYw5R2ad7PP1dKoR1Qx2ayurRBGc"
+      }
+    ]
+  },
+  {
+    "rwaId": "ferrari",
+    "name": "Ferrari",
+    "ticker": "RACE",
+    "assetClass": "stock",
+    "referenceSymbol": "RACE",
+    "tokens": [
+      {
+        "coinId": "jupiter:RACEyWiM2ztEZcJx2AHXU2eWjhxU57x3vXn92b39dLD",
+        "symbol": "RACE",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "RACEyWiM2ztEZcJx2AHXU2eWjhxU57x3vXn92b39dLD"
       }
     ]
   },
@@ -11232,6 +11394,13 @@
     "referenceSymbol": "IONQ",
     "tokens": [
       {
+        "coinId": "jupiter:NQ5hSuXQZrbnrwcDVk2qN73njjd3E3v3badYHnj5thF",
+        "symbol": "IONQ",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "NQ5hSuXQZrbnrwcDVk2qN73njjd3E3v3badYHnj5thF"
+      },
+      {
         "coinId": "ionq-ondo-tokenized",
         "symbol": "IONQON",
         "issuerId": "ondo-tokenized-assets",
@@ -11270,6 +11439,13 @@
     "assetClass": "stock",
     "referenceSymbol": "IREN",
     "tokens": [
+      {
+        "coinId": "jupiter:RENzhrJQgmAnfcLhU1U5XwAMc6TC15UA6jCbPBaasnj",
+        "symbol": "IREN",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "RENzhrJQgmAnfcLhU1U5XwAMc6TC15UA6jCbPBaasnj"
+      },
       {
         "coinId": "iren-ondo-tokenized-stock",
         "symbol": "IRENON",
@@ -11583,6 +11759,150 @@
         "issuerId": "xstocks-ecosystem",
         "issuerName": "xStocks",
         "mint": "XsMAqkcKsUewDrzVkait4e5u4y8REgtyS7jWgCpLV2C"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-crusoe-pre-ipo",
+    "name": "Crusoe (Pre-IPO)",
+    "ticker": "CRUSOE",
+    "assetClass": "stock",
+    "referenceSymbol": null,
+    "tokens": [
+      {
+        "coinId": "jupiter:PrefHVWKEPEPjWTb2PtLoTuhyXXA8sfPqM4pXeCcb9v",
+        "symbol": "CRUSOE",
+        "issuerId": "prestocks-ecosystem",
+        "issuerName": "PreStocks",
+        "mint": "PrefHVWKEPEPjWTb2PtLoTuhyXXA8sfPqM4pXeCcb9v"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-databricks-pre-ipo",
+    "name": "Databricks (Pre-IPO)",
+    "ticker": "DATABRICKS",
+    "assetClass": "stock",
+    "referenceSymbol": null,
+    "tokens": [
+      {
+        "coinId": "jupiter:PreDc2cmtrna6MC8z6pYMoQJbbJGAuimCK3AxQ81ZpQ",
+        "symbol": "DATABRICKS",
+        "issuerId": "prestocks-ecosystem",
+        "issuerName": "PreStocks",
+        "mint": "PreDc2cmtrna6MC8z6pYMoQJbbJGAuimCK3AxQ81ZpQ"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-elevenlabs-pre-ipo",
+    "name": "ElevenLabs (Pre-IPO)",
+    "ticker": "ELEVENLABS",
+    "assetClass": "stock",
+    "referenceSymbol": null,
+    "tokens": [
+      {
+        "coinId": "jupiter:Preyed6v4a4aEdqssFTHqVWmTKgrWG8Yi33KSztpJU1",
+        "symbol": "ELEVENLABS",
+        "issuerId": "prestocks-ecosystem",
+        "issuerName": "PreStocks",
+        "mint": "Preyed6v4a4aEdqssFTHqVWmTKgrWG8Yi33KSztpJU1"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-figure-ai-pre-ipo",
+    "name": "Figure AI (Pre-IPO)",
+    "ticker": "FIGUREAI",
+    "assetClass": "stock",
+    "referenceSymbol": null,
+    "tokens": [
+      {
+        "coinId": "jupiter:PreZad18qfPtbxNpMtMuAuX2zVpvkEU8DnJx56faCWd",
+        "symbol": "FIGUREAI",
+        "issuerId": "prestocks-ecosystem",
+        "issuerName": "PreStocks",
+        "mint": "PreZad18qfPtbxNpMtMuAuX2zVpvkEU8DnJx56faCWd"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-higgsfield-pre-ipo",
+    "name": "Higgsfield (Pre-IPO)",
+    "ticker": "HIGGSFIELD",
+    "assetClass": "stock",
+    "referenceSymbol": null,
+    "tokens": [
+      {
+        "coinId": "jupiter:Pre2ce4UVGe12icCHmg8Q1DLg2pYoQ6688ewYB1dnFZ",
+        "symbol": "HIGGSFIELD",
+        "issuerId": "prestocks-ecosystem",
+        "issuerName": "PreStocks",
+        "mint": "Pre2ce4UVGe12icCHmg8Q1DLg2pYoQ6688ewYB1dnFZ"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-openworld",
+    "name": "OpenWorld",
+    "ticker": "OPNW",
+    "assetClass": "stock",
+    "referenceSymbol": "OPNW",
+    "tokens": [
+      {
+        "coinId": "jupiter:oPNWKYTYJyEs2RbpjUXfCTxrNtiTjTcz3ipvUvBBAH2",
+        "symbol": "OPNW",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "oPNWKYTYJyEs2RbpjUXfCTxrNtiTjTcz3ipvUvBBAH2"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-powerus-corporation",
+    "name": "Powerus Corporation",
+    "ticker": "PUSA",
+    "assetClass": "stock",
+    "referenceSymbol": "PUSA",
+    "tokens": [
+      {
+        "coinId": "jupiter:PUSAG1stksTcAoK9MjinEHUwAYRJsbovywYCk37m6hy",
+        "symbol": "PUSA",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "PUSAG1stksTcAoK9MjinEHUwAYRJsbovywYCk37m6hy"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-ramp-pre-ipo",
+    "name": "Ramp (Pre-IPO)",
+    "ticker": "RAMP",
+    "assetClass": "stock",
+    "referenceSymbol": null,
+    "tokens": [
+      {
+        "coinId": "jupiter:Pre5Ygpr1i66wM2Jgx22KSXfqG1nzbu6MidxjWkDWht",
+        "symbol": "RAMP",
+        "issuerId": "prestocks-ecosystem",
+        "issuerName": "PreStocks",
+        "mint": "Pre5Ygpr1i66wM2Jgx22KSXfqG1nzbu6MidxjWkDWht"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-zipline-pre-ipo",
+    "name": "Zipline (Pre-IPO)",
+    "ticker": "ZIPLINE",
+    "assetClass": "stock",
+    "referenceSymbol": null,
+    "tokens": [
+      {
+        "coinId": "jupiter:PreZb5ymo1x6fUf3pgXQWd3oBNWYDwmTa6PJ17dQqng",
+        "symbol": "ZIPLINE",
+        "issuerId": "prestocks-ecosystem",
+        "issuerName": "PreStocks",
+        "mint": "PreZb5ymo1x6fUf3pgXQWd3oBNWYDwmTa6PJ17dQqng"
       }
     ]
   },
@@ -12942,6 +13262,13 @@
     "referenceSymbol": "MSFT",
     "tokens": [
       {
+        "coinId": "jupiter:MSFThX899B1DddH5jkyMpdArWXzP85VXLYDrbGGcRJM",
+        "symbol": "MSFT",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "MSFThX899B1DddH5jkyMpdArWXzP85VXLYDrbGGcRJM"
+      },
+      {
         "coinId": "microsoft-ondo-tokenized-stock",
         "symbol": "MSFTON",
         "issuerId": "ondo-tokenized-assets",
@@ -13166,6 +13493,13 @@
     "assetClass": "stock",
     "referenceSymbol": "MNST",
     "tokens": [
+      {
+        "coinId": "jupiter:MNSTy46haEN7sEaeXAWBXG6zHaRikCvqf3krAEDzxr2",
+        "symbol": "MNST",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "MNSTy46haEN7sEaeXAWBXG6zHaRikCvqf3krAEDzxr2"
+      },
       {
         "coinId": "monster-xstock",
         "symbol": "MNSTX",
@@ -13467,6 +13801,13 @@
     "referenceSymbol": "NFLX",
     "tokens": [
       {
+        "coinId": "jupiter:NFLX7qV57zuVxCoHy3s1jiGZyALraLNwttbxdvmYJLJ",
+        "symbol": "NFLX",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "NFLX7qV57zuVxCoHy3s1jiGZyALraLNwttbxdvmYJLJ"
+      },
+      {
         "coinId": "netflix-ondo-tokenized-stock",
         "symbol": "NFLXON",
         "issuerId": "ondo-tokenized-assets",
@@ -13700,6 +14041,13 @@
     "assetClass": "stock",
     "referenceSymbol": "NOK",
     "tokens": [
+      {
+        "coinId": "jupiter:N7Q5fYX7YRnDQksfdBKnoUb3awm92n7QNAD35X3Rq1X",
+        "symbol": "NOK",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "N7Q5fYX7YRnDQksfdBKnoUb3awm92n7QNAD35X3Rq1X"
+      },
       {
         "coinId": "nokia-ondo-tokenized",
         "symbol": "NOKON",
@@ -15811,6 +16159,13 @@
     "referenceSymbol": "RIOT",
     "tokens": [
       {
+        "coinId": "jupiter:RUKx7nBgm94pwRPbVm99xYVdcTDTUyGs8Cw3VSYQXHf",
+        "symbol": "RIOT",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "RUKx7nBgm94pwRPbVm99xYVdcTDTUyGs8Cw3VSYQXHf"
+      },
+      {
         "coinId": "riot-platforms-ondo-tokenized-stock",
         "symbol": "RIOTON",
         "issuerId": "ondo-tokenized-assets",
@@ -17508,6 +17863,13 @@
     "referenceSymbol": "TSM",
     "tokens": [
       {
+        "coinId": "jupiter:TSM2Hiuf7Z9REcwZFQvsBEekBYCYziWBABfFnj6V6gQ",
+        "symbol": "TSM",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "TSM2Hiuf7Z9REcwZFQvsBEekBYCYziWBABfFnj6V6gQ"
+      },
+      {
         "coinId": "taiwan-semiconductor-manufacturing-ondo-tokenized-stock",
         "symbol": "TSMON",
         "issuerId": "ondo-tokenized-assets",
@@ -18125,6 +18487,22 @@
         "issuerId": "xstocks-ecosystem",
         "issuerName": "xStocks",
         "mint": "XsPWZN3FYcrvpEnxrQqogbVZtxpRX9tFomymKw2dWJS"
+      }
+    ]
+  },
+  {
+    "rwaId": "tko-group-holdings",
+    "name": "TKO Group Holdings",
+    "ticker": "TKO",
+    "assetClass": "stock",
+    "referenceSymbol": "TKO",
+    "tokens": [
+      {
+        "coinId": "jupiter:TKVC45Wshi9sjunhyTAyg7xHRVCSHoSe4AebGiFDkDC",
+        "symbol": "TKO",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "TKVC45Wshi9sjunhyTAyg7xHRVCSHoSe4AebGiFDkDC"
       }
     ]
   },
@@ -19861,6 +20239,22 @@
         "issuerId": "xstocks-ecosystem",
         "issuerName": "xStocks",
         "mint": "XsakKPtdcDAk78qkX3vqdJucecauLw6tcL6BJhG5nA8"
+      }
+    ]
+  },
+  {
+    "rwaId": "xai-pre-ipo",
+    "name": "xAI (Pre-IPO)",
+    "ticker": "XAI",
+    "assetClass": "stock",
+    "referenceSymbol": null,
+    "tokens": [
+      {
+        "coinId": "jupiter:PreC1KtJ1sBPPqaeeqL6Qb15GTLCYVvyYEwxhdfTwfx",
+        "symbol": "XAI",
+        "issuerId": "prestocks-ecosystem",
+        "issuerName": "PreStocks",
+        "mint": "PreC1KtJ1sBPPqaeeqL6Qb15GTLCYVvyYEwxhdfTwfx"
       }
     ]
   },

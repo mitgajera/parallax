@@ -238,3 +238,12 @@ export async function buildRegistryWithReport(client: CoinGeckoClient): Promise<
 export async function buildRegistry(client: CoinGeckoClient): Promise<Asset[]> {
   return (await buildRegistryWithReport(client)).assets;
 }
+
+export type ReferenceOverrides = Record<string, { referenceSymbol: string | null; listedAs?: string; reason: string }>;
+
+export function applyReferenceOverrides(assets: Asset[], overrides: ReferenceOverrides): Asset[] {
+  return assets.map((asset) => {
+    const override = overrides[asset.rwaId];
+    return override ? { ...asset, referenceSymbol: override.referenceSymbol } : asset;
+  });
+}

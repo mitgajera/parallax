@@ -2,8 +2,14 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serverEnv } from "@/lib/env";
+import { supplementRegistry } from "@/lib/registry/supplement-run";
 import { createCoinGeckoClient } from "@/lib/sources/coingecko/client";
-import { buildRegistryWithReport } from "@/lib/sources/coingecko/registry";
+import overrides from "@/data/reference-overrides.json";
+import { applyReferenceOverrides, buildRegistryWithReport, type ReferenceOverrides } from "@/lib/sources/coingecko/registry";
+import { createFinnhubClient } from "@/lib/sources/finnhub/client";
+import { createJupiterClient } from "@/lib/sources/jupiter/client";
+import { createRateLimiter } from "@/lib/sources/rate-limit";
+import { readMintAuthorities } from "@/lib/sources/solana/mint";
 
 const outputPath = resolve(dirname(fileURLToPath(import.meta.url)), "../src/data/registry.json");
 
@@ -18,10 +24,16 @@ const client = createCoinGeckoClient({ apiKey: serverEnv().COINGECKO_API_KEY, ti
 async function main() {
   const startedAt = Date.now();
   const report = await buildRegistryWithReport(client);
-  const { assets } = report;
   if (report.failedRwaIds.length > 0) {
     throw new Error(`Registry not written: ${report.failedRwaIds.length} RWA fetches failed: ${report.failedRwaIds.join(", ")}`);
   }
+  const supplement = await supplementRegistry(report.assets, {
+    jupiter: createJupiterClient({ apiKey: serverEnv().JUPITER_API_KEY }),
+    coingecko: client,
+    finnhub: createFinnhubClient({ apiKey: serverEnv().FINNHUB_API_KEY, rateLimiter: createRateLimiter(2500) }),
+    readAuthorities: (mints) => readMintAuthorities(mints, { rpcUrl: process.env.SOLANA_RPC_URL || undefined }),
+  });
+  const assets = applyReferenceOverrides(supplement.assets, overrides as ReferenceOverrides);
 
   mkdirSync(dirname(outputPath), { recursive: true });
   writeFileSync(outputPath, `${JSON.stringify(assets, null, 2)}\n`);
@@ -36,6 +48,9 @@ async function main() {
   console.log(`Discovered Solana coins: ${report.discoveredSolanaCoins}, RWA detail fetches: ${report.rwaFetches}`);
   console.log(`Unlinked Solana coins (no RWA found): ${report.unlinkedSolanaCoins.length}`);
   for (const coin of report.unlinkedSolanaCoins) console.log(`  ${coin.coinId} (${coin.issuerId}): ${coin.name}`);
+  console.log(`Added from Jupiter (reviewed allowlist): ${supplement.added.length}, awaiting review: ${supplement.proposed.length}, rejected: ${supplement.rejected.length}`);
+  for (const p of supplement.proposed) console.log(`  proposed ${p.symbol} ${p.name} ${p.mint}`);
+  for (const r of supplement.rejected) console.log(`  ${r.symbol} ${r.reason}`);
   console.log(`Invalid mints skipped: ${report.invalidMints.length}`);
   for (const bad of report.invalidMints) console.log(`  ${bad.rwaId} ${bad.coinId}`);
   console.log(`CoinGecko calls: ${client.callCount} in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);

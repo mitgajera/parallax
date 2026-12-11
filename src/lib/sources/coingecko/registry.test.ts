@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Asset } from "@/lib/domain/types";
 import { createCoinGeckoClient } from "./client";
-import { buildRegistry, buildRegistryWithReport, isSolanaMint, sortRegistry } from "./registry";
+import { applyReferenceOverrides, buildRegistry, buildRegistryWithReport, isSolanaMint, sortRegistry } from "./registry";
 import { routedFetch, TEST_API_KEY } from "./test-utils";
 
 const routes: Record<string, string> = {
@@ -108,5 +108,17 @@ describe("buildRegistry", () => {
     expect(isSolanaMint("Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qE0")).toBe(false);
     expect(isSolanaMint("")).toBe(false);
     expect(isSolanaMint(null)).toBe(false);
+  });
+});
+
+describe("applyReferenceOverrides", () => {
+  const asset = (rwaId: string, referenceSymbol: string | null): Asset => ({ rwaId, name: rwaId, ticker: rwaId.toUpperCase(), assetClass: "stock", referenceSymbol, tokens: [] });
+
+  it("replaces or clears the reference symbol only for overridden assets", () => {
+    const result = applyReferenceOverrides([asset("spacex", "SPCX"), asset("nvidia", "NVDA"), asset("renamed", "OLD")], {
+      spacex: { referenceSymbol: null, reason: "ticker belongs to another company" },
+      renamed: { referenceSymbol: "NEW", reason: "ticker changed" },
+    });
+    expect(result.map((a) => a.referenceSymbol)).toEqual([null, "NVDA", "NEW"]);
   });
 });

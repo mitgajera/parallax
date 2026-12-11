@@ -12,6 +12,7 @@ import {
   priceEntrySchema,
   priceResponseSchema,
   searchResponseSchema,
+  taggedTokensSchema,
   takerOrderSchema,
 } from "./schemas";
 
@@ -97,6 +98,17 @@ export interface JupiterClient {
   findLookalikes(input: { query: string; verifiedMints: Set<string> }): Promise<Lookalike[]>;
   getHoldings(owner: string): Promise<Map<string, WalletBalance>>;
   getTokenInfo(mints: string[]): Promise<Map<string, TokenInfo>>;
+  listTaggedTokens(tag: string): Promise<TaggedToken[]>;
+}
+
+export interface TaggedToken {
+  mint: string;
+  symbol: string;
+  name: string;
+  tags: string[];
+  isVerified: boolean;
+  liquidityUsd: number | null;
+  dev: string | null;
 }
 
 export interface WalletBalance {
@@ -418,7 +430,23 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
     return result;
   }
 
-  return { getPrices, getExecutionQuote, getOrder, execute, buildLadder, findLookalikes, getHoldings, getTokenInfo };
+  async function listTaggedTokens(tag: string): Promise<TaggedToken[]> {
+    if (!/^[a-z0-9-]{1,40}$/.test(tag)) throw new RangeError("Invalid tag");
+    const tokens = await get("/tokens/v2/tag", { query: tag }, taggedTokensSchema, limiters.wallet);
+    return tokens
+      .filter((token) => MINT_PATTERN.test(token.id))
+      .map((token) => ({
+        mint: token.id,
+        symbol: token.symbol,
+        name: token.name,
+        tags: token.tags ?? [],
+        isVerified: token.isVerified ?? false,
+        liquidityUsd: token.liquidity ?? null,
+        dev: token.dev ?? null,
+      }));
+  }
+
+  return { getPrices, getExecutionQuote, getOrder, execute, buildLadder, findLookalikes, getHoldings, getTokenInfo, listTaggedTokens };
 }
 
 export function sellAmountRaw(

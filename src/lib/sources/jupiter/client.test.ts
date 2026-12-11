@@ -288,3 +288,27 @@ describe("jupiter findLookalikes", () => {
     await expect(client.findLookalikes({ query: "NVDAx", verifiedMints: new Set() })).rejects.toThrow(/Unexpected response shape/);
   });
 });
+
+describe("listTaggedTokens", () => {
+  it("returns well-formed mints with their creator and drops malformed ids", async () => {
+    const { client, urls } = clientWith([
+      {
+        body: [
+          { id: NVDAX, symbol: "NVDAx", name: "NVIDIA xStock", tags: ["verified"], isVerified: true, liquidity: 10, dev: "4wa8FTHDBLNf1DCAWhNbqJ5ZRGkV8TQX1TaF2VMpNttM" },
+          { id: "not-a-mint", symbol: "BAD", name: "Bad" },
+        ],
+      },
+    ]);
+    await expect(client.listTaggedTokens("verified")).resolves.toEqual([
+      { mint: NVDAX, symbol: "NVDAx", name: "NVIDIA xStock", tags: ["verified"], isVerified: true, liquidityUsd: 10, dev: "4wa8FTHDBLNf1DCAWhNbqJ5ZRGkV8TQX1TaF2VMpNttM" },
+    ]);
+    expect(urls()[0].pathname).toBe("/tokens/v2/tag");
+    expect(urls()[0].searchParams.get("query")).toBe("verified");
+  });
+
+  it("refuses unsafe tags before calling Jupiter", async () => {
+    const { client, fetchImpl } = clientWith([]);
+    await expect(client.listTaggedTokens("verified&x=1")).rejects.toThrow(RangeError);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});

@@ -1,0 +1,12 @@
+{
+  "anthropic-pre-ipo": {
+    "referenceSymbol": null,
+    "listedAs": "ANT",
+    "reason": "Anthropic listed on Nasdaq as ANT on 19 Nov 2026. The pre-IPO tokens do not represent one share each and no ratio is published, so no gap is computed."
+  },
+  "spacex-pre-ipo": {
+    "referenceSymbol": null,
+    "listedAs": "SPCX",
+    "reason": "SpaceX listed on Nasdaq as SPCX on 12 Jun 2026. The pre-IPO tokens do not represent one share each and no ratio is published, so no gap is computed."
+  }
+}

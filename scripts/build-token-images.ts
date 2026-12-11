@@ -32,7 +32,7 @@ async function main() {
   const images = new Map<string, string>();
   const apiKey = serverEnv().COINGECKO_API_KEY;
 
-  const coinIds = [...new Set(tokens.map((token) => token.coinId))];
+  const coinIds = [...new Set(tokens.map((token) => token.coinId).filter((id) => !id.startsWith("jupiter:")))];
   for (let i = 0; i < coinIds.length; i += PAGE) {
     const ids = coinIds.slice(i, i + PAGE).join(",");
     const rows = marketsSchema.parse(

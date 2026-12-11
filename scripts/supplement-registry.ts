@@ -1,0 +1,56 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import overrides from "@/data/reference-overrides.json";
+import type { Asset } from "@/lib/domain/types";
+import { serverEnv } from "@/lib/env";
+import type { AllowEntry } from "@/lib/registry/supplement";
+import { reviewedAllowlist, supplementRegistry } from "@/lib/registry/supplement-run";
+import { createCoinGeckoClient } from "@/lib/sources/coingecko/client";
+import { applyReferenceOverrides, type ReferenceOverrides } from "@/lib/sources/coingecko/registry";
+import { createFinnhubClient } from "@/lib/sources/finnhub/client";
+import { createJupiterClient } from "@/lib/sources/jupiter/client";
+import { createRateLimiter } from "@/lib/sources/rate-limit";
+import { readMintAuthorities } from "@/lib/sources/solana/mint";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const registryPath = resolve(root, "src/data/registry.json");
+const allowlistPath = resolve(root, "src/data/jupiter-allowlist.json");
+const accept = process.argv.slice(2).filter((arg) => arg !== "--");
+
+async function main() {
+  const env = serverEnv();
+  const coingecko = createCoinGeckoClient({ apiKey: env.COINGECKO_API_KEY, timeoutMs: 30_000 });
+  const allowlist = reviewedAllowlist();
+  const current = JSON.parse(readFileSync(registryPath, "utf8")) as Asset[];
+  const deps = {
+    jupiter: createJupiterClient({ apiKey: env.JUPITER_API_KEY }),
+    coingecko,
+    finnhub: createFinnhubClient({ apiKey: env.FINNHUB_API_KEY, rateLimiter: createRateLimiter(2500) }),
+    readAuthorities: (mints: string[]) => readMintAuthorities(mints, { rpcUrl: process.env.SOLANA_RPC_URL || undefined }),
+    allowlist,
+  };
+  let result = await supplementRegistry(current, deps);
+
+  const accepted = result.proposed.filter((p) => accept.includes(p.mint));
+  if (accepted.length > 0) {
+    for (const p of accepted) allowlist.set(p.mint, { issuerId: p.issuerId, symbol: p.symbol } satisfies AllowEntry);
+    const sorted = Object.fromEntries([...allowlist].sort(([a], [b]) => (a < b ? -1 : 1)));
+    writeFileSync(allowlistPath, `${JSON.stringify(sorted, null, 2)}\n`);
+    result = await supplementRegistry(current, deps);
+  }
+  const assets = applyReferenceOverrides(result.assets, overrides as ReferenceOverrides);
+  writeFileSync(registryPath, `${JSON.stringify(assets, null, 2)}\n`);
+
+  console.log(`Added ${result.added.length} allowlisted tokens.`);
+  console.log(`Proposed ${result.proposed.length} (review, then rerun with their mints as arguments to accept):`);
+  for (const p of result.proposed) console.log(`  ${p.symbol.padEnd(12)} ${p.name} -> ${p.rwaId} (${p.placement})  ${p.mint}`);
+  console.log(`Rejected ${result.rejected.length}:`);
+  for (const r of result.rejected) console.log(`  ${r.symbol.padEnd(12)} ${r.reason}  ${r.mint}`);
+  console.log(`Registry: ${assets.length} assets, ${assets.flatMap((a) => a.tokens).length} tokens. CoinGecko calls: ${coingecko.callCount}`);
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : "Supplement failed");
+  process.exit(1);
+});
