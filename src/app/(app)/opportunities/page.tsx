@@ -41,7 +41,7 @@ export default function OpportunitiesPage() {
           <OpportunitiesBody />
         </Suspense>
       </div>
-      <PageKeysFoot attribution="Data by CoinGecko · Finnhub · Jupiter quotes · not financial advice" />
+      <PageKeysFoot sources={["coingecko", "finnhub", "jupiter"]} advice />
     </>
   );
 }

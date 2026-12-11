@@ -65,7 +65,7 @@ export default function AssetPage({ params }: PageProps<"/asset/[rwaId]">) {
       >
         <AssetContent params={params} />
       </Suspense>
-      <PageKeysFoot />
+      <PageKeysFoot sources={["coingecko", "finnhub", "jupiter"]} />
     </>
   );
 }

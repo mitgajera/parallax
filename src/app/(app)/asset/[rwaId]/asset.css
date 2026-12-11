@@ -113,8 +113,6 @@
 .pp .as .trow .per { color: var(--tok); }
 .pp .as .trow .nr { grid-column: 2 / 7; font-size: 13px; color: var(--dim); }
 .pp .as .trade.off { color: var(--dim); background: transparent; box-shadow: inset 0 0 0 1px var(--hair); pointer-events: none; }
-.pp .as .keys .attr a { color: var(--text); font-weight: 500; border-radius: 4px; }
-.pp .as .keys .attr a:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 1180px) {
 .pp .as .mid { grid-template-columns: 1fr; }
 .pp .as .act { position: static; }

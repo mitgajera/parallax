@@ -18,8 +18,6 @@ import { loadAssetPage } from "@/lib/queries/load-asset";
 import "./trade.css";
 
 const ASSETS = registry as Asset[];
-const ATTRIBUTION = "Data by CoinGecko · quotes by Jupiter · references from Finnhub";
-
 export async function generateMetadata({ params }: PageProps<"/trade/[mint]">): Promise<Metadata> {
   const { mint } = await params;
   const listing = findTradeListing(ASSETS, mint);
@@ -99,7 +97,7 @@ export default function TradePage({ params, searchParams }: PageProps<"/trade/[m
       >
         <TradeContent params={params} searchParams={searchParams} />
       </Suspense>
-      <PageKeysFoot attribution={ATTRIBUTION} />
+      <PageKeysFoot sources={["coingecko", "jupiter", "finnhub"]} advice />
     </>
   );
 }

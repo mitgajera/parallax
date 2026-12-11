@@ -37,7 +37,7 @@ export default function RadarPage() {
           <RadarBody />
         </Suspense>
       </div>
-      <PageKeysFoot attribution="Read live from Solana · Data by CoinGecko · not financial advice" />
+      <PageKeysFoot sources={["coingecko", "kamino", "solana"]} advice />
     </>
   );
 }

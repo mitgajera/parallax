@@ -35,7 +35,7 @@ export default function WeekendPage() {
           <WeekendBody />
         </Suspense>
       </div>
-      <PageKeysFoot attribution="Data by CoinGecko · opens from Finnhub · not financial advice" />
+      <PageKeysFoot advice />
     </>
   );
 }

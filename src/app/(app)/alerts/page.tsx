@@ -75,7 +75,7 @@ export default function AlertsPage() {
           <AlertsContent />
         </Suspense>
       </div>
-      <PageKeysFoot attribution="Data by CoinGecko · references from Finnhub · quotes from Jupiter" />
+      <PageKeysFoot sources={["coingecko", "finnhub", "jupiter"]} />
     </>
   );
 }

@@ -121,13 +121,36 @@ export function TopBar({ title, crumbs = [], info }: TopBarProps) {
   );
 }
 
-export function PageKeysFoot({ attribution = "Data by CoinGecko · references from Finnhub" }: { attribution?: string }) {
+const SOURCES = {
+  coingecko: { name: "CoinGecko", href: "https://www.coingecko.com", domain: "coingecko.com" },
+  finnhub: { name: "Finnhub", href: "https://finnhub.io", domain: "finnhub.io" },
+  jupiter: { name: "Jupiter", href: "https://jup.ag", domain: "jup.ag" },
+  solana: { name: "Solana", href: "https://solana.com", domain: "solana.com" },
+  kamino: { name: "Kamino", href: "https://kamino.finance", domain: "kamino.finance" },
+} as const;
+
+export type Source = keyof typeof SOURCES;
+
+export function PageKeysFoot({ sources = ["coingecko", "finnhub"], advice = false }: { sources?: Source[]; advice?: boolean }) {
   return (
     <footer className="keys">
-      <span>
+      <span className="hint">
         <kbd>?</kbd> shortcuts
       </span>
-      <span className="attr">{attribution}</span>
+      <span className="attr">
+        <span className="lbl">Data by</span>
+        {sources.map((key) => {
+          const source = SOURCES[key];
+          return (
+            <a key={key} className="src" href={source.href} target="_blank" rel="noopener noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`https://www.google.com/s2/favicons?domain=${source.domain}&sz=64`} alt="" width={16} height={16} referrerPolicy="no-referrer" />
+              {source.name}
+            </a>
+          );
+        })}
+        {advice && <span className="nfa">Not financial advice</span>}
+      </span>
     </footer>
   );
 }

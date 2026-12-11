@@ -66,7 +66,7 @@ export default function IssuersPage() {
           <IssuersContent />
         </Suspense>
       </div>
-      <PageKeysFoot attribution="Data by CoinGecko · references from Finnhub · quotes from Jupiter" />
+      <PageKeysFoot sources={["coingecko", "finnhub", "jupiter"]} />
     </>
   );
 }

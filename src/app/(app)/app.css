@@ -187,9 +187,17 @@
 .pp .more { padding: 14px; text-align: center; font-size: 12px; color: var(--dim); }
 .pp .empty { padding: 48px 20px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
 .pp .empty span { color: var(--muted); }
-.pp .keys { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 18px 28px 28px; font-size: 12px; color: var(--dim); }
-.pp .keys kbd { margin-right: 3px; }
-.pp .keys .attr { margin-left: auto; }
+.pp .keys { margin-top: auto; display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: 16px 28px 20px; font-size: 12px; color: var(--dim); }
+.pp .main > .top + .keys { margin-top: auto; }
+.pp .keys .hint { display: inline-flex; align-items: center; gap: 6px; }
+.pp .keys .attr { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pp .keys .lbl { margin-right: 2px; }
+.pp .keys .src { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 5px; border-radius: 999px; background: var(--f1); box-shadow: inset 0 0 0 1px var(--hair); color: var(--muted); font-weight: 500; transition: background 150ms, color 150ms, box-shadow 150ms; }
+.pp .keys .src:hover { background: var(--f2); color: var(--text); box-shadow: inset 0 0 0 1px var(--hair2); }
+.pp .keys .src:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px var(--tok), 0 0 0 3px var(--tok-bg); }
+.pp .keys .src:active { transform: scale(.97); }
+.pp .keys .src img { width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+.pp .keys .nfa { margin-left: 6px; padding-left: 12px; border-left: 1px solid var(--hair); }
 .pp .tip { position: fixed; left: 0; top: 0; z-index: 50; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; font-size: 12px; color: var(--muted); background: var(--pop); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: var(--pop-shadow); pointer-events: none; opacity: 0; transition: opacity 100ms; min-width: 200px; }
 .pp .tip.on { opacity: 1; transition: opacity 140ms; }
 .pp .tip b { color: var(--text); font-size: 13px; }
@@ -277,7 +285,10 @@
 .pp .kpi { padding: 12px 14px; }
 .pp .kpi b { font-size: 24px; }
 .pp .kpi > span { white-space: normal; }
-.pp .keys { display: none; }
+.pp .keys { padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+.pp .keys .hint { display: none; }
+.pp .keys .attr { margin-left: 0; }
+.pp .keys .nfa { flex-basis: 100%; margin: 4px 0 0; padding: 0; border: 0; }
 .pp .drawer { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 86vh; transform: translateY(calc(100% + 24px)); }
 
 }
