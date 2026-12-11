@@ -1,0 +1,1 @@
+export const THEME_BOOT = `try{var d=document.documentElement,t=localStorage.getItem("pp-theme");d.dataset.ppTheme=t==="light"?"light":"dark";if(localStorage.getItem("pp-side")==="min")d.dataset.ppSide="min"}catch(e){}`;

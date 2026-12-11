@@ -1,34 +1,81 @@
-import { BellRing } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { AlertsView, type AlertTokenOption } from "@/components/alerts/alerts-view";
+import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
+import { type AlertCompany, AlertsView } from "@/components/alerts/alerts-view";
 import registry from "@/data/registry.json";
+import { PENDING_TTL_MS } from "@/lib/alerts/repo";
 import type { Asset } from "@/lib/domain/types";
+import { loadBoard } from "@/lib/queries/load-board";
+import "./alerts.css";
 
 export const metadata: Metadata = {
   title: "Alerts",
   description: "Get a Telegram message when a tokenized stock trades away from the real price while the market is open, and the size can be filled.",
 };
 
-const options: AlertTokenOption[] = (registry as Asset[])
-  .filter((asset) => asset.referenceSymbol !== null)
-  .flatMap((asset) => asset.tokens.map((token) => ({ mint: token.mint, symbol: token.symbol, issuer: token.issuerName, ticker: asset.ticker, name: asset.name })));
+const INFO = (
+  <>
+    <h4>Alerts arrive on Telegram</h4>
+    <ul>
+      <li>Pick a token, a direction and a minimum gap. Add a size to also require that much to be fillable with a positive net edge on the last Jupiter quotes.</li>
+      <li>
+        Open the link in Telegram within {Math.round(PENDING_TTL_MS / 60_000)} minutes and tap <b>Start</b>. No account or wallet.
+      </li>
+      <li>You get one message with prices and a trade link, only while the US market is open and the gap is tradable. It re-arms once the gap closes.</li>
+    </ul>
+  </>
+);
+
+async function companies(): Promise<AlertCompany[]> {
+  await connection();
+  const board = await loadBoard();
+  const rows = new Map(board.status === "ok" ? board.rows.map((row) => [row.mint, row]) : []);
+  return (registry as Asset[])
+    .filter((asset) => asset.referenceSymbol !== null && asset.tokens.length > 0)
+    .map((asset) => {
+      const tokens = asset.tokens
+        .map((token) => {
+          const row = rows.get(token.mint);
+          const noRef = !row || row.gapPct == null || row.verdict == null || row.driftReason === "implausible_gap" || !!row.listedAs;
+          return {
+            mint: token.mint,
+            symbol: token.symbol,
+            issuer: token.issuerName,
+            liq: row?.liquidityUsd ?? 0,
+            image: row?.image ?? null,
+            gapPct: noRef ? null : row.gapPct,
+            tradable: !noRef && row.verdict === "premium",
+          };
+        })
+        .sort((a, b) => b.liq - a.liq);
+      return {
+        rwaId: asset.rwaId,
+        ticker: asset.ticker,
+        name: asset.name,
+        image: tokens.find((token) => token.image)?.image ?? null,
+        liq: tokens.reduce((sum, token) => sum + token.liq, 0),
+        issuers: [...new Set(tokens.map((token) => token.issuer))],
+        tokens: tokens.map(({ mint, symbol, issuer, gapPct, tradable }) => ({ mint, symbol, issuer, gapPct, tradable })),
+      };
+    })
+    .sort((a, b) => b.liq - a.liq);
+}
+
+async function AlertsContent() {
+  return <AlertsView companies={await companies()} />;
+}
 
 export default function AlertsPage() {
   return (
     <>
-      <PageHeader
-        icon={BellRing}
-        eyebrow="Alerts"
-        title="Get pinged when a gap opens."
-        description="A Telegram message when a tokenized stock trades away from the real price while the market is open, and only when the size you care about can actually be filled."
-      />
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <Suspense>
-          <AlertsView options={options} />
+      <TopBar title="Alerts" info={INFO} />
+      <div className="s-alr">
+        <Suspense fallback={<div className="wrap" aria-busy="true"><div className="card skel-card" /><div className="card skel-card sm" /></div>}>
+          <AlertsContent />
         </Suspense>
       </div>
+      <PageKeysFoot attribution="Data by CoinGecko · references from Finnhub · quotes from Jupiter" />
     </>
   );
 }

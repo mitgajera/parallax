@@ -1,4 +1,5 @@
 import type { AssetTokenView } from "@/lib/queries/asset";
+import { verdictView, type VerdictView } from "@/lib/verdict";
 import type { AssetClass, DriftReason } from "@/lib/domain/types";
 
 const UNRELIABLE: ReadonlySet<DriftReason> = new Set(["stale_token", "implausible_gap"]);
@@ -66,4 +67,27 @@ export function lineupHighlights(tokens: AssetTokenView[]): LineupHighlights {
     cheapestMint: uniqueExtreme(eligible, (token) => token.latest!.tokenPriceUsd, "min"),
     deepestMint: uniqueExtreme(withLiquidity, (token) => token.latest!.liquidityUsd!, "max"),
   };
+}
+
+const BRIEF_DRIFT: Record<DriftReason, string> = {
+  market_closed: "Market closed",
+  pre_market: "Pre-market estimate",
+  post_market: "After-hours estimate",
+  stale_reference: "Reference out of date",
+  stale_token: "Token not trading",
+  implausible_gap: "Likely data mismatch",
+  foreign_session: "Listed outside the US",
+};
+
+export function briefVerdict(latest: { gapPct: number | null; verdict: "premium" | "drift" | null; driftReason: DriftReason | null } | null): VerdictView {
+  if (!latest) return { tone: "none", tradable: false, label: "No snapshot", detail: "Not recorded yet" };
+  const view = verdictView(latest);
+  if (view.tone === "none") return { ...view, detail: "No real price" };
+  if (!view.tradable) return { ...view, detail: BRIEF_DRIFT[latest.driftReason ?? "market_closed"] };
+  if (view.label === "In focus") return { ...view, detail: "At the real price" };
+  return { ...view, detail: view.tone === "premium" ? "Token above real" : "Token below real" };
+}
+
+export function isPreIpo(rwaId: string): boolean {
+  return rwaId.endsWith("-pre-ipo");
 }

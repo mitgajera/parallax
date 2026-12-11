@@ -1,90 +1,133 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import { formatPct } from "@/lib/format";
-import { type SparkPoint, sparkGeometry } from "@/lib/gap-sparkline";
-import { cn } from "@/lib/utils";
+import { type PointerEvent, useEffect, useState } from "react";
+import { pct, isUp } from "@/components/app/fmt";
+import { type GapPoint, holes, linePath, makeScale, openBands, WINDOW_MS } from "./gap-chart-geometry";
 
-const WIDTH = 320;
-const HEIGHT = 96;
+const SPARK_W = 132;
+const SPARK_H = 30;
 
-type Load = { mint: string } & ({ status: "loading" } | { status: "error" } | { status: "ok"; points: SparkPoint[] });
+export function RowSpark({ points, now }: { points: readonly GapPoint[] | undefined; now: number }) {
+  if (!points || points.length < 3) return <span className="nospark">No history yet</span>;
+  const scale = makeScale(points, now, SPARK_W, SPARK_H, 2);
+  const last = points[points.length - 1];
+  const zero = scale.y(0).toFixed(1);
+  return (
+    <svg className={`spark ${last.gap >= 0 ? "up" : "down"}`} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} preserveAspectRatio="none" aria-hidden>
+      <g className="bands">
+        {openBands(points, scale).map((band) => (
+          <rect key={band.x} x={band.x.toFixed(1)} y={0} width={band.width.toFixed(1)} height={SPARK_H} />
+        ))}
+      </g>
+      {holes(points, scale).map((hole) => (
+        <g key={hole.x1} className="hole">
+          <rect x={hole.x1.toFixed(1)} y={0} width={(hole.x2 - hole.x1).toFixed(1)} height={SPARK_H} />
+          <line x1={hole.x1.toFixed(1)} y1={hole.y1.toFixed(1)} x2={hole.x2.toFixed(1)} y2={hole.y2.toFixed(1)} />
+        </g>
+      ))}
+      <line x1={0} x2={SPARK_W} y1={zero} y2={zero} />
+      <path d={linePath(points, scale)} pathLength={1} />
+      <circle cx={scale.x(last.t).toFixed(1)} cy={scale.y(last.gap).toFixed(1)} r={2.2} />
+    </svg>
+  );
+}
 
-const TIME = new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+const BIG_W = 400;
+const BIG_H = 170;
+const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
+const AT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
-export function GapSparkline({ mint, label }: { mint: string; label: string }) {
+type Load = { mint: string } & ({ status: "loading" } | { status: "error" } | { status: "ok"; points: GapPoint[] });
+
+interface ApiPoint {
+  t: number;
+  gapPct: number;
+  open: boolean;
+}
+
+export function BigGapChart({ mint, now }: { mint: string; now: number }) {
   const [load, setLoad] = useState<Load>({ mint, status: "loading" });
   const [hover, setHover] = useState<number | null>(null);
-  const gradientId = useId();
 
   useEffect(() => {
     const controller = new AbortController();
     fetch(`/api/gap-history/${encodeURIComponent(mint)}`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then((body: { points: SparkPoint[] }) => setLoad({ mint, status: "ok", points: body.points }))
+      .then((body: { points: ApiPoint[] }) =>
+        setLoad({ mint, status: "ok", points: body.points.filter((p) => p.t >= now - WINDOW_MS).map((p) => ({ t: p.t, gap: p.gapPct, open: p.open })) }),
+      )
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ mint, status: "error" });
       });
     return () => controller.abort();
-  }, [mint]);
+  }, [mint, now]);
 
   const current = load.mint === mint ? load : ({ mint, status: "loading" } as const);
-  if (current.status === "loading") return <div aria-hidden className="shimmer h-[124px] rounded-xl" />;
-  if (current.status === "error") return <p className="flex h-[124px] items-center justify-center rounded-xl bg-muted text-xs text-muted-foreground">History is unavailable right now.</p>;
-
-  const geometry = sparkGeometry(current.points, WIDTH, HEIGHT);
-  if (!geometry) return <p className="flex h-[124px] items-center justify-center rounded-xl bg-muted text-xs text-muted-foreground">Not enough history yet.</p>;
-
+  if (current.status === "loading") return <div className="mk-chart-skel" aria-hidden />;
+  if (current.status === "error") return <div className="nochart">History is unavailable right now.</div>;
   const points = current.points;
-  const last = points[points.length - 1];
-  const focus = hover === null ? last : points[hover];
-  const t0 = points[0].t;
-  const tSpan = last.t - t0 || 1;
-  const xOf = (t: number) => 4 + ((t - t0) / tSpan) * (WIDTH - 8);
-  const yOf = (v: number) => 4 + ((geometry.max - v) / (geometry.max - geometry.min || 1)) * (HEIGHT - 8);
+  if (points.length < 3) return <div className="nochart">Not enough history yet. Parallax records a snapshot every minute; this company needs a few hours.</div>;
 
-  const onMove = (event: React.PointerEvent<SVGSVGElement>) => {
+  const scale = makeScale(points, now, BIG_W, BIG_H, 8, 0.2);
+  const last = points[points.length - 1];
+  const t0 = now - WINDOW_MS;
+  const focus = hover === null ? null : points[hover];
+  const fx = focus ? scale.x(focus.t) : 0;
+
+  const onMove = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    const t = t0 + ((event.clientX - box.left) / box.width) * tSpan;
+    const t = t0 + ((event.clientX - box.left) / box.width) * WINDOW_MS;
     let best = 0;
     for (let i = 1; i < points.length; i++) if (Math.abs(points[i].t - t) < Math.abs(points[best].t - t)) best = i;
     setHover(best);
   };
 
   return (
-    <figure className="flex flex-col gap-2">
-      <figcaption className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
-        <span>{label}, last 72 hours</span>
-        <span className="num">
-          <span className={cn("font-medium", focus.gapPct >= 0 ? "text-premium" : "text-discount")}>{formatPct(focus.gapPct)}</span> · {TIME.format(focus.t)} ET
-          {!focus.open && " · closed"}
-        </span>
-      </figcaption>
+    <>
       <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="h-24 w-full touch-none overflow-visible"
+        className={`big ${last.gap >= 0 ? "up" : "down"}${focus ? " hov" : ""}`}
+        viewBox={`0 0 ${BIG_W} ${BIG_H}`}
         role="img"
-        aria-label={`${label} gap over 72 hours, now ${formatPct(last.gapPct)}, ranging ${formatPct(geometry.min)} to ${formatPct(geometry.max)}`}
+        aria-label={`Gap over the last 72 hours, now ${pct(last.gap)}`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="var(--foreground)" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="var(--foreground)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <line x1={0} x2={WIDTH} y1={geometry.zeroY} y2={geometry.zeroY} stroke="var(--border)" strokeDasharray="3 3" />
-        <path d={`${geometry.path}L${xOf(last.t).toFixed(1)},${geometry.zeroY}L${xOf(t0).toFixed(1)},${geometry.zeroY}Z`} fill={`url(#${gradientId})`} />
-        <path d={geometry.path} fill="none" stroke="var(--foreground)" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" className="draw-line" pathLength={1} />
-        <line x1={xOf(focus.t)} x2={xOf(focus.t)} y1={0} y2={HEIGHT} stroke="var(--foreground)" strokeOpacity={hover === null ? 0 : 0.2} />
-        <circle cx={xOf(focus.t)} cy={yOf(focus.gapPct)} r={4} fill="var(--card)" stroke="var(--foreground)" strokeWidth={2} />
+        <g className="bands">
+          {openBands(points, scale).map((band) => (
+            <rect key={band.x} x={band.x} y={0} width={band.width} height={BIG_H} />
+          ))}
+        </g>
+        {holes(points, scale).map((hole) => (
+          <g key={hole.x1} className="hole">
+            <rect x={hole.x1.toFixed(1)} y={0} width={(hole.x2 - hole.x1).toFixed(1)} height={BIG_H} />
+            <line x1={hole.x1.toFixed(1)} y1={hole.y1.toFixed(1)} x2={hole.x2.toFixed(1)} y2={hole.y2.toFixed(1)} />
+            {hole.x2 - hole.x1 > 54 && (
+              <text x={((hole.x1 + hole.x2) / 2).toFixed(1)} y={16}>
+                No data
+              </text>
+            )}
+          </g>
+        ))}
+        <line className="zero" x1={0} x2={BIG_W} y1={scale.y(0)} y2={scale.y(0)} />
+        <path className="ln" d={linePath(points, scale)} pathLength={1} />
+        {[0, 1, 2, 3].map((k) => {
+          const t = t0 + k * 86_400_000;
+          return (
+            <text key={k} x={scale.x(t) + 4} y={BIG_H - 4}>
+              {DAY.format(t)}
+            </text>
+          );
+        })}
+        <line className="cx" x1={fx} x2={fx} y1={0} y2={BIG_H} />
+        <circle className="cd" r={3.5} cx={fx} cy={focus ? scale.y(focus.gap) : 0} />
       </svg>
-      <p className="flex justify-between text-[11px] text-muted-foreground">
-        <span>72h ago</span>
-        <span>Dashed line is no gap</span>
-        <span>Now</span>
-      </p>
-    </figure>
+      <div className={`bigtip${focus ? " on" : ""}`} style={{ left: `clamp(0px, calc(${((fx / BIG_W) * 100).toFixed(2)}% - 60px), calc(100% - 190px))` }} aria-hidden>
+        {focus && (
+          <>
+            <b className={isUp(focus.gap) ? "up" : "down"}>{pct(focus.gap)}</b> {AT.format(focus.t)} ET · {focus.open ? "NYSE open" : "closed"}
+          </>
+        )}
+      </div>
+    </>
   );
 }

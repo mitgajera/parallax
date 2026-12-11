@@ -1,21 +1,23 @@
 import Link from "next/link";
+import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
+import "./trade.css";
 
 export default function TradeNotFound() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col px-4 py-16 sm:px-6">
-      <div className="panel flex flex-col items-start gap-4 p-8">
-        <p className="num text-xs text-muted-foreground">404</p>
-        <h1 className="num text-3xl font-medium tracking-tight">Nothing in focus</h1>
-        <p className="max-w-md text-sm text-muted-foreground">
-          This mint is not in the verified registry. Parallax only trades verified tokenized assets on Solana, never lookalikes.
-        </p>
-        <Link
-          href="/opportunities"
-          className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
-        >
-          See opportunities
-        </Link>
+    <>
+      <TopBar title="Not found" crumbs={[["Markets", "/markets"]]} />
+      <div className="td">
+        <div className="wrap">
+          <section className="panel nf">
+            <b>Token not found</b>
+            <span className="na">This mint is not in the verified registry. Lookalikes are never traded.</span>
+            <Link className="btn" href="/markets">
+              Back to Markets
+            </Link>
+          </section>
+        </div>
       </div>
-    </div>
+      <PageKeysFoot />
+    </>
   );
 }

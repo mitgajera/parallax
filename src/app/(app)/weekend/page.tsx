@@ -1,10 +1,9 @@
-import { CalendarClock } from "lucide-react";
-import { Methodology } from "@/components/methodology";
-import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ShareActions } from "@/components/share-actions";
+import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
 import { WeekendBody, WeekendSkeleton } from "@/components/weekend/weekend-section";
+import { WEEKEND_LIQUID_USD } from "@/lib/weekend/model";
+import "./weekend.css";
 
 export const metadata: Metadata = {
   title: "Weekend Signal",
@@ -14,25 +13,29 @@ export const metadata: Metadata = {
 export default function WeekendPage() {
   return (
     <>
-      <PageHeader
-        icon={CalendarClock}
-        eyebrow="Weekend Signal"
-        title="Do weekend token moves call Monday's open?"
-        description="Tokenized stocks keep trading on Solana while Wall Street is closed. We commit the implied Monday open on Solana before the bell, then score it against the real open."
-      >
-        <div className="flex flex-col gap-3">
-          <ShareActions path="/weekend" text="Do weekend token moves on Solana call Monday's open? The Weekend Signal scorecard" fileName="parallax-weekend-signal" />
-          <Methodology>
-            <p>Implied open = Friday close × token price now ÷ token price at Friday&apos;s close. Uses the most liquid token per asset.</p>
-            <p>Not financial advice.</p>
-          </Methodology>
-        </div>
-      </PageHeader>
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <TopBar
+        title="Weekend Signal"
+        info={
+          <>
+            <h4>Do weekend token moves call Monday&apos;s open?</h4>
+            <p>
+              Tokens keep trading on Solana after the <b>Friday close</b>. The most liquid token per company implies the open:{" "}
+              <code>Friday close × token now ÷ token at Friday close</code>
+            </p>
+            <p>
+              The forecast <b>locks</b> 15 minutes before the open, its SHA-256 hash goes into a Solana memo, and it is <b>scored</b> against the
+              real open, next to always guessing up and assuming no move. Only companies with ${WEEKEND_LIQUID_USD / 1000}K of token liquidity
+              count. Not financial advice.
+            </p>
+          </>
+        }
+      />
+      <div className="wk">
         <Suspense fallback={<WeekendSkeleton />}>
           <WeekendBody />
         </Suspense>
       </div>
+      <PageKeysFoot attribution="Data by CoinGecko · opens from Finnhub · not financial advice" />
     </>
   );
 }

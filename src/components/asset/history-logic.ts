@@ -128,3 +128,99 @@ export function historySummary(points: GapPoint[], issuers: { mint: string; issu
   const shaded = shadedCount === 0 ? "No closed-session periods in this window." : `${shadedCount} closed or extended-hours ${shadedCount === 1 ? "period is" : "periods are"} shaded as drift.`;
   return `Gap over the last ${ASSET_HISTORY_HOURS} hours. ${parts.join(". ")}. ${shaded}`;
 }
+
+export const BUCKET_MS = 15 * MINUTE_MS;
+export const HOLE_MS = 90 * MINUTE_MS;
+const BAND_BREAK_MS = 30 * MINUTE_MS;
+const MIN_WINDOW_POINTS = 12;
+const MIN_WINDOW_COVERAGE = 0.25;
+
+export interface BucketPoint {
+  k: number;
+  t: number;
+  g: number;
+}
+
+export function bucketize(points: GapPoint[], now: number, bucketMs = BUCKET_MS): BucketPoint[] {
+  const buckets = new Map<number, { n: number; sum: number }>();
+  for (const point of points) {
+    const k = Math.floor(point.t / bucketMs) * bucketMs;
+    const bucket = buckets.get(k);
+    if (bucket) {
+      bucket.n++;
+      bucket.sum += point.gapPct;
+    } else buckets.set(k, { n: 1, sum: point.gapPct });
+  }
+  return [...buckets.entries()].sort(([a], [b]) => a - b).map(([k, { n, sum }]) => ({ k, t: Math.min(k + bucketMs / 2, now), g: sum / n }));
+}
+
+function coverage(sorted: GapPoint[], from: number): number {
+  let covered = 0;
+  let previous: number | null = null;
+  for (const point of sorted) {
+    if (point.t < from) continue;
+    if (previous !== null && point.t - previous <= HOLE_MS) covered += point.t - previous;
+    previous = point.t;
+  }
+  return covered;
+}
+
+export interface RangeOption {
+  label: string;
+  hours: number;
+}
+
+const RANGE_OPTIONS: RangeOption[] = [
+  { label: "6H", hours: 6 },
+  { label: "24H", hours: 24 },
+  { label: "3D", hours: ASSET_HISTORY_HOURS },
+];
+
+export function rangeOptions(points: GapPoint[], now: number): RangeOption[] {
+  const sorted = byTime(points);
+  return RANGE_OPTIONS.filter(({ hours }) => {
+    const from = now - hours * HOUR_MS;
+    return sorted.filter((point) => point.t >= from).length >= MIN_WINDOW_POINTS && coverage(sorted, from) >= hours * HOUR_MS * MIN_WINDOW_COVERAGE;
+  });
+}
+
+export function openBands(points: GapPoint[], breakMs = BAND_BREAK_MS): ShadeRange[] {
+  const ranges: ShadeRange[] = [];
+  let current: ShadeRange | null = null;
+  let previousT: number | null = null;
+  for (const point of byTime(points)) {
+    if (current && previousT !== null && point.t - previousT > breakMs) {
+      ranges.push(current);
+      current = null;
+    }
+    if (point.session === "open") {
+      if (current) current.to = point.t;
+      else current = { from: point.t, to: point.t };
+    } else if (current) {
+      current.to = point.t;
+      ranges.push(current);
+      current = null;
+    }
+    previousT = point.t;
+  }
+  if (current) ranges.push(current);
+  return ranges;
+}
+
+export function bucketSessions(points: GapPoint[], bucketMs = BUCKET_MS): Record<number, string> {
+  const best = new Map<number, { distance: number; session: string }>();
+  for (const point of points) {
+    const k = Math.floor(point.t / bucketMs) * bucketMs;
+    const distance = Math.abs(point.t - (k + bucketMs / 2));
+    const current = best.get(k);
+    if (!current || distance < current.distance) best.set(k, { distance, session: point.session });
+  }
+  return Object.fromEntries([...best.entries()].map(([k, { session }]) => [k, session]));
+}
+
+export function sessionName(session: string | undefined, openLabel = "NYSE open"): string {
+  if (session === "open") return openLabel;
+  if (session === "pre") return "Pre-market";
+  if (session === "post") return "After hours";
+  return "Closed";
+}

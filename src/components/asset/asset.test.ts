@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AssetTokenView, GapPoint } from "@/lib/queries/asset";
-import { chooseHeadlineToken, formatMultiplier, lineupHighlights, referenceSourceLabel } from "./asset-logic";
-import { axisTicks, chartWindow, formatEtTick, hasEnoughHistory, historySummary, HOUR_MS, pivotHistory, seriesStyle, sessionShadingRanges } from "./history-logic";
+import { briefVerdict, chooseHeadlineToken, formatMultiplier, isPreIpo, lineupHighlights, referenceSourceLabel } from "./asset-logic";
+import { axisTicks, bucketize, bucketSessions, chartWindow, formatEtTick, hasEnoughHistory, historySummary, HOUR_MS, openBands, pivotHistory, rangeOptions, seriesStyle, sessionName, sessionShadingRanges } from "./history-logic";
 
 type Latest = NonNullable<AssetTokenView["latest"]>;
 
@@ -188,5 +188,55 @@ describe("chartWindow", () => {
     expect(now - chartWindow([point(2)], now).from).toBeCloseTo(30 * 60_000 * 1.05, 0);
     expect(chartWindow([point(20 * 60)], now).stepHours).toBe(3);
     expect(chartWindow([point(40 * 60)], now).stepHours).toBe(6);
+  });
+});
+
+describe("chart buckets and bands", () => {
+  it("averages each 15 minute bucket and centres it, capped at now", () => {
+    const points = [point(0, "open", "a", 1), point(5, "open", "a", 2), point(16, "open", "a", 4)];
+    const k = Math.floor(T0 / (15 * MIN)) * 15 * MIN;
+    expect(bucketize(points, T0 + 20 * MIN)).toEqual([
+      { k, t: k + 7.5 * MIN, g: 1.5 },
+      { k: k + 15 * MIN, t: T0 + 20 * MIN, g: 4 },
+    ]);
+  });
+
+  it("marks open sessions as bands and splits them across outages", () => {
+    const points = [point(0, "open"), point(10, "open"), point(15, "closed"), point(60, "open"), point(200, "open")];
+    expect(openBands(points)).toEqual([
+      { from: T0, to: T0 + 15 * MIN },
+      { from: T0 + 60 * MIN, to: T0 + 60 * MIN },
+      { from: T0 + 200 * MIN, to: T0 + 200 * MIN },
+    ]);
+  });
+
+  it("labels each bucket with the session of the point nearest its middle", () => {
+    const k = Math.floor(T0 / (15 * MIN)) * 15 * MIN;
+    const sessions = bucketSessions([{ ...point(0, "pre"), t: k + MIN }, { ...point(0, "open"), t: k + 8 * MIN }]);
+    expect(sessions[k]).toBe("open");
+    expect(sessionName("open", "Market open")).toBe("Market open");
+    expect(sessionName("post")).toBe("After hours");
+    expect(sessionName(undefined)).toBe("Closed");
+  });
+
+  it("offers a range only when it has enough points and coverage", () => {
+    const now = T0 + 72 * HOUR_MS;
+    const dense = Array.from({ length: 72 * 4 }, (_, i) => ({ t: now - i * 15 * MIN, mint: "a", gapPct: 0, session: "open" }));
+    expect(rangeOptions(dense, now).map((r) => r.label)).toEqual(["6H", "24H", "3D"]);
+    const recent = dense.filter((p) => p.t > now - 4 * HOUR_MS);
+    expect(rangeOptions(recent, now).map((r) => r.label)).toEqual(["6H"]);
+    expect(rangeOptions([], now)).toEqual([]);
+  });
+});
+
+describe("briefVerdict", () => {
+  it("keeps the domain verdict and shortens the copy", () => {
+    expect(briefVerdict(null)).toMatchObject({ tradable: false, detail: "Not recorded yet" });
+    expect(briefVerdict({ gapPct: null, verdict: null, driftReason: null })).toMatchObject({ tradable: false, label: "No reference", detail: "No real price" });
+    expect(briefVerdict({ gapPct: -1.2, verdict: "drift", driftReason: "pre_market" })).toMatchObject({ tradable: false, label: "Drift", detail: "Pre-market estimate" });
+    expect(briefVerdict({ gapPct: 0.5, verdict: "premium", driftReason: null })).toMatchObject({ tradable: true, label: "Premium", detail: "Token above real" });
+    expect(briefVerdict({ gapPct: -0.5, verdict: "premium", driftReason: null })).toMatchObject({ tradable: true, label: "Discount", detail: "Token below real" });
+    expect(isPreIpo("openai-pre-ipo")).toBe(true);
+    expect(isPreIpo("nvidia")).toBe(false);
   });
 });

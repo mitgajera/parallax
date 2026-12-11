@@ -1,18 +1,16 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
-import { AlertTriangle, ExternalLink } from "lucide-react";
-import { useRef, useState } from "react";
-import { WalletButton } from "@/components/wallet/wallet-button";
+import { Fragment, type ReactNode, useRef, useState } from "react";
+import { Roll } from "@/components/app/roll";
+import { Glyph } from "@/components/asset/glyphs";
+import { openWallet } from "@/components/app/stores";
+import { shortMint } from "@/lib/format";
 import type { QuoteRequest, QuoteResponse, TradeSide } from "@/lib/trade/types";
-import { cn } from "@/lib/utils";
 import { quoteMatchesRequest, requestExecute, requestQuote } from "./api";
-import { receiptLines } from "./receipt";
+import { type ReceiptLine, receiptLines } from "./receipt";
 import { executeOutcome, formatCountdown, isUserRejection, localDeadline } from "./ticket-model";
 import { decodeOrderTransaction, encodeSignedTransaction, transactionSignature } from "./tx";
-
-const BUTTON_CLASS =
-  "inline-flex h-10 w-full items-center justify-center rounded-lg px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50";
 
 interface Review {
   request: Required<QuoteRequest>;
@@ -30,7 +28,7 @@ type ExecState =
   | { status: "failed"; message: string; signature: string | null }
   | { status: "unknown"; message: string; signature: string | null };
 
-interface LivePanelProps {
+interface LiveTradeInput {
   mint: string;
   side: TradeSide;
   sizeUsd: number | null;
@@ -42,7 +40,9 @@ function sameRequest(a: Required<QuoteRequest>, b: Required<QuoteRequest>): bool
   return a.mint === b.mint && a.side === b.side && a.sizeUsd === b.sizeUsd && a.taker === b.taker;
 }
 
-export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelProps) {
+export type LiveTrade = ReturnType<typeof useLiveTrade>;
+
+export function useLiveTrade({ mint, side, sizeUsd, now, onClockSync }: LiveTradeInput) {
   const { publicKey, connected, signTransaction } = useWallet();
   const [reviewState, setReviewState] = useState<ReviewState>({ status: "idle" });
   const [exec, setExec] = useState<ExecState>({ status: "idle", note: null });
@@ -57,16 +57,6 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
   const stale = reviewState.status === "ready" && review === null;
   const remainingMs = review ? review.deadline - now : 0;
   const expired = review !== null && remainingMs <= 0;
-
-  if (!taker) {
-    return (
-      <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-4">
-        <p className="text-sm">Connect a Solana wallet to trade live.</p>
-        <WalletButton />
-        <MainnetWarning />
-      </div>
-    );
-  }
 
   const startReview = async () => {
     if (!currentRequest || inFlight.current || unresolved) return;
@@ -143,106 +133,121 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
     }
   };
 
+  const reset = () => {
+    if (inFlight.current) return;
+    setReviewState({ status: "idle" });
+    setExec({ status: "idle", note: null });
+  };
+
   const lines = review ? receiptLines(review.quote, review.request.taker) : [];
 
+  return {
+    taker,
+    reviewState,
+    review,
+    stale,
+    expired,
+    remainingMs,
+    exec,
+    pending,
+    unresolved,
+    lines,
+    startReview,
+    signAndSend,
+    reset,
+    clearUnknown: () => setExec({ status: "idle", note: null }),
+  };
+}
+
+export const openWalletConnect = openWallet;
+
+export function LiveGo({ live, sizeValid }: { live: LiveTrade; sizeValid: boolean }) {
+  const { taker, reviewState, review, stale, expired, remainingMs, exec, pending, unresolved, lines } = live;
+
+  if (!taker) {
+    return (
+      <div className="go">
+        <button type="button" className="btn pri" onClick={openWalletConnect} aria-describedby="modeHelp">
+          <Glyph name="wallet" />
+          Connect wallet to trade
+        </button>
+        <p className="warn" id="modeHelp">
+          <Glyph name="warn" />
+          Real funds on Solana mainnet. Start small.
+        </p>
+      </div>
+    );
+  }
+
+  const loading = reviewState.status === "loading";
   return (
-    <div className="flex flex-col gap-4">
+    <div className="go">
       <button
         type="button"
-        onClick={startReview}
-        disabled={sizeUsd === null || reviewState.status === "loading" || pending || unresolved}
-        aria-busy={reviewState.status === "loading"}
-        className={cn(BUTTON_CLASS, review && !expired ? "border bg-card hover:bg-muted" : "bg-primary text-primary-foreground hover:bg-primary/85")}
+        className={review && !expired ? "btn" : "btn pri"}
+        onClick={live.startReview}
+        disabled={!sizeValid || loading || pending || unresolved}
+        aria-busy={loading}
       >
-        {reviewState.status === "loading" ? "Preparing transaction" : review ? "Review again" : "Review transaction"}
+        {loading ? "Preparing transaction" : review ? "Review again" : "Review transaction"}
       </button>
-
-      <div aria-live="polite" className="flex flex-col gap-3">
+      <div aria-live="polite" className="go-msg">
         {reviewState.status === "error" && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="err">
             {reviewState.message}
           </p>
         )}
-        {stale && <p className="text-sm text-muted-foreground">Your inputs or wallet changed. Review again before signing.</p>}
-        {review && (
-          <section aria-labelledby="receipt-heading" className="rounded-lg border bg-raised">
-            <h3 id="receipt-heading" className="border-b px-4 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              You are about to sign
-            </h3>
-            <dl className="num grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-4 py-3 text-xs">
-              {lines.map((line) => (
-                <div key={line.label} className="contents">
-                  <dt className="text-muted-foreground">{line.label}</dt>
-                  <dd className="min-w-0 text-right break-words">
-                    <span className="text-foreground">{line.value}</span>
-                    {line.detail && <span className="block text-muted-foreground">{line.detail}</span>}
-                  </dd>
-                </div>
-              ))}
-              <dt className="text-muted-foreground">Expires</dt>
-              <dd className={cn("text-right", expired ? "text-destructive" : "text-foreground")}>
-                {expired ? "Expired, review again" : `in ${formatCountdown(remainingMs)}`}
-              </dd>
-            </dl>
-            <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-              Before you approve, check that your wallet&apos;s simulated balance changes match this receipt. If they differ, reject it. The
-              final amount can differ within the route&apos;s slippage limit.
-            </p>
-          </section>
-        )}
+        {stale && <p className="help">Your inputs or wallet changed. Review again before signing.</p>}
       </div>
-
       {review && (
-        <button
-          type="button"
-          onClick={signAndSend}
-          disabled={expired || pending}
-          aria-busy={pending}
-          className={cn(BUTTON_CLASS, "bg-primary text-primary-foreground hover:bg-primary/85")}
-        >
-          {exec.status === "signing" ? "Approve in your wallet" : exec.status === "sending" ? "Sending" : "Sign and send"}
-        </button>
+        <>
+          <div className="rc rc-inline">
+            <ReceiptList lines={lines} remainingMs={remainingMs} expired={expired} />
+          </div>
+          <button type="button" className="btn pri" onClick={live.signAndSend} disabled={expired || pending} aria-busy={pending}>
+            <Glyph name="shield" />
+            {exec.status === "signing" ? "Approve in your wallet" : exec.status === "sending" ? "Sending" : "Sign and send"}
+          </button>
+          <p className="help">Check that your wallet&apos;s simulated balance changes match the receipt. If they differ, reject it.</p>
+        </>
       )}
-
-      <MainnetWarning />
-
-      <div role="status" aria-live="polite" className="text-sm">
-        {exec.status === "idle" && exec.note && <p className="text-muted-foreground">{exec.note}</p>}
-        {exec.status === "signing" && <p className="text-muted-foreground">Waiting for approval in your wallet.</p>}
-        {exec.status === "sending" && <p className="text-muted-foreground">Sending to Solana. This usually takes a few seconds.</p>}
+      <p className="warn">
+        <Glyph name="warn" />
+        Real funds on Solana mainnet. Start small.
+      </p>
+      <div role="status" aria-live="polite" className="exec">
+        {exec.status === "idle" && exec.note && <p className="help">{exec.note}</p>}
+        {exec.status === "signing" && <p className="help">Waiting for approval in your wallet.</p>}
+        {exec.status === "sending" && <p className="help">Sending to Solana. This usually takes a few seconds.</p>}
         {exec.status === "success" && (
-          <p className="flex flex-col gap-1">
-            <span className="font-medium text-premium">Swap confirmed.</span>
-            {exec.signature ? <SolscanLink signature={exec.signature} /> : <span className="text-muted-foreground">Check your wallet activity for the transaction.</span>}
-          </p>
+          <div className="res ok">
+            <b>Swap confirmed.</b>
+            {exec.signature ? <SolscanLink signature={exec.signature} /> : <span>Check your wallet activity for the transaction.</span>}
+          </div>
         )}
         {exec.status === "unknown" && (
-          <div className="flex flex-col gap-2">
-            <span className="font-medium text-destructive">Status unknown.</span>
-            <span className="text-muted-foreground">{exec.message}</span>
+          <div className="res bad">
+            <b>Status unknown.</b>
+            <span>{exec.message}</span>
             {exec.signature ? (
               <>
-                <span className="num break-all text-xs text-muted-foreground">Signature {exec.signature}</span>
+                <span className="mono sig">Signature {exec.signature}</span>
                 <SolscanLink signature={exec.signature} />
               </>
             ) : (
-              <span className="text-muted-foreground">Open your wallet activity to see whether it landed.</span>
+              <span>Open your wallet activity to see whether it landed.</span>
             )}
-            <button
-              type="button"
-              onClick={() => setExec({ status: "idle", note: null })}
-              className={cn(BUTTON_CLASS, "border bg-card hover:bg-muted")}
-            >
+            <button type="button" className="btn" onClick={live.clearUnknown}>
               I checked, review again
             </button>
           </div>
         )}
         {exec.status === "failed" && (
-          <p className="flex flex-col gap-1">
-            <span className="font-medium text-destructive">Swap failed.</span>
-            <span className="text-muted-foreground">{exec.message}</span>
+          <div className="res bad">
+            <b>Swap failed.</b>
+            <span>{exec.message}</span>
             {exec.signature && <SolscanLink signature={exec.signature} />}
-          </p>
+          </div>
         )}
       </div>
     </div>
@@ -251,23 +256,58 @@ export function LivePanel({ mint, side, sizeUsd, now, onClockSync }: LivePanelPr
 
 function SolscanLink({ signature }: { signature: string }) {
   return (
-    <a
-      href={`https://solscan.io/tx/${encodeURIComponent(signature)}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="num inline-flex min-h-10 items-center gap-1.5 self-start rounded-sm text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
+    <a className="lnk mono" href={`https://solscan.io/tx/${encodeURIComponent(signature)}`} target="_blank" rel="noopener noreferrer">
       View {signature.slice(0, 8)}… on Solscan
-      <ExternalLink aria-hidden className="size-3.5" />
+      <Glyph name="ext" />
     </a>
   );
 }
 
-function MainnetWarning() {
+const shown = (value: string) => (value === "n/a" ? "–" : value);
+
+export function ReceiptList({ lines, remainingMs, expired }: { lines: ReceiptLine[]; remainingMs: number; expired: boolean }) {
   return (
-    <p className="flex items-start gap-2 text-xs text-muted-foreground">
-      <AlertTriangle aria-hidden className="mt-px size-3.5 shrink-0 text-primary" />
-      Real funds on Solana mainnet. Start small.
-    </p>
+    <dl className="kv">
+      {lines.map((line) => (
+        <Fragment key={line.label}>
+          <dt>{line.label}</dt>
+          <dd>
+            {shown(line.value)}
+            {line.detail && <small className="say">{line.detail}</small>}
+          </dd>
+        </Fragment>
+      ))}
+      <dt>Expires</dt>
+      <dd className={expired ? "down" : undefined}>{expired ? <span className="say">Expired, review again</span> : <>in <Roll value={formatCountdown(remainingMs)} /></>}</dd>
+    </dl>
+  );
+}
+
+export function PendingReceipt({ side, tokenSymbol, taker, paper }: { side: TradeSide; tokenSymbol: string; taker: string | null; paper: boolean }) {
+  const later = <span className="tbd">after review</span>;
+  const mainnet = <span className="say">Solana mainnet</span>;
+  const pay = side === "buy" ? "USDC" : tokenSymbol;
+  const get = side === "buy" ? tokenSymbol : "USDC";
+  const rows: [string, ReactNode][] = [
+    ["From wallet", paper ? <span className="tbd">none, paper mode</span> : taker ? shortMint(taker) : <span className="tbd">connect a wallet</span>],
+    ["You pay", <>{pay}<small className="say">amount after review</small></>],
+    ["You receive (quoted)", <>{get}<small className="say">amount after review</small></>],
+    ["You receive at least", <>{later}<small className="say">after max slippage</small></>],
+    ["Price per share", later],
+    ["Router", later],
+    ["Fee", later],
+    ["Request", later],
+    ["Network", mainnet],
+    ["Expires", later],
+  ];
+  return (
+    <dl className="kv">
+      {rows.map(([label, value]) => (
+        <Fragment key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </Fragment>
+      ))}
+    </dl>
   );
 }

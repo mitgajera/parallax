@@ -1,27 +1,35 @@
-import { cn } from "@/lib/utils";
-
-const BLOCK = "rounded-md shimmer";
-
 export function TradeSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-6">
-      <span className="sr-only" role="status">
+    <div className="td" aria-busy="true">
+      <span className="sr" role="status">
         Loading trade ticket
       </span>
-      <div aria-hidden className="flex flex-col gap-3">
-        <span className={cn(BLOCK, "h-5 w-28")} />
-        <span className={cn(BLOCK, "h-9 w-56")} />
-        <span className={cn(BLOCK, "h-4 w-72 max-w-full")} />
-      </div>
-      <div aria-hidden className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <div className="flex flex-col gap-4 panel p-4 sm:p-6">
-          <span className={cn(BLOCK, "h-12 w-full")} />
-          <span className={cn(BLOCK, "h-11 w-full")} />
-          <span className={cn(BLOCK, "h-40 w-full")} />
+      <div className="ah" aria-hidden>
+        <div className="ah-l">
+          <span className="sk" style={{ width: 36, height: 36, borderRadius: "50%" }} />
+          <div className="sk-col">
+            <span className="sk" style={{ width: 180, height: 20 }} />
+            <span className="sk" style={{ width: 120, height: 12 }} />
+          </div>
         </div>
-        <div className="flex flex-col gap-4 panel p-4 sm:p-6">
-          <span className={cn(BLOCK, "h-10 w-full")} />
-          <span className={cn(BLOCK, "h-24 w-full")} />
+      </div>
+      <div className="wrap" aria-hidden>
+        <div className="grid2">
+          <div className="panel tkt">
+            <span className="sk" style={{ height: 56 }} />
+            <span className="sk" style={{ height: 42 }} />
+            <span className="sk" style={{ height: 56 }} />
+            <span className="sk" style={{ height: 160 }} />
+            <span className="sk" style={{ height: 48 }} />
+          </div>
+          <div className="side2">
+            <div className="panel cx2">
+              <span className="sk" style={{ height: 220 }} />
+            </div>
+            <div className="panel cx2">
+              <span className="sk" style={{ height: 260 }} />
+            </div>
+          </div>
         </div>
       </div>
     </div>

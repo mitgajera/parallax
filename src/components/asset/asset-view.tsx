@@ -1,48 +1,49 @@
-import { formatDuration } from "@/lib/format";
 import type { AssetPageData } from "@/lib/queries/load-asset";
 import { AssetActions } from "./asset-actions";
 import { AssetHeader } from "./asset-header";
-import { chooseHeadlineToken, lineupHighlights } from "./asset-logic";
-import { GapHistory } from "./gap-history";
-import { HeadlineGauge } from "./headline-gauge";
-import { IssuerCard } from "./issuer-card";
+import { AssetHero } from "./asset-hero";
+import { chooseHeadlineToken, isPreIpo } from "./asset-logic";
+import { type ChartSeries, GapChart } from "./gap-chart";
+import { bucketize, bucketSessions, openBands, rangeOptions } from "./history-logic";
+import { IssuerTable } from "./issuer-table";
 
 export function AssetView({ data }: { data: AssetPageData }) {
-  const { asset, tokens, history, session, now, trace } = data;
-  const headline = chooseHeadlineToken(tokens);
-  const { cheapestMint, deepestMint } = lineupHighlights(tokens);
-  const opensIn = session && session.session !== "open" ? formatDuration(session.nextOpenAt - now) : null;
+  const { asset, tokens, history, session, now } = data;
+  const head = chooseHeadlineToken(tokens);
+  const hasReference = tokens.some((token) => token.latest !== null && token.latest.gapPct !== null && token.latest.referencePrice !== null);
+  const preIpo = isPreIpo(asset.rwaId);
+  const series: ChartSeries[] = tokens
+    .map((token) => ({
+      mint: token.mint,
+      issuerName: token.issuerName,
+      latestGap: token.latest?.gapPct ?? null,
+      pts: bucketize(
+        history.filter((point) => point.mint === token.mint),
+        now,
+      ),
+    }))
+    .filter((item) => item.pts.length > 0);
+  const openLabel = asset.assetClass === "commodity" ? "Market open" : "NYSE open";
 
   return (
-    <div className="flex flex-col gap-6">
-      <AssetHeader asset={asset} session={session} now={now} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-8">
-          <HeadlineGauge ticker={asset.ticker} referenceSymbol={asset.referenceSymbol} token={headline} opensIn={opensIn} trace={trace} />
-
-          <section aria-labelledby="lineup-heading" className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="lineup-heading" className="text-xl font-semibold tracking-[-0.03em]">
-                Same stock, every issuer
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {tokens.length} {tokens.length === 1 ? "tokenization" : "tokenizations"} on Solana
-              </p>
-            </div>
-            {tokens.length > 0 ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {tokens.map((token) => (
-                  <IssuerCard key={token.mint} token={token} cheapest={token.mint === cheapestMint} deepest={token.mint === deepestMint} />
-                ))}
-              </div>
-            ) : (
-              <p className="panel p-6 text-sm text-muted-foreground">No verified Solana tokens are registered for this asset.</p>
-            )}
-          </section>
-
-          <GapHistory history={history} tokens={tokens} now={now} />
+    <div className="as">
+      <AssetHeader asset={asset} tokenCount={tokens.length} />
+      <div className="wrap">
+        <AssetHero head={head} hasReference={hasReference} preIpo={preIpo} session={session} now={now} />
+        <div className={series.length ? "mid" : "mid solo"}>
+          {series.length > 0 && (
+            <GapChart
+              series={series}
+              ranges={rangeOptions(history, now)}
+              bands={openBands(history)}
+              sessions={bucketSessions(history)}
+              now={now}
+              openLabel={openLabel}
+            />
+          )}
+          <AssetActions tokens={tokens} head={head} hasReference={hasReference} preIpo={preIpo} session={session} now={now} />
         </div>
-        <AssetActions tokens={tokens} headlineMint={headline?.mint ?? null} opensIn={opensIn} />
+        <IssuerTable tokens={tokens} hasReference={hasReference} preIpo={preIpo} />
       </div>
     </div>
   );

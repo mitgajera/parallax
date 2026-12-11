@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
-import { ToastProvider } from "@/components/toaster";
 import { WalletProviders } from "@/components/wallet/wallet-providers";
+import { THEME_BOOT } from "@/components/app/theme-boot";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -21,7 +21,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"
@@ -30,9 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <WalletProviders>
-          <ToastProvider>
           {children}
-          </ToastProvider>
         </WalletProviders>
       </body>
     </html>

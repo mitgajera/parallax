@@ -1,9 +1,9 @@
-import { Crosshair } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { OpportunitiesBody } from "@/components/opportunities/opportunities-section";
-import { OpportunitiesSkeleton } from "@/components/opportunities/opportunities-states";
+import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
+import { OpportunitiesBody, OpportunitiesSkeleton } from "@/components/opportunities/opportunities-section";
+import { MIN_ACTIONABLE_NET_PCT } from "@/lib/trade/types";
+import "./opportunities.css";
 
 export const metadata: Metadata = {
   title: "Opportunities",
@@ -13,18 +13,35 @@ export const metadata: Metadata = {
 export default function OpportunitiesPage() {
   return (
     <>
-      <PageHeader
-        icon={Crosshair}
-        eyebrow="Opportunities"
-        title="Gaps you can act on right now."
-        description="Net after fees and slippage from live Jupiter quotes, assuming the token converges to the real price."
-        note="Only gaps measured while the real market is open, recomputed in the last 15 minutes. Not financial advice."
+      <TopBar
+        title="Opportunities"
+        info={
+          <>
+            <h4>Net edge, only while the real market is open</h4>
+            <ul>
+              <li>
+                <b>Gross gap</b>: token vs real share, stablecoin normalized.
+              </li>
+              <li>
+                <b>Costs</b>: Jupiter slippage and fees, entry and exit, quoted at $100, $1K, $5K and $20K.
+              </li>
+              <li>
+                <b>Net edge</b>: what is left if the token converges.
+              </li>
+              <li>
+                <b>Max size</b>: the largest size still netting {MIN_ACTIONABLE_NET_PCT.toFixed(2)}% or more.
+              </li>
+            </ul>
+            <p>Only gaps recomputed in the last 15 minutes. While NYSE is closed, stock gaps are drift, not opportunities. Not financial advice.</p>
+          </>
+        }
       />
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="op">
         <Suspense fallback={<OpportunitiesSkeleton />}>
           <OpportunitiesBody />
         </Suspense>
       </div>
+      <PageKeysFoot attribution="Data by CoinGecko · Finnhub · Jupiter quotes · not financial advice" />
     </>
   );
 }

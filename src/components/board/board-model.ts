@@ -174,7 +174,7 @@ export function groupByAsset(rows: readonly BoardRow[]): AssetGroup[] {
   });
 }
 
-function groupMatchesQuery(group: AssetGroup, query: string): boolean {
+export function groupMatchesQuery(group: AssetGroup, query: string): boolean {
   return !query || group.tokens.some((token) => matchesQuery(token, query) || token.issuerName.toLowerCase().includes(query));
 }
 

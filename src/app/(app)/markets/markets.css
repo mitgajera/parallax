@@ -1,0 +1,34 @@
+/* Markets screen additions on top of app.css (which already carries the preview's Markets styles). */
+.pp .row .co { padding: 0; text-align: left; min-width: 0; height: 100%; border-radius: 8px; }
+.pp .row .co:active:not(:disabled) { transform: none; }
+.pp .more .lnk { display: inline-flex; align-items: center; height: 28px; font-size: 12px; color: var(--tok); }
+.pp .find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+.pp #table { overflow: clip; }
+.pp #table .gh { top: calc(52px + var(--bar-h, 66px)); }
+
+.pp [data-gap].mk-flash .gp { animation: mk-flash 1.2s var(--out); }
+@keyframes mk-flash {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 55%, transparent); filter: brightness(1.35); }
+  100% { box-shadow: 0 0 0 6px transparent; filter: none; }
+}
+
+.pp .mk-state { margin-top: 20px; }
+.pp .mk-state .empty { align-items: center; }
+.pp .mk-retry { flex: none; margin-top: 10px; padding: 0 16px; }
+
+.pp .mk-sk { display: block; max-width: 100%; border-radius: 6px; background: var(--f3); animation: mk-shimmer 1.4s ease-in-out infinite; }
+.pp .mk-sk-row { display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 14px; border-bottom: 1px solid var(--hair); }
+.pp .mk-sk-r { margin-left: auto; }
+.pp .mk-chart-skel { height: 170px; border-radius: 8px; background: var(--f2); animation: mk-shimmer 1.4s ease-in-out infinite; }
+@keyframes mk-shimmer { 50% { opacity: .45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pp .mk-sk, .pp .mk-chart-skel { animation: none; }
+}
+
+@media (max-width: 860px) {
+  .pp .dr-t .tk { grid-template-columns: minmax(0, 1fr) 92px auto; }
+  .pp .dr-a { flex-wrap: wrap; }
+  .pp .dr-a .btn.pri { flex-basis: 100%; }
+}

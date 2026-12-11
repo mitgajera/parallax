@@ -1,60 +1,81 @@
-import { RollingNumber } from "@/components/rolling-number";
-import { formatUsd } from "@/lib/format";
+import { usd } from "@/components/app/fmt";
+import { Roll } from "@/components/app/roll";
+import { Glyph } from "@/components/asset/glyphs";
 import type { QuoteResponse, TradeLeg } from "@/lib/trade/types";
-import { cn } from "@/lib/utils";
 import { formatBps, legValue, referenceComparison, type ReferenceComparison } from "./receipt";
 import { formatCountdown, formatTokenAmount } from "./ticket-model";
 
-const TONE_CLASS: Record<ReferenceComparison["tone"], string> = {
-  premium: "text-premium",
-  discount: "text-discount",
-  drift: "text-drift",
-  none: "text-muted-foreground",
-};
+const TONE: Record<ReferenceComparison["tone"], string> = { premium: "up", discount: "down", drift: "dim", none: "dim" };
+const CELLS = ["You pay", "You receive", "Per share", "Real share", "Fees", "Expires"];
+const SKELETON = ["", "w3", "w2"];
 
 function Leg({ label, leg, minimum }: { label: string; leg: TradeLeg; minimum?: TradeLeg | null }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="flex flex-col">
-        <span className="num text-lg font-medium">
-          {formatTokenAmount(leg.amountUi, leg.decimals)} <span className="text-sm text-muted-foreground">{leg.symbol}</span>
-        </span>
-        <span className="num text-xs text-muted-foreground">≈ {formatUsd(leg.usd)}</span>
-        {minimum && <span className="num text-xs text-muted-foreground">at least {legValue(minimum)}</span>}
-      </dd>
+    <div>
+      <small>{label}</small>
+      <b className="mono">
+        <Roll value={formatTokenAmount(leg.amountUi, leg.decimals)} /> <span className="u">{leg.symbol}</span>
+      </b>
+      <em className="mono">≈ {usd(leg.usd)}</em>
+      {minimum && <em className="mono min">at least {legValue(minimum)}</em>}
     </div>
   );
 }
 
-export function QuoteSummary({ quote, remainingMs }: { quote: QuoteResponse; remainingMs: number }) {
-  const comparison = referenceComparison(quote);
+export function QuoteGrid({ quote, remainingMs }: { quote: QuoteResponse | null; remainingMs: number }) {
+  if (!quote) {
+    return (
+      <div className="q-g" aria-hidden>
+        {CELLS.map((cell, index) => (
+          <div key={cell}>
+            <small>{cell}</small>
+            <span className={`sk ${SKELETON[index % 3]}`} />
+          </div>
+        ))}
+      </div>
+    );
+  }
   const expired = remainingMs <= 0;
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+    <div className="q-g">
       <Leg label="You pay" leg={quote.input} />
-      <Leg label="You receive (quoted)" leg={quote.output} minimum={quote.minOutput} />
-      <div className="flex flex-col gap-0.5">
-        <dt className="text-xs text-muted-foreground">Price per share</dt>
-        <dd className="flex flex-col">
-          <span className="num"><RollingNumber value={formatUsd(quote.effectivePricePerShareUsd)} /></span>
-          <span className={cn("num text-xs", TONE_CLASS[comparison.tone])}>{comparison.text}</span>
-        </dd>
+      <Leg label="You receive" leg={quote.output} minimum={quote.minOutput} />
+      <div>
+        <small>Per share</small>
+        <b className="mono tokc">
+          <Roll value={usd(quote.effectivePricePerShareUsd)} />
+        </b>
+        <em>Execution price</em>
       </div>
-      <div className="flex flex-col gap-0.5">
-        <dt className="text-xs text-muted-foreground">Real price</dt>
-        <dd className="num">{quote.referencePrice === null ? "n/a" : formatUsd(quote.referencePrice)}</dd>
+      <div>
+        <small>Real share</small>
+        {quote.referencePrice === null ? (
+          <b className="na">–</b>
+        ) : (
+          <b className="mono">
+            <Roll value={usd(quote.referencePrice)} />
+          </b>
+        )}
       </div>
-      <div className="flex flex-col gap-0.5">
-        <dt className="text-xs text-muted-foreground">Fee and router</dt>
-        <dd className="num text-sm">
-          {formatBps(quote.feeBps)} bps · {quote.router || "n/a"}
-        </dd>
+      <div>
+        <small>Fees</small>
+        <b className="mono">{formatBps(quote.feeBps)} bps</b>
+        <em>{quote.router || "–"}</em>
       </div>
-      <div className="flex flex-col gap-0.5">
-        <dt className="text-xs text-muted-foreground">Quote expires</dt>
-        <dd className={cn("num text-sm", expired && "text-muted-foreground")}>{expired ? "Expired" : `in ${formatCountdown(remainingMs)}`}</dd>
+      <div>
+        <small>Expires</small>
+        <b className={`mono${expired ? " dim" : ""}`}>{expired ? "Expired" : <>in <Roll value={formatCountdown(remainingMs)} /></>}</b>
       </div>
-    </dl>
+    </div>
+  );
+}
+
+export function QuoteComparison({ quote }: { quote: QuoteResponse }) {
+  const comparison = referenceComparison(quote);
+  return (
+    <>
+      <Glyph name="info" />
+      <span className={TONE[comparison.tone]}>{comparison.text}</span>
+    </>
   );
 }
