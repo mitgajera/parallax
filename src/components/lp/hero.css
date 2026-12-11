@@ -1,0 +1,4 @@
+.lp {
+  a.btn, a.kbd { text-decoration: none; }
+  .herogrid.solo { grid-template-columns: 1fr; }
+}

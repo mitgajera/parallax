@@ -1,0 +1,19 @@
+.lp {
+  .window a.row { color: inherit; text-decoration: none; cursor: pointer; }
+  .window a.row:focus-visible, .side a:focus-visible, .seg button:focus-visible, a.tc:focus-visible { outline: 2px solid var(--tok); outline-offset: -2px; }
+  .seg button { cursor: pointer; }
+  .window .co { overflow: hidden; }
+  .window .co b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .window .co em { flex: none; }
+  .spk.flat small { color: var(--adim); }
+  a.tc { color: inherit; text-decoration: none; }
+  .tc > span:last-child { width: 72px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ib .ib-mono { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font: 600 11px var(--lp-mono); letter-spacing: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .window { transform: none !important; opacity: 1 !important; }
+    .win-anim .side > *, .win-anim .rowwrap, .win-anim .kpis > div, .win-anim .toolbar > *, .win-anim .thead { opacity: 1; transform: none; transition-delay: 0ms !important; }
+    .win-anim .rowwrap.hide { opacity: 0; }
+    .win-anim .spk .l { stroke-dashoffset: 0; }
+    .win-anim .gp { opacity: 1; transform: none; }
+  }
+}

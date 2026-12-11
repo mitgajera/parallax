@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { AppWindow } from "@/components/lp/app-window";
+import { FeatureCards } from "@/components/lp/feature-cards";
+import { FinalCta } from "@/components/lp/final-cta";
+import { GapTape } from "@/components/lp/gap-tape";
+import { Hero } from "@/components/lp/hero";
+import { IssuerStrip } from "@/components/lp/issuer-strip";
+import { LandingFooter } from "@/components/lp/landing-footer";
+import { LandingNav } from "@/components/lp/landing-nav";
+import { LandingRoot } from "@/components/lp/market-root";
+import { WeekGrid } from "@/components/lp/week-grid";
+import { loadLanding } from "@/lib/queries/load-landing";
+
+export const metadata: Metadata = {
+  title: { absolute: "Parallax · Every stock, seen twice" },
+  description: "Tokenized stocks on Solana priced against the real share, market-session aware and netted for costs.",
+};
+
+async function Landing() {
+  await connection();
+  const data = await loadLanding();
+  if (!data) {
+    return (
+      <div className="lp">
+        <LandingNav />
+        <main id="main" className="wrap unavailable">
+          <h1>Live data is unavailable right now.</h1>
+          <p>The price database did not answer. Try again in a minute.</p>
+        </main>
+      </div>
+    );
+  }
+  return (
+    <LandingRoot market={data.market} serverNow={data.now}>
+      <LandingNav />
+      <main id="main">
+        <Hero data={data} />
+        <AppWindow data={data} />
+        <IssuerStrip data={data} />
+        <GapTape data={data} />
+        <FeatureCards data={data} />
+        <WeekGrid data={data} />
+        <FinalCta data={data} />
+      </main>
+      <LandingFooter data={data} />
+    </LandingRoot>
+  );
+}
+
+export default function LandingPage() {
+  return (
+    <Suspense fallback={<div className="lp" aria-busy="true" />}>
+      <Landing />
+    </Suspense>
+  );
+}

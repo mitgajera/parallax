@@ -1,0 +1,11 @@
+.lp {
+  .btn, .fcard .more, .lock a { text-decoration: none; }
+  .wk .wg .wnote { margin-top: -6px; max-width: none; font: 11px/1.4 var(--lp-mono); color: var(--soft); }
+  .score .delta.down { color: var(--down-l); background: rgba(229,72,77,.1); }
+  .lock a { color: inherit; }
+  .lock a:hover { text-decoration: underline; }
+  .fempty { padding: 22px 18px; display: flex; flex-direction: column; gap: 6px; }
+  .fempty b { font: 600 15px var(--lp-sans); letter-spacing: -.01em; }
+  .fempty small { font-size: 13px; color: var(--ink2); line-height: 1.5; }
+  .bempty { padding: 14px 12px 18px; font-size: 13px; color: #8c8ca0; }
+}
