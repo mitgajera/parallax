@@ -1,3 +1,6 @@
+import { Medal } from "lucide-react";
+import { Methodology } from "@/components/methodology";
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { IssuersBody, IssuersSkeleton } from "@/components/issuers/issuers-section";
@@ -12,22 +15,26 @@ export const metadata: Metadata = {
 export default function IssuersPage() {
   return (
     <>
-      <section>
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 sm:px-6 sm:py-10">
-          <h1 className="text-4xl font-semibold tracking-[-0.045em] text-balance sm:text-5xl">Issuer Tracking Score</h1>
-          <p className="max-w-prose text-sm text-muted-foreground sm:text-base">
-            How closely each issuer&apos;s tokenized stocks follow the real price while the market is open, over the last {ISSUER_WINDOW_DAYS} days.
-            Issuers list different stocks, so each card also shows a head-to-head count on the stocks they share.
-          </p>
-          <p className="max-w-prose text-xs text-muted-foreground">
-            A token scores 100 − 100 × the average of its typical (median) and 90th percentile absolute gap, in percent, so a 0.5% average error
-            scores 50. The issuer score is the plain average of its token scores. Only tokens with at least {MIN_TRACKING_SAMPLES} open-market
-            samples and ${MIN_TRACKING_LIQUIDITY_USD / 1000}K median liquidity are scored. Built from Parallax snapshots of CoinGecko token prices
-            against Finnhub reference prices. Updates every 10 minutes.
-          </p>
+      <PageHeader
+        icon={Medal}
+        eyebrow="Issuer Tracking Score"
+        title="Which issuer tracks the real share best."
+        description={`How closely each issuer's tokens follow the real price while the market is open, over the last ${ISSUER_WINDOW_DAYS} days. Each card also shows a head-to-head count on the stocks two issuers share.`}
+      >
+        <div className="flex flex-col gap-3">
           <ShareActions path="/issuers" text="Which tokenized stock issuers on Solana track the real price best" fileName="parallax-issuer-score" />
+          <Methodology summary="How it's scored">
+            <p>
+              A token scores 100 − 100 × the average of its typical (median) and 90th percentile absolute gap, in percent, so a 0.5% average error scores
+              50. The issuer score is the plain average of its token scores.
+            </p>
+            <p>
+              Only tokens with at least {MIN_TRACKING_SAMPLES} open-market samples and ${MIN_TRACKING_LIQUIDITY_USD / 1000}K median liquidity are scored.
+              Built from Parallax snapshots of CoinGecko token prices against Finnhub reference prices. Updates every 10 minutes.
+            </p>
+          </Methodology>
         </div>
-      </section>
+      </PageHeader>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <Suspense fallback={<IssuersSkeleton />}>
           <IssuersBody />

@@ -1,3 +1,6 @@
+import { CalendarClock } from "lucide-react";
+import { Methodology } from "@/components/methodology";
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ShareActions } from "@/components/share-actions";
@@ -11,20 +14,20 @@ export const metadata: Metadata = {
 export default function WeekendPage() {
   return (
     <>
-      <section>
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 sm:px-6 sm:py-10">
-          <h1 className="text-4xl font-semibold tracking-[-0.045em] text-balance sm:text-5xl">Weekend Signal</h1>
-          <p className="max-w-prose text-sm text-muted-foreground sm:text-base">
-            Tokenized stocks keep trading on Solana while Wall Street is closed. Their weekend move implies where Monday opens. We publish
-            the forecast, then score it against the real open.
-          </p>
-          <p className="max-w-prose text-xs text-muted-foreground">
-            Implied open = Friday close × token price now ÷ token price at Friday&apos;s close. Uses the most liquid token per asset. Not
-            financial advice.
-          </p>
+      <PageHeader
+        icon={CalendarClock}
+        eyebrow="Weekend Signal"
+        title="Do weekend token moves call Monday's open?"
+        description="Tokenized stocks keep trading on Solana while Wall Street is closed. We commit the implied Monday open on Solana before the bell, then score it against the real open."
+      >
+        <div className="flex flex-col gap-3">
           <ShareActions path="/weekend" text="Do weekend token moves on Solana call Monday's open? The Weekend Signal scorecard" fileName="parallax-weekend-signal" />
+          <Methodology>
+            <p>Implied open = Friday close × token price now ÷ token price at Friday&apos;s close. Uses the most liquid token per asset.</p>
+            <p>Not financial advice.</p>
+          </Methodology>
         </div>
-      </section>
+      </PageHeader>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <Suspense fallback={<WeekendSkeleton />}>
           <WeekendBody />
