@@ -69,6 +69,17 @@ export interface HoldingsSummary {
   unpricedCount: number;
 }
 
+export interface MarkedToken {
+  mint: string;
+  rwaId: string;
+  ticker: string;
+  tokenSymbol: string;
+  pricePerShareUsd: number | null;
+  gapPct: number | null;
+  verdict: "premium" | "drift" | null;
+  observedAt: number | null;
+}
+
 export interface Holdings {
   positions: Position[];
   impostors: Impostor[];
@@ -189,6 +200,28 @@ export function buildHoldings(input: {
       unpricedCount: positions.length - priced.length,
     },
   };
+}
+
+export function buildMarks(mints: readonly string[], index: RegistryIndex, snapshots: Map<string, LatestTokenSnapshot>, now: number): MarkedToken[] {
+  return mints.flatMap((mint) => {
+    const listing = index.byMint.get(mint);
+    if (!listing) return [];
+    const snapshot = snapshots.get(mint);
+    const fresh = snapshot && now - snapshot.observedAt <= MAX_SNAPSHOT_AGE_MS ? snapshot : undefined;
+    const comparable = fresh && fresh.gapPct !== null && fresh.driftReason !== "implausible_gap";
+    return [
+      {
+        mint,
+        rwaId: listing.asset.rwaId,
+        ticker: listing.asset.ticker,
+        tokenSymbol: listing.target.tokenSymbol,
+        pricePerShareUsd: fresh?.tokenPriceUsd ?? null,
+        gapPct: comparable ? fresh.gapPct : null,
+        verdict: comparable ? fresh.verdict : null,
+        observedAt: fresh?.observedAt ?? null,
+      },
+    ];
+  });
 }
 
 export function unknownMints(balances: HeldBalance[], index: RegistryIndex, limit: number): string[] {

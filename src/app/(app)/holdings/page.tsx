@@ -22,6 +22,17 @@ const INFO = (
         <b>Carried</b>: the difference. Outside market hours it is drift against the last close, not a tradable premium.
       </li>
       <li>
+        <b>P&amp;L</b>: only trades made through Parallax on this device, for the wallet shown. Average cost: each buy adds to the cost, a sell
+        takes out the average cost of the shares sold. Shares held beyond those trades have no cost basis and are left out.
+      </li>
+      <li>
+        <b>Premium paid</b>: the gap to the real price at entry vs now. Open P&amp;L splits into stock move (real price change), premium change
+        (gap closing or widening) and fees and slippage (paid above the token price at entry).
+      </li>
+      <li>
+        <b>Paper</b>: simulated trades from the Trade page, marked at the latest token price. Kept apart from real P&amp;L.
+      </li>
+      <li>
         <b>Lookalike check</b>: every token is matched against verified issuer mints; copies are flagged.
       </li>
     </ul>

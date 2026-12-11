@@ -10,6 +10,7 @@ import { Roll } from "@/components/app/roll";
 import { openWallet } from "@/components/app/stores";
 import { shortMint } from "@/lib/format";
 import { requestHoldings, type HoldingsData, type ImpostorView, type PositionView } from "./holdings-api";
+import { markMintsFor, PnlCell, PnlSummary, useWalletPnl, YourTrades, type Tracked, type WalletPnl } from "./pnl-view";
 
 type State = { status: "idle" } | { status: "loading"; owner: string } | { status: "error"; owner: string; message: string } | { status: "ready"; data: HoldingsData };
 
@@ -35,7 +36,7 @@ function Svg({ children }: { children: React.ReactNode }) {
 }
 
 
-function Summary({ data }: { data: HoldingsData }) {
+function Summary({ data, pnl }: { data: HoldingsData; pnl: WalletPnl }) {
   const { summary, impostors, positions } = data;
   const compared = summary.comparedValueUsd > 0;
   const drift = positions.some((p) => p.verdict === "drift");
@@ -92,6 +93,7 @@ function Summary({ data }: { data: HoldingsData }) {
           </span>
         )}
       </div>
+      <PnlSummary pnl={pnl} />
     </section>
   );
 }
@@ -132,7 +134,7 @@ function Lookalikes({ impostors }: { impostors: ImpostorView[] }) {
   );
 }
 
-function Positions({ positions }: { positions: PositionView[] }) {
+function Positions({ positions, tracked }: { positions: PositionView[]; tracked: Map<string, Tracked> }) {
   const router = useRouter();
   const [hover, setHover] = useState<string | null>(null);
   const [showDust, setShowDust] = useState(false);
@@ -167,6 +169,7 @@ function Positions({ positions }: { positions: PositionView[] }) {
           <span className="r c-real">Real value</span>
           <span className="r">Gap</span>
           <span className="r c-w">Carried</span>
+          <span className="r c-pnl">P&amp;L</span>
         </div>
         {list.map((p, i) => {
           const href = `/asset/${encodeURIComponent(p.rwaId)}`;
@@ -207,6 +210,7 @@ function Positions({ positions }: { positions: PositionView[] }) {
               <span className={`r mono car c-w${p.carriedUsd == null ? "" : p.carriedUsd >= 0 ? " up" : " down"}`}>
                 {p.carriedUsd == null ? "–" : signed(p.carriedUsd)}
               </span>
+              <PnlCell row={tracked.get(p.mint)} />
             </div>
           );
         })}
@@ -224,6 +228,7 @@ function Positions({ positions }: { positions: PositionView[] }) {
 }
 
 function Loaded({ data, mine, onClear }: { data: HoldingsData; mine: boolean; onClear(): void }) {
+  const pnl = useWalletPnl(data);
   return (
     <>
       <div className="who">
@@ -242,7 +247,7 @@ function Loaded({ data, mine, onClear }: { data: HoldingsData; mine: boolean; on
           Clear
         </button>
       </div>
-      <Summary data={data} />
+      <Summary data={data} pnl={pnl} />
       {data.impostors.length > 0 && <Lookalikes impostors={data.impostors} />}
       {data.impostorCheck === "partial" && <p className="note">Only the first 300 unknown tokens were checked for lookalikes.</p>}
       {data.impostorCheck === "unavailable" && <p className="note">The lookalike check is unavailable right now, so impostors may not be flagged.</p>}
@@ -255,8 +260,9 @@ function Loaded({ data, mine, onClear }: { data: HoldingsData; mine: boolean; on
           </Link>
         </div>
       ) : (
-        <Positions positions={data.positions} />
+        <Positions positions={data.positions} tracked={pnl.byMint} />
       )}
+      <YourTrades pnl={pnl} />
     </>
   );
 }
@@ -265,7 +271,7 @@ function Skeleton() {
   return (
     <div aria-hidden>
       <section className="hk">
-        {Array.from({ length: 4 }, (_, k) => (
+        {Array.from({ length: 5 }, (_, k) => (
           <div key={k}>
             <span className="skel" style={{ width: "50%", height: 12 }} />
             <span className="skel" style={{ width: "70%", height: 26 }} />
@@ -306,7 +312,7 @@ export function HoldingsView() {
     const current = new AbortController();
     controller.current = current;
     setState({ status: "loading", owner });
-    const result = await requestHoldings(owner, current.signal);
+    const result = await requestHoldings(owner, markMintsFor(owner), current.signal);
     if (current.signal.aborted) return;
     setState(result.ok ? { status: "ready", data: result.data } : { status: "error", owner, message: result.message });
   };

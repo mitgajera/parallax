@@ -117,3 +117,29 @@ describe("handleHoldings", () => {
     expect((d.jupiter.getTokenInfo as ReturnType<typeof vi.fn>).mock.calls[0][0]).toHaveLength(MAX_LOOKUP_MINTS);
   });
 });
+
+describe("handleHoldings marks", () => {
+  const OTHER = "So11111111111111111111111111111111111111112";
+
+  it("prices requested verified mints and drops unverified ones", async () => {
+    const d = deps({ jupiter: { getHoldings: vi.fn(async () => new Map()), getTokenInfo: vi.fn() } });
+    const body = await (await handleHoldings(post({ owner: OWNER, marks: [NVDAX, NVDAX, OTHER] }), d)).json();
+    expect(d.latestSnapshots).toHaveBeenCalledWith([NVDAX], NOW);
+    expect(body.marks).toEqual([
+      { mint: NVDAX, rwaId: "nvidia", ticker: "NVDA", tokenSymbol: "NVDAX", pricePerShareUsd: 150, gapPct: 0, verdict: "premium", observedAt: NOW - 1000 },
+    ]);
+  });
+
+  it("does not query a held mint twice", async () => {
+    const d = deps();
+    await handleHoldings(post({ owner: OWNER, marks: [NVDAX] }), d);
+    expect(d.latestSnapshots).toHaveBeenCalledWith([NVDAX], NOW);
+  });
+
+  it("rejects malformed or oversized mark lists", async () => {
+    const d = deps();
+    expect((await handleHoldings(post({ owner: OWNER, marks: ["bad mint!"] }), d)).status).toBe(400);
+    expect((await handleHoldings(post({ owner: OWNER, marks: Array.from({ length: 65 }, () => NVDAX) }), d)).status).toBe(400);
+    expect(d.jupiter.getHoldings).not.toHaveBeenCalled();
+  });
+});

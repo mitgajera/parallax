@@ -30,6 +30,17 @@ const impostorSchema = z.object({
   lookalikeOf: z.array(z.object({ mint: z.string(), rwaId: z.string(), ticker: z.string(), tokenSymbol: z.string(), issuerName: z.string() })).min(1),
 });
 
+const markSchema = z.object({
+  mint: z.string(),
+  rwaId: z.string(),
+  ticker: z.string(),
+  tokenSymbol: z.string(),
+  pricePerShareUsd: money.nullable(),
+  gapPct: money.nullable(),
+  verdict: z.enum(["premium", "drift"]).nullable(),
+  observedAt: z.number().nullable(),
+});
+
 export const holdingsResponseSchema = z.object({
   owner: z.string(),
   positions: z.array(positionSchema),
@@ -43,22 +54,24 @@ export const holdingsResponseSchema = z.object({
     unpricedCount: z.number().int().nonnegative(),
   }),
   impostorCheck: z.enum(["complete", "partial", "unavailable"]),
+  marks: z.array(markSchema).default([]),
   observedAt: z.number(),
 });
 
 export type HoldingsData = z.infer<typeof holdingsResponseSchema>;
 export type PositionView = HoldingsData["positions"][number];
 export type ImpostorView = HoldingsData["impostors"][number];
+export type MarkView = HoldingsData["marks"][number];
 
 export type HoldingsResult = { ok: true; data: HoldingsData } | { ok: false; message: string };
 
-export async function requestHoldings(owner: string, signal?: AbortSignal): Promise<HoldingsResult> {
+export async function requestHoldings(owner: string, marks: string[], signal?: AbortSignal): Promise<HoldingsResult> {
   let response: Response;
   try {
     response = await fetch("/api/holdings", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ owner }),
+      body: JSON.stringify(marks.length ? { owner, marks } : { owner }),
       signal,
     });
   } catch {

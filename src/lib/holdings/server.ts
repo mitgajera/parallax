@@ -9,19 +9,23 @@ import { createJupiterClient, JUPITER_KEYED_INTERVAL_MS, JUPITER_KEYLESS_INTERVA
 import { createRateLimiter, QueueFullError } from "@/lib/sources/rate-limit";
 import { clientIp, createIpRateLimiter, type IpRateLimiter } from "@/lib/trade/rate-limit";
 import { BodyError, firstIssue, isWalletAddress, readJsonBody } from "@/lib/trade/validate";
-import { buildHoldings, indexRegistry, unknownMints, type Holdings, type LatestTokenSnapshot, type RegistryIndex } from "./model";
+import { MAX_MARK_MINTS } from "./limits";
+import { buildHoldings, buildMarks, indexRegistry, unknownMints, type Holdings, type LatestTokenSnapshot, type MarkedToken, type RegistryIndex } from "./model";
 
 export const HOLDINGS_PER_MINUTE = 10;
 export const MAX_LOOKUP_MINTS = 300;
+const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const NO_STORE = { "cache-control": "no-store" };
 
 export const holdingsRequestSchema = z.strictObject({
   owner: z.string().refine(isWalletAddress, "owner must be a valid Solana wallet address"),
+  marks: z.array(z.string().regex(MINT, "marks must be mint addresses")).max(MAX_MARK_MINTS).optional(),
 });
 
 export interface HoldingsResponse extends Holdings {
   owner: string;
   impostorCheck: "complete" | "partial" | "unavailable";
+  marks: MarkedToken[];
   observedAt: number;
 }
 
@@ -51,7 +55,7 @@ export async function handleHoldings(request: Request, deps: HoldingsDeps = defa
   if (!deps.limiter.take(clientIp(request.headers))) return fail(429, "Too many wallet lookups, slow down");
   let body: unknown;
   try {
-    body = await readJsonBody(request, 1024);
+    body = await readJsonBody(request, 4096);
   } catch (error) {
     if (error instanceof BodyError) return fail(error.status, error.message);
     throw error;
@@ -59,6 +63,7 @@ export async function handleHoldings(request: Request, deps: HoldingsDeps = defa
   const parsed = holdingsRequestSchema.safeParse(body);
   if (!parsed.success) return fail(400, firstIssue(parsed.error));
   const { owner } = parsed.data;
+  const markMints = [...new Set(parsed.data.marks ?? [])].filter((mint) => deps.index.byMint.has(mint));
   const now = deps.now();
 
   let balances;
@@ -71,16 +76,18 @@ export async function handleHoldings(request: Request, deps: HoldingsDeps = defa
   const lookup = unknownMints(balances, deps.index, MAX_LOOKUP_MINTS);
   const totalUnknown = unknownMints(balances, deps.index, Infinity).length;
   const verifiedMints = balances.filter((balance) => deps.index.byMint.has(balance.mint)).map((balance) => balance.mint);
+  const priceMints = [...verifiedMints, ...markMints.filter((mint) => !verifiedMints.includes(mint))];
 
   const [tokenInfo, snapshots] = await Promise.all([
     lookup.length === 0 ? Promise.resolve(new Map()) : deps.jupiter.getTokenInfo(lookup).catch(() => null),
-    deps.latestSnapshots(verifiedMints, now).catch(() => null),
+    deps.latestSnapshots(priceMints, now).catch(() => null),
   ]);
   if (snapshots === null) return fail(503, "Prices are unavailable right now, retry shortly");
 
   const holdings = buildHoldings({ balances, index: deps.index, snapshots, tokenInfo: tokenInfo ?? new Map(), now });
   const impostorCheck = tokenInfo === null ? "unavailable" : totalUnknown > lookup.length ? "partial" : "complete";
-  return json({ ...holdings, owner, impostorCheck, observedAt: now } satisfies HoldingsResponse);
+  const marks = buildMarks(markMints, deps.index, snapshots, now);
+  return json({ ...holdings, owner, impostorCheck, marks, observedAt: now } satisfies HoldingsResponse);
 }
 
 let shared: HoldingsDeps | null = null;
