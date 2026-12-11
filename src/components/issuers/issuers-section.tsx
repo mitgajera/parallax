@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { TokenLogo } from "@/components/token-logo";
 import { imageForMint } from "@/lib/token-images";
 import Link from "next/link";
@@ -111,7 +112,7 @@ function TokenTable({ issuer }: { issuer: IssuerScore }) {
               <td className={TD}>{gap(token.medianAbsGapPct)}</td>
               <td className={TD}>{gap(token.p90AbsGapPct)}</td>
               <td className={TD}>{bias(token.meanGapPct)}</td>
-              <td className={TD}>{formatCompactUsd(token.medianLiquidityUsd)}</td>
+              <td className={TD}><RollingNumber value={formatCompactUsd(token.medianLiquidityUsd)} /></td>
               <td className={TD}>{token.samples.toLocaleString("en-US")}</td>
               <td className={TD}>{statusLabel(token)}</td>
             </tr>

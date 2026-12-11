@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { ExternalLink } from "lucide-react";
 import { connection } from "next/server";
 import { RetryButton } from "@/components/board/retry-button";
@@ -54,7 +55,7 @@ function Scenario({ data }: { data: RadarData }) {
         <p className="text-2xl font-semibold tracking-[-0.03em] text-balance">
           {hit ? (
             <>
-              <span className="num text-premium">{formatCompactUsd(scenario.debtUsd)}</span> of debt in{" "}
+              <span className="num text-premium"><RollingNumber value={formatCompactUsd(scenario.debtUsd)} /></span> of debt in{" "}
               <span className="num">{scenario.loans.toLocaleString("en-US")}</span> {scenario.loans === 1 ? "loan crosses" : "loans cross"} the
               liquidation line.
             </>
@@ -118,7 +119,7 @@ function ExposureTable({ data }: { data: RadarData }) {
                     </span>
                   </a>
                 </td>
-                <td className="num px-5 py-3 text-right">{formatCompactUsd(row.valueUsd)}</td>
+                <td className="num px-5 py-3 text-right"><RollingNumber value={formatCompactUsd(row.valueUsd)} /></td>
                 <td className="num px-5 py-3 text-right">{row.loans.toLocaleString("en-US")}</td>
                 <td className="num px-5 py-3 text-right">{row.oraclePriceUsd === null ? "n/a" : formatUsd(row.oraclePriceUsd)}</td>
                 <td className="num px-5 py-3 text-right">
@@ -127,7 +128,7 @@ function ExposureTable({ data }: { data: RadarData }) {
                   ) : (
                     <span className={cn("inline-flex items-center gap-1", row.impliedMovePct < 0 ? "text-premium" : "text-muted-foreground")}>
                       {Math.abs(row.impliedMovePct) >= 0.005 && <GapGlyph up={row.impliedMovePct > 0} />}
-                      {formatPct(row.impliedMovePct)}
+                      <RollingNumber value={formatPct(row.impliedMovePct)} />
                     </span>
                   )}
                 </td>
@@ -165,11 +166,11 @@ function NearestLoans({ data }: { data: RadarData }) {
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <div className="flex flex-col">
                 <dt className="text-xs text-muted-foreground">Debt</dt>
-                <dd className="num">{formatCompactUsd(loan.debtUsd)}</dd>
+                <dd className="num"><RollingNumber value={formatCompactUsd(loan.debtUsd)} /></dd>
               </div>
               <div className="flex flex-col">
                 <dt className="text-xs text-muted-foreground">Stock collateral</dt>
-                <dd className="num">{formatCompactUsd(loan.stockCollateralUsd)}</dd>
+                <dd className="num"><RollingNumber value={formatCompactUsd(loan.stockCollateralUsd)} /></dd>
               </div>
             </dl>
             <a

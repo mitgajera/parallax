@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { gapChipClass } from "@/components/board/gap-readout";
 import { GapGlyph } from "@/components/gap-glyph";
 import { TraceChart } from "@/components/hero/trace-chart";
@@ -59,11 +60,11 @@ export function HeadlineGauge({ ticker, referenceSymbol, token, opensIn, trace }
         <dl className="grid grid-cols-2 gap-4 border-t pt-6">
           <div className="flex flex-col gap-1">
             <dt className="order-2 text-xs text-muted-foreground">Token, per share</dt>
-            <dd className="num order-1 text-xl font-medium">{formatUsd(latest.tokenPriceUsd)}</dd>
+            <dd className="num order-1 text-xl font-medium"><RollingNumber value={formatUsd(latest.tokenPriceUsd)} /></dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="order-2 text-xs text-muted-foreground">Real {referenceSymbol ?? ticker}</dt>
-            <dd className="num order-1 text-xl font-medium">{formatUsd(latest.referencePrice)}</dd>
+            <dd className="num order-1 text-xl font-medium"><RollingNumber value={formatUsd(latest.referencePrice)} /></dd>
           </div>
         </dl>
         <p className="text-xs text-pretty text-muted-foreground">

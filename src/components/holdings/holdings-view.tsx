@@ -1,5 +1,6 @@
 "use client";
 
+import { RollingNumber } from "@/components/rolling-number";
 import { TokenLogo } from "@/components/token-logo";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { ExternalLink, ShieldAlert } from "lucide-react";
@@ -63,7 +64,7 @@ function ImpostorAlert({ impostors }: { impostors: ImpostorView[] }) {
           return (
             <li key={impostor.mint} className="num flex flex-col gap-1 rounded-xl bg-raised px-3 py-2 text-sm">
               <span>
-                <span className="font-medium">{formatShares(impostor.amount)}</span> {impostor.symbol}{" "}
+                <span className="font-medium"><RollingNumber value={formatShares(impostor.amount)} /></span> {impostor.symbol}{" "}
                 <span className="text-muted-foreground">({impostor.name})</span>
               </span>
               <span className="text-xs text-muted-foreground">
@@ -150,9 +151,9 @@ function PositionsTable({ positions, now }: { positions: PositionView[]; now: nu
                     </span>
                   </span>
                 </th>
-                <td className={td}>{formatShares(p.shares)}</td>
-                <td className={td}>{formatUsd(p.valueUsd)}</td>
-                <td className={td}>{formatUsd(p.realValueUsd)}</td>
+                <td className={td}><RollingNumber value={formatShares(p.shares)} /></td>
+                <td className={td}><RollingNumber value={formatUsd(p.valueUsd)} /></td>
+                <td className={td}><RollingNumber value={formatUsd(p.realValueUsd)} /></td>
                 <td className={td}>
                   <CarriedCell position={p} />
                 </td>
@@ -175,7 +176,7 @@ function PositionsTable({ positions, now }: { positions: PositionView[]; now: nu
                   {formatShares(p.shares)} {p.tokenSymbol} · {p.issuerName}
                 </span>
               </div>
-              <span className="text-right text-sm">{formatUsd(p.valueUsd)}</span>
+              <span className="text-right text-sm"><RollingNumber value={formatUsd(p.valueUsd)} /></span>
             </div>
             <div className="flex justify-between gap-3 text-xs">
               <span className="text-muted-foreground">Real value {formatUsd(p.realValueUsd)}</span>

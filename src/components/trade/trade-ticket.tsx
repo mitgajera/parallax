@@ -1,5 +1,6 @@
 "use client";
 
+import { RollingNumber } from "@/components/rolling-number";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { formatCompactUsd, formatUsd } from "@/lib/format";
@@ -197,7 +198,7 @@ export function TradeTicket({ mint, tokenSymbol, defaults }: TradeTicketProps) {
                   sizeUsd === preset ? "border-primary bg-primary/10 text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                {formatCompactUsd(preset)}
+                <RollingNumber value={formatCompactUsd(preset)} />
               </button>
             ))}
           </div>

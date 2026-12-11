@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { TokenLogo } from "@/components/token-logo";
 import { imageForMint } from "@/lib/token-images";
 import { ExternalLink } from "lucide-react";
@@ -51,7 +52,7 @@ export function IssuerCard({ token, cheapest, deepest }: IssuerCardProps) {
           <GapReadout gapPct={latest.gapPct} view={verdict} size="lg" className="items-start" />
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
             <dt className="text-muted-foreground">Token, per share</dt>
-            <dd className="num text-right">{formatUsd(latest.tokenPriceUsd)}</dd>
+            <dd className="num text-right"><RollingNumber value={formatUsd(latest.tokenPriceUsd)} /></dd>
                         <dt className="text-muted-foreground">Liquidity</dt>
             <dd className="num text-right">{latest.liquidityUsd === null ? "Unknown" : formatCompactUsd(latest.liquidityUsd)}</dd>
             {latest.multiplier !== null && (

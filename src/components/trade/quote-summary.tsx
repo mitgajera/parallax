@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { formatUsd } from "@/lib/format";
 import type { QuoteResponse, TradeLeg } from "@/lib/trade/types";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,7 @@ export function QuoteSummary({ quote, remainingMs }: { quote: QuoteResponse; rem
       <div className="flex flex-col gap-0.5">
         <dt className="text-xs text-muted-foreground">Price per share</dt>
         <dd className="flex flex-col">
-          <span className="num">{formatUsd(quote.effectivePricePerShareUsd)}</span>
+          <span className="num"><RollingNumber value={formatUsd(quote.effectivePricePerShareUsd)} /></span>
           <span className={cn("num text-xs", TONE_CLASS[comparison.tone])}>{comparison.text}</span>
         </dd>
       </div>

@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { GapGlyph } from "@/components/gap-glyph";
 import { formatPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -39,7 +40,7 @@ export function GapReadout({ gapPct, view, size = "sm", className }: GapReadoutP
         )}
       >
         {showGlyph && <GapGlyph up={gapPct > 0} />}
-        {gapPct === null ? "n/a" : formatPct(gapPct)}
+        {gapPct === null ? "n/a" : <RollingNumber value={formatPct(gapPct)} />}
       </span>
       <span className="text-[11px] text-muted-foreground" title={view.detail}>
         {view.tradable || view.tone === "none" ? view.label : `${view.label}, not tradable`}

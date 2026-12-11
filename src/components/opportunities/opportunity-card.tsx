@@ -1,5 +1,6 @@
 "use client";
 
+import { RollingNumber } from "@/components/rolling-number";
 import { TokenLogo } from "@/components/token-logo";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -53,12 +54,12 @@ export function OpportunityCard({ opportunity, now }: { opportunity: Opportunity
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
         <div className="flex flex-col gap-0.5">
           <dt className="text-xs text-muted-foreground">Gross gap</dt>
-          <dd className="num">{formatPct(opportunity.grossPct)}</dd>
+          <dd className="num"><RollingNumber value={formatPct(opportunity.grossPct)} /></dd>
         </div>
         <div className="flex flex-col gap-0.5">
           <dt className="text-xs text-muted-foreground">Best net</dt>
           <dd className={cn("num font-medium", opportunity.bestNetPct === null ? "text-muted-foreground" : netClass(opportunity.bestNetPct))}>
-            {formatPct(opportunity.bestNetPct)}
+            <RollingNumber value={formatPct(opportunity.bestNetPct)} />
           </dd>
         </div>
         <div className="flex flex-col gap-0.5">
@@ -67,7 +68,7 @@ export function OpportunityCard({ opportunity, now }: { opportunity: Opportunity
         </div>
         <div className="flex flex-col gap-0.5">
           <dt className="text-xs text-muted-foreground">Real price</dt>
-          <dd className="num">{formatUsd(opportunity.referencePrice)}</dd>
+          <dd className="num"><RollingNumber value={formatUsd(opportunity.referencePrice)} /></dd>
         </div>
       </dl>
 
@@ -91,7 +92,7 @@ export function OpportunityCard({ opportunity, now }: { opportunity: Opportunity
                   onChange={() => setSizeUsd(row.sizeUsd)}
                   className="sr-only"
                 />
-                {formatCompactUsd(row.sizeUsd)}
+                <RollingNumber value={formatCompactUsd(row.sizeUsd)} />
               </label>
             ))}
           </div>
@@ -101,7 +102,7 @@ export function OpportunityCard({ opportunity, now }: { opportunity: Opportunity
       {selected ? (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-muted-foreground">
-            Gross to net at <span className="num text-foreground">{formatCompactUsd(selected.sizeUsd)}</span>
+            Gross to net at <span className="num text-foreground"><RollingNumber value={formatCompactUsd(selected.sizeUsd)} /></span>
             {!isActionable(selected, MIN_ACTIONABLE_NET_PCT) && <span> · below the {MIN_ACTIONABLE_NET_PCT}% net threshold</span>}
           </p>
           <NetWaterfall key={selected.sizeUsd} row={selected} />
@@ -126,11 +127,11 @@ export function OpportunityCard({ opportunity, now }: { opportunity: Opportunity
               {ladder.map((row) => (
                 <tr key={row.sizeUsd} className={cn("border-b last:border-b-0", row.sizeUsd === sizeUsd && "bg-raised")}>
                   <th scope="row" className="num py-2 pr-2 text-left font-normal">
-                    {formatCompactUsd(row.sizeUsd)}
+                    <RollingNumber value={formatCompactUsd(row.sizeUsd)} />
                   </th>
-                  <td className="num px-2 py-2 text-right">{formatPct(row.grossPct)}</td>
-                  <td className="num px-2 py-2 text-right text-muted-foreground">{formatPct(-(row.entryCostPct + row.exitCostPct))}</td>
-                  <td className={cn("num py-2 pl-2 text-right font-medium", netClass(row.netPct))}>{formatPct(row.netPct)}</td>
+                  <td className="num px-2 py-2 text-right"><RollingNumber value={formatPct(row.grossPct)} /></td>
+                  <td className="num px-2 py-2 text-right text-muted-foreground"><RollingNumber value={formatPct(-(row.entryCostPct + row.exitCostPct))} /></td>
+                  <td className={cn("num py-2 pl-2 text-right font-medium", netClass(row.netPct))}><RollingNumber value={formatPct(row.netPct)} /></td>
                 </tr>
               ))}
             </tbody>
@@ -145,7 +146,7 @@ export function OpportunityCard({ opportunity, now }: { opportunity: Opportunity
             {opportunity.referenceSymbol} {formatUsd(opportunity.referencePrice)} at {formatNyTime(opportunity.referenceObservedAt)}
           </dd>
           <dt>Token mid</dt>
-          <dd className="text-foreground">{formatUsd(opportunity.tokenMidUsd)}</dd>
+          <dd className="text-foreground"><RollingNumber value={formatUsd(opportunity.tokenMidUsd)} /></dd>
           <dt>Computed</dt>
           <dd className="text-foreground">{formatAgo(opportunity.computedAt, now)}</dd>
           <dt>Routers</dt>

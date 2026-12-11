@@ -1,5 +1,6 @@
 "use client";
 
+import { RollingNumber } from "@/components/rolling-number";
 import { SearchIcon, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -174,7 +175,7 @@ export function MarketExplorer({ rows, issuers, initialFilters }: MarketExplorer
 
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-sm text-muted-foreground">
-          <span className="num text-foreground">{visible.length}</span> {visible.length === 1 ? "company" : "companies"}
+          <RollingNumber className="text-foreground" value={String(visible.length)} /> {visible.length === 1 ? "company" : "companies"}
           {!filters.includeThin && " with at least $25K liquidity"}
         </p>
         <div className="flex items-center gap-2">

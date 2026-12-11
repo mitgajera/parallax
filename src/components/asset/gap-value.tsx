@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { gapArrow, gaugeMark } from "@/components/gauge/gauge-model";
 import { formatPct } from "@/lib/format";
@@ -21,7 +22,7 @@ export function GapValue({ gapPct, verdict }: { gapPct: number | null; verdict: 
         )}
       >
         {Arrow && <Arrow aria-hidden className="size-3.5" />}
-        {formatPct(gapPct)}
+        <RollingNumber value={formatPct(gapPct)} />
       </span>
       <span className="text-xs text-muted-foreground">{verdict.label}</span>
     </span>

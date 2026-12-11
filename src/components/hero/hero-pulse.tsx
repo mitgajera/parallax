@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import Link from "next/link";
 import { connection } from "next/server";
 import { type AssetGroup, LIQUID_GROUP_USD, groupByAsset } from "@/components/board/board-model";
@@ -70,7 +71,7 @@ export async function HeroPulse() {
                     style={{ width, animationDelay: `${120 + index * 60}ms` }}
                   />
                 </span>
-                <span className={cn("num text-right text-sm font-medium", up ? "text-premium" : "text-discount")}>{formatPct(gap)}</span>
+                <span className={cn("num text-right text-sm font-medium", up ? "text-premium" : "text-discount")}><RollingNumber value={formatPct(gap)} /></span>
               </Link>
             </li>
           );

@@ -1,5 +1,6 @@
 "use client";
 
+import { RollingNumber } from "@/components/rolling-number";
 import { useState } from "react";
 import { formatNyTime, formatPct, formatUsd } from "@/lib/format";
 import type { QuoteResponse } from "@/lib/trade/types";
@@ -79,7 +80,7 @@ export function PaperPanel({ mint, tokenSymbol, quote, quoteUsable }: PaperPanel
                 return (
                   <li key={trade.id} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 py-2.5 text-sm">
                     <span>
-                      <span className="font-medium capitalize">{trade.side}</span> <span className="num">{formatUsd(trade.sizeUsd)}</span>
+                      <span className="font-medium capitalize">{trade.side}</span> <span className="num"><RollingNumber value={formatUsd(trade.sizeUsd)} /></span>
                     </span>
                     <span className={cn("num text-right font-medium", pnl === null ? "text-muted-foreground" : pnl.pnlUsd >= 0 ? "text-premium" : "text-discount")}>
                       {pnl === null ? "n/a" : `${pnl.pnlUsd >= 0 ? "+" : "−"}${formatUsd(Math.abs(pnl.pnlUsd))}`}

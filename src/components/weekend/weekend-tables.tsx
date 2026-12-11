@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { TokenLogo } from "@/components/token-logo";
 import { imageForMint } from "@/lib/token-images";
 import { Check, X } from "lucide-react";
@@ -91,11 +92,11 @@ export function ScoredTable({ rows, caption }: { rows: ScoredRow[]; caption: str
                 <th scope="row" className="max-w-56 px-3 py-2 text-left font-normal">
                   <AssetCell row={row} />
                 </th>
-                <td className={TD}>{formatUsd(row.fridayClose)}</td>
-                <td className={TD}>{formatUsd(row.impliedOpen)}</td>
-                <td className={TD}>{formatUsd(row.actualOpen)}</td>
-                <td className={cn(TD, moveClass(row.impliedMovePct))}>{formatPct(row.impliedMovePct)}</td>
-                <td className={cn(TD, moveClass(row.actualMovePct))}>{formatPct(row.actualMovePct)}</td>
+                <td className={TD}><RollingNumber value={formatUsd(row.fridayClose)} /></td>
+                <td className={TD}><RollingNumber value={formatUsd(row.impliedOpen)} /></td>
+                <td className={TD}><RollingNumber value={formatUsd(row.actualOpen)} /></td>
+                <td className={cn(TD, moveClass(row.impliedMovePct))}><RollingNumber value={formatPct(row.impliedMovePct)} /></td>
+                <td className={cn(TD, moveClass(row.actualMovePct))}><RollingNumber value={formatPct(row.actualMovePct)} /></td>
                 <td className={TD}>{signedPoints(row.errorPct)} pts</td>
                 <td className={TD}>
                   <Direction hit={row.directionCorrect} />
@@ -117,11 +118,11 @@ export function ScoredTable({ rows, caption }: { rows: ScoredRow[]; caption: str
             <dl className="grid grid-cols-3 gap-2 text-xs">
               <div>
                 <dt className="text-muted-foreground">Implied</dt>
-                <dd className={moveClass(row.impliedMovePct)}>{formatPct(row.impliedMovePct)}</dd>
+                <dd className={moveClass(row.impliedMovePct)}><RollingNumber value={formatPct(row.impliedMovePct)} /></dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">Actual</dt>
-                <dd className={moveClass(row.actualMovePct)}>{formatPct(row.actualMovePct)}</dd>
+                <dd className={moveClass(row.actualMovePct)}><RollingNumber value={formatPct(row.actualMovePct)} /></dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">Error</dt>
@@ -165,9 +166,9 @@ export function PendingTable({ rows, now, caption }: { rows: PendingRow[]; now: 
               <th scope="row" className="max-w-48 px-3 py-2 text-left font-normal">
                 <AssetCell row={row} />
               </th>
-              <td className={cn(TD, "hidden sm:table-cell")}>{formatUsd(row.fridayClose)}</td>
-              <td className={TD}>{formatUsd(row.impliedOpen)}</td>
-              <td className={cn(TD, moveClass(row.impliedMovePct))}>{formatPct(row.impliedMovePct)}</td>
+              <td className={cn(TD, "hidden sm:table-cell")}><RollingNumber value={formatUsd(row.fridayClose)} /></td>
+              <td className={TD}><RollingNumber value={formatUsd(row.impliedOpen)} /></td>
+              <td className={cn(TD, moveClass(row.impliedMovePct))}><RollingNumber value={formatPct(row.impliedMovePct)} /></td>
               <td className={cn(TD, "hidden text-muted-foreground md:table-cell")}>{formatAgo(row.tokenLatestAt, now)}</td>
             </tr>
           ))}

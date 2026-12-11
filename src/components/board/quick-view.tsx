@@ -1,5 +1,6 @@
 "use client";
 
+import { RollingNumber } from "@/components/rolling-number";
 import { Drawer } from "@base-ui/react/drawer";
 import { ArrowRight, ArrowUpRight, Star, X } from "lucide-react";
 import Link from "next/link";
@@ -106,7 +107,7 @@ function QuickViewBody({ group, starred, onStar }: { group: AssetGroup; starred:
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">Token price ({lead.tokenSymbol})</dt>
-            <dd>{formatUsd(lead.tokenPriceUsd)}</dd>
+            <dd><RollingNumber value={formatUsd(lead.tokenPriceUsd)} /></dd>
           </div>
         </dl>
         <GapSparkline mint={best.mint} label={best.tokenSymbol} />

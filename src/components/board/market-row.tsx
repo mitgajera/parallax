@@ -1,5 +1,6 @@
 "use client";
 
+import { RollingNumber } from "@/components/rolling-number";
 import { ArrowUpRight, ChevronDown, Eye, PanelBottomOpen, Star } from "lucide-react";
 import Link from "next/link";
 import { FlashValue } from "@/components/flash-value";
@@ -94,7 +95,7 @@ export function MarketRow({ group, starred, expanded, onStar, onExpand, onQuickV
         <span className="num hidden text-right text-sm md:block">
           {lead.referencePrice === null ? <span className="text-xs text-muted-foreground">No reference</span> : formatUsd(lead.referencePrice)}
         </span>
-        <span className="num hidden text-right text-sm text-muted-foreground md:block">{formatUsd(lead.tokenPriceUsd)}</span>
+        <span className="num hidden text-right text-sm text-muted-foreground md:block"><RollingNumber value={formatUsd(lead.tokenPriceUsd)} /></span>
 
         <span className="text-right">
           <FlashValue value={best.gapPct} className="inline-block p-0.5">
@@ -102,7 +103,7 @@ export function MarketRow({ group, starred, expanded, onStar, onExpand, onQuickV
           </FlashValue>
         </span>
 
-        <span className="num hidden text-right text-sm text-muted-foreground xl:block">{formatCompactUsd(group.liquidityUsd)}</span>
+        <span className="num hidden text-right text-sm text-muted-foreground xl:block"><RollingNumber value={formatCompactUsd(group.liquidityUsd)} /></span>
 
         <span className="flex items-center justify-end">
           <button
@@ -151,7 +152,7 @@ export function MarketRow({ group, starred, expanded, onStar, onExpand, onQuickV
                       {token.issuerName} · {token.liquidityUsd === null ? "liquidity unknown" : `${formatCompactUsd(token.liquidityUsd)} liquidity`}
                     </span>
                   </span>
-                  <span className="num hidden text-sm sm:block">{formatUsd(token.tokenPriceUsd)}</span>
+                  <span className="num hidden text-sm sm:block"><RollingNumber value={formatUsd(token.tokenPriceUsd)} /></span>
                   <GapReadout gapPct={token.gapPct} view={tokenView} />
                   <Link
                     href={`/trade/${token.mint}`}

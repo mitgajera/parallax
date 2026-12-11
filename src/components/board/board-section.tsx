@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/rolling-number";
 import { connection } from "next/server";
 import { cache } from "react";
 import { SessionBadge } from "@/components/session-badge";
@@ -24,10 +25,10 @@ export async function BoardSummary() {
       {rows && (
         <>
           <p className="text-muted-foreground">
-            <span className="num font-medium text-foreground">{rows.length}</span> tokens tracked
+            <RollingNumber className="font-medium text-foreground" value={rows.length.toLocaleString("en-US")} /> tokens tracked
           </p>
           <p className="text-muted-foreground">
-            <span className="num font-medium text-foreground">{rows.filter(isTradable).length}</span> tradable gaps now
+            <RollingNumber className="font-medium text-foreground" value={String(rows.filter(isTradable).length)} /> tradable gaps now
           </p>
         </>
       )}
