@@ -1,0 +1,5952 @@
+{
+  "2x-bitcoin-strategy-etf": {
+    "name": "2x Bitcoin Strategy ETF",
+    "symbol": "BITX",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ab-ultra-short-income-etf": {
+    "name": "AB Ultra Short Income ETF",
+    "symbol": "YEAR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "abrdn-physical-palladium-shares-etf": {
+    "name": "abrdn Physical Palladium Shares ETF",
+    "symbol": "PALL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "abrdn-physical-platinum-shares-etf": {
+    "name": "abrdn Physical Platinum Shares ETF",
+    "symbol": "PPLT",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "abrdn-physical-precious-metals-basket-shares-etf": {
+    "name": "abrdn Physical Precious Metals Basket Shares ETF",
+    "symbol": "GLTR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "breakwave-tanker-shipping-etf": {
+    "name": "Breakwave Tanker Shipping ETF",
+    "symbol": "BWET",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "defiance-quantum-etf": {
+    "name": "Defiance Quantum ETF",
+    "symbol": "QTUM",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "direxion-daily-msci-south-korea-bull-3x-etf": {
+    "name": "Direxion Daily MSCI South Korea Bull 3X ETF",
+    "symbol": "KORU",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "direxion-daily-mu-bull-2x-shares": {
+    "name": "Direxion Daily MU Bull 2X Shares",
+    "symbol": "MUU",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "direxion-daily-semi-bear-3x-etf": {
+    "name": "Direxion Daily Semi Bear 3X ETF",
+    "symbol": "SOXS",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "direxion-daily-semi-bull-3x-etf": {
+    "name": "Direxion Daily Semi Bull 3X ETF",
+    "symbol": "SOXL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "fidelity-aaa-clo": {
+    "name": "Fidelity AAA CLO",
+    "symbol": "FAAA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "fidelity-solana-fund": {
+    "name": "Fidelity Solana Fund",
+    "symbol": "FSOL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "first-trust-global-tactical-commodity-strategy-fund": {
+    "name": "First Trust Global Tactical Commodity Strategy Fund",
+    "symbol": "FTGC",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "first-trust-nasdaq-cybersecurity-etf": {
+    "name": "First Trust NASDAQ Cybersecurity ETF",
+    "symbol": "CIBR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-clearbridge-enhanced-income": {
+    "name": "Franklin ClearBridge Enhanced Income",
+    "symbol": "YLDE",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-focused-growth-etf": {
+    "name": "Franklin Focused Growth ETF",
+    "symbol": "FFOG",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-high-yield-corporate-etf": {
+    "name": "Franklin High Yield Corporate ETF",
+    "symbol": "FLHY",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-income-equity-focus-etf": {
+    "name": "Franklin Income Equity Focus ETF",
+    "symbol": "INCE",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-intelligent-machines": {
+    "name": "Franklin Intelligent Machines",
+    "symbol": "IQM",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-responsibly-sourced-gold-etf": {
+    "name": "Franklin Responsibly Sourced Gold ETF",
+    "symbol": "FGDL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-senior-loan": {
+    "name": "Franklin Senior Loan",
+    "symbol": "FLBL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-small-cap-enhanced": {
+    "name": "Franklin Small Cap Enhanced",
+    "symbol": "FSML",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-u-s-equity-index": {
+    "name": "Franklin U.S. Equity Index",
+    "symbol": "USPX",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-u-s-mid-cap-multi-factor": {
+    "name": "Franklin U.S. Mid Cap Multi-Factor",
+    "symbol": "FLQM",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-us-core-bond-etf": {
+    "name": "Franklin US Core Bond ETF",
+    "symbol": "FLCB",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-us-equity-bitcoin-drip-index-etf": {
+    "name": "Franklin US Equity Bitcoin Drip Index ETF",
+    "symbol": "FBEQ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-us-large-cap-multifactor-index-etf": {
+    "name": "Franklin US Large Cap Multifactor Index ETF",
+    "symbol": "FLQL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "franklin-us-treasury-bond-etf": {
+    "name": "Franklin US Treasury Bond ETF",
+    "symbol": "FLGV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-artificial-intelligence-technology-etf": {
+    "name": "Global X Artificial Intelligence & Technology ETF",
+    "symbol": "AIQ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-blockchain-etf": {
+    "name": "Global X Blockchain ETF",
+    "symbol": "BKCH",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-copper-miners-etf": {
+    "name": "Global X Copper Miners ETF",
+    "symbol": "COPX",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-data-center-digital-infrastructure-etf": {
+    "name": "Global X Data Center & Digital Infrastructure ETF",
+    "symbol": "DTCR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-dax-germany": {
+    "name": "Global X DAX Germany",
+    "symbol": "DAX",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-defense-tech-etf": {
+    "name": "Global X Defense Tech ETF",
+    "symbol": "SHLD",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-lithium-battery-tech-etf": {
+    "name": "Global X Lithium & Battery Tech ETF",
+    "symbol": "LIT",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-msci-argentina-etf": {
+    "name": "Global X MSCI Argentina ETF",
+    "symbol": "ARGT",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-nasdaq-100-covered-call-etf": {
+    "name": "Global X NASDAQ 100 Covered Call ETF",
+    "symbol": "QYLD",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-robotics-artificial-intelligence-etf": {
+    "name": "Global X Robotics & Artificial Intelligence ETF",
+    "symbol": "BOTZ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-s-p-500-covered-call-etf": {
+    "name": "Global X S&P 500 Covered Call ETF",
+    "symbol": "XYLD",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-silver-miners-etf": {
+    "name": "Global X Silver Miners ETF",
+    "symbol": "SIL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-space-tech-etf": {
+    "name": "Global X Space Tech ETF",
+    "symbol": "ORBX",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-uranium-etf": {
+    "name": "Global X Uranium ETF",
+    "symbol": "URA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "global-x-us-infrastructure-development-etf": {
+    "name": "Global X US Infrastructure Development ETF",
+    "symbol": "PAVE",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "graniteshares-2x-long-intc-daily-etf": {
+    "name": "GraniteShares 2X Long INTC Daily ETF",
+    "symbol": "INTW",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "graniteshares-2x-long-mrvl-daily-etf": {
+    "name": "GraniteShares 2X Long MRVL Daily ETF",
+    "symbol": "MVLL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "iboxx-high-yield-corporate-bond-etf": {
+    "name": "iBoxx $ High Yield Corporate Bond ETF",
+    "symbol": "HYG",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-april": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr April",
+    "symbol": "ZAPR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-august": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr August",
+    "symbol": "ZAUG",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-december": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr December",
+    "symbol": "ZDEK",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-february": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr February",
+    "symbol": "ZFEB",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-january": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr January",
+    "symbol": "ZJAN",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-july": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr July",
+    "symbol": "ZJUL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-june": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr June",
+    "symbol": "ZJUN",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-march": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr March",
+    "symbol": "ZMAR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-may": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr May",
+    "symbol": "ZMAY",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-november": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr November",
+    "symbol": "ZNOV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-october": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr October",
+    "symbol": "ZOCT",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "innovator-equity-defined-protection-etf-1-yr-september": {
+    "name": "Innovator Equity Defined Protection ETF - 1 Yr September",
+    "symbol": "ZSEP",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "invesco-db-commodity-index-tracking-fund": {
+    "name": "Invesco DB Commodity Index Tracking Fund",
+    "symbol": "DBC",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "invesco-optimum-yld-dvsfd-cmd-str-no-k-1-etf": {
+    "name": "Invesco Optimum Yld Dvsfd Cmd Str No K-1 ETF",
+    "symbol": "PDBC",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "invesco-phlx-semiconductor-etf": {
+    "name": "Invesco PHLX Semiconductor ETF",
+    "symbol": "SOXQ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "invesco-qqq-etf": {
+    "name": "Invesco QQQ ETF",
+    "symbol": "QQQ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "invesco-short-term-treasury-etf": {
+    "name": "Invesco Short Term Treasury ETF",
+    "symbol": "TBLL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-0-1-year-treasury-bond-etf": {
+    "name": "iShares 0-1 Year Treasury Bond ETF",
+    "symbol": "SHV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-0-3-month-treasury-bond-etf": {
+    "name": "iShares 0-3 Month Treasury Bond ETF",
+    "symbol": "SGOV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-1-3-year-treasury-bond-etf": {
+    "name": "iShares 1-3 Year Treasury Bond ETF",
+    "symbol": "SHY",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-20-year-treasury-bond-etf": {
+    "name": "iShares 20+ Year Treasury Bond ETF",
+    "symbol": "TLT",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-3-7-year-treasury-bond-etf": {
+    "name": "iShares 3-7 Year Treasury Bond ETF",
+    "symbol": "IEI",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-7-10-year-treasury-bond-etf": {
+    "name": "iShares 7-10 Year Treasury Bond ETF",
+    "symbol": "IEF",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-a-i-innovation-and-tech-active-etf": {
+    "name": "iShares A.I. Innovation and Tech Active ETF",
+    "symbol": "BAI",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-aaa-a-rated-corporate-bond-etf": {
+    "name": "iShares Aaa - A Rated Corporate Bond ETF",
+    "symbol": "QLTA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-aaa-clo-active-etf": {
+    "name": "iShares AAA CLO Active ETF",
+    "symbol": "CLOA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-bitcoin-premium-income-etf": {
+    "name": "Ishares Bitcoin Premium Income ETF",
+    "symbol": "BITA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-bitcoin-trust": {
+    "name": "iShares Bitcoin Trust",
+    "symbol": "IBIT",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-broad-usd-high-yield-corporate-bond-etf": {
+    "name": "iShares Broad USD High Yield Corporate Bond ETF",
+    "symbol": "USHY",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-china-large-cap-etf": {
+    "name": "iShares China Large-Cap ETF",
+    "symbol": "FXI",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-core-msci-eafe-etf": {
+    "name": "iShares Core MSCI EAFE ETF",
+    "symbol": "IEFA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-core-msci-emerging-markets-etf": {
+    "name": "iShares Core MSCI Emerging Markets ETF",
+    "symbol": "IEMG",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-core-s-p-500-etf": {
+    "name": "iShares Core S&P 500 ETF",
+    "symbol": "IVV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-core-s-p-midcap-etf": {
+    "name": "iShares Core S&P MidCap ETF",
+    "symbol": "IJH",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-core-s-p-total-us-stock-market-etf": {
+    "name": "iShares Core S&P Total US Stock Market ETF",
+    "symbol": "ITOT",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-core-us-aggregate-bond-etf": {
+    "name": "iShares Core US Aggregate Bond ETF",
+    "symbol": "AGG",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-defense-industrials-active-etf": {
+    "name": "iShares Defense Industrials Active ETF",
+    "symbol": "IDEF",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-ethereum-trust": {
+    "name": "iShares Ethereum Trust",
+    "symbol": "ETHA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-euro-high-yield-corporate-bond-usd-hedged-etf": {
+    "name": "iShares Euro High Yield Corporate Bond USD Hedged ETF",
+    "symbol": "EUHY",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-expanded-tech-software-etf": {
+    "name": "iShares Expanded Tech-Software ETF",
+    "symbol": "IGV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-flexible-income-active-etf": {
+    "name": "iShares Flexible Income Active ETF",
+    "symbol": "BINC",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-floating-rate-loan-active-etf": {
+    "name": "iShares Floating Rate Loan Active ETF",
+    "symbol": "BRLN",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-global-government-bond-usd-hedged-active-etf": {
+    "name": "iShares Global Government Bond USD Hedged Active ETF",
+    "symbol": "GGOV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-gold-trust": {
+    "name": "iShares Gold Trust",
+    "symbol": "IAU",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-high-yield-active-etf": {
+    "name": "iShares High Yield Active ETF",
+    "symbol": "BRHY",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-high-yield-corporate-bond-bw-strat-etf": {
+    "name": "iShares High Yield Corporate Bond BW Strat ETF",
+    "symbol": "HYGW",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-high-yield-systematic-bond-etf": {
+    "name": "iShares High Yield Systematic Bond ETF",
+    "symbol": "HYDB",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-international-country-rotation-active-etf": {
+    "name": "iShares International Country Rotation Active ETF",
+    "symbol": "CORO",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-investment-grade-systematic-bond-etf": {
+    "name": "iShares Investment Grade Systematic Bond ETF",
+    "symbol": "IGEB",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-j-p-morgan-em-local-currency-bond-etf": {
+    "name": "iShares J.P. Morgan EM Local Currency Bond ETF",
+    "symbol": "LEMB",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-large-cap-core-active-etf": {
+    "name": "iShares Large Cap Core Active ETF",
+    "symbol": "BLCR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-brazil-etf": {
+    "name": "iShares MSCI Brazil ETF",
+    "symbol": "EWZ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-chile-etf": {
+    "name": "iShares MSCI Chile ETF",
+    "symbol": "ECH",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-eafe-etf": {
+    "name": "iShares MSCI EAFE ETF",
+    "symbol": "EFA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-eafe-value-etf": {
+    "name": "iShares MSCI EAFE Value ETF",
+    "symbol": "EFV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-emerging-markets-etf": {
+    "name": "iShares MSCI Emerging Markets ETF",
+    "symbol": "EEM",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-france": {
+    "name": "iShares MSCI France",
+    "symbol": "EWQ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-germany": {
+    "name": "iShares MSCI Germany",
+    "symbol": "EWG",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-india-etf": {
+    "name": "iShares MSCI India ETF",
+    "symbol": "INDA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-japan-etf": {
+    "name": "iShares MSCI Japan ETF",
+    "symbol": "EWJ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-south-korea-etf": {
+    "name": "iShares MSCI South Korea ETF",
+    "symbol": "EWY",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-msci-united-kingdom": {
+    "name": "iShares MSCI United Kingdom",
+    "symbol": "EWU",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-russell-1000-growth-etf": {
+    "name": "iShares Russell 1000 Growth ETF",
+    "symbol": "IWF",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-russell-2000-etf": {
+    "name": "iShares Russell 2000 ETF",
+    "symbol": "IWM",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-russell-2000-value-etf": {
+    "name": "iShares Russell 2000 Value ETF",
+    "symbol": "IWN",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-s-p-small-cap-600-value-etf": {
+    "name": "iShares S&P Small-Cap 600 Value ETF",
+    "symbol": "IJS",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-securitized-income-active-etf": {
+    "name": "iShares Securitized Income Active ETF",
+    "symbol": "SECU",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-semiconductor-etf": {
+    "name": "iShares Semiconductor ETF",
+    "symbol": "SOXX",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-short-duration-bond-active-etf": {
+    "name": "iShares Short Duration Bond Active ETF",
+    "symbol": "NEAR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-silver-trust": {
+    "name": "iShares Silver Trust",
+    "symbol": "SLV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-systematic-alternatives-active-etf": {
+    "name": "iShares Systematic Alternatives Active ETF",
+    "symbol": "IALT",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-systematic-bond-etf": {
+    "name": "iShares Systematic Bond ETF",
+    "symbol": "SYSB",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-tips-bond-etf": {
+    "name": "iShares TIPS Bond ETF",
+    "symbol": "TIP",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-total-return-active-etf": {
+    "name": "iShares Total Return Active ETF",
+    "symbol": "BRTR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-us-aerospace-and-defense-etf": {
+    "name": "iShares US Aerospace and Defense ETF",
+    "symbol": "ITA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-us-equity-factor-rotation-active-etf": {
+    "name": "iShares US Equity Factor Rotation Active ETF",
+    "symbol": "DYNF",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-us-industry-rotation-active-etf": {
+    "name": "iShares US Industry Rotation Active ETF",
+    "symbol": "INRO",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "ishares-us-technology-etf": {
+    "name": "iShares US Technology ETF",
+    "symbol": "IYW",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "janus-henderson-aaa-clo-etf": {
+    "name": "Janus Henderson AAA CLO ETF",
+    "symbol": "JAAA",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "jpmorgan-ultra-short-income": {
+    "name": "JPMorgan Ultra-Short Income",
+    "symbol": "JPST",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "kraneshares-csi-china-internet-etf": {
+    "name": "KraneShares CSI China Internet ETF",
+    "symbol": "KWEB",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "pimco-0-5-year-high-yield-corporate-bond-index-etf": {
+    "name": "PIMCO 0-5 Year High Yield Corporate Bond Index ETF",
+    "symbol": "HYS",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "proshares-short-qqq": {
+    "name": "ProShares Short QQQ",
+    "symbol": "PSQ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "proshares-ultrapro-qqq": {
+    "name": "ProShares UltraPro QQQ",
+    "symbol": "TQQQ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "proshares-ultrapro-short-qqq": {
+    "name": "ProShares UltraPro Short QQQ",
+    "symbol": "SQQQ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "roundhill-memory-etf": {
+    "name": "Roundhill Memory ETF",
+    "symbol": "DRAM",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "schwab-international-equity-etf": {
+    "name": "Schwab International Equity ETF",
+    "symbol": "SCHF",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "schwab-us-reit-etf": {
+    "name": "Schwab US REIT ETF",
+    "symbol": "SCHH",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "spdr-bloomberg-1-3-month-t-bill-etf": {
+    "name": "SPDR Bloomberg 1-3 Month T-Bill ETF",
+    "symbol": "BIL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "spdr-euro-stoxx-50": {
+    "name": "SPDR EURO STOXX 50",
+    "symbol": "FEZ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "spdr-gold-shares": {
+    "name": "SPDR Gold Shares",
+    "symbol": "GLD",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "spdr-s-p-500-etf-trust": {
+    "name": "SPDR S&P 500 ETF Trust",
+    "symbol": "SPY",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "sprott-nickel-miners-etf": {
+    "name": "Sprott Nickel Miners ETF",
+    "symbol": "NIKL",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "sprott-uranium-miners-etf": {
+    "name": "Sprott Uranium Miners ETF",
+    "symbol": "URNM",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "state-street-energy-select-sector-spdr-fund": {
+    "name": "State Street Energy Select Sector SPDR Fund",
+    "symbol": "XLE",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "state-street-spdr-s-p-oil-gas-exploration-production-etf": {
+    "name": "State Street SPDR S&P Oil & Gas Exploration & Production ETF",
+    "symbol": "XOP",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "tradr-2x-long-sndk-daily-etf": {
+    "name": "Tradr 2X Long SNDK Daily ETF",
+    "symbol": "SNXX",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "united-states-oil-fund": {
+    "name": "United States Oil Fund",
+    "symbol": "USO",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "us-brent-oil-fund": {
+    "name": "US Brent Oil Fund",
+    "symbol": "BNO",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "us-copper-index-fund": {
+    "name": "US Copper Index Fund",
+    "symbol": "CPER",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "us-natural-gas-fund": {
+    "name": "US Natural Gas Fund",
+    "symbol": "UNG",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vaneck-agribusiness-etf": {
+    "name": "VanEck Agribusiness ETF",
+    "symbol": "MOO",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vaneck-clo-etf": {
+    "name": "VanEck CLO ETF",
+    "symbol": "CLOI",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vaneck-gold-miners-etf": {
+    "name": "VanEck Gold Miners ETF",
+    "symbol": "GDX",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vaneck-oil-services-etf": {
+    "name": "VanEck Oil Services ETF",
+    "symbol": "OIH",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vaneck-rare-earth-and-strategic-metals-etf": {
+    "name": "VanEck Rare Earth and Strategic Metals ETF",
+    "symbol": "REMX",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vaneck-semiconductor-etf": {
+    "name": "VanEck Semiconductor ETF",
+    "symbol": "SMH",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vaneck-uranium-and-nuclear": {
+    "name": "VanEck Uranium and Nuclear",
+    "symbol": "NLR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vanguard-energy-etf": {
+    "name": "Vanguard Energy ETF",
+    "symbol": "VDE",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vanguard-ftse-europe-etf": {
+    "name": "Vanguard FTSE Europe ETF",
+    "symbol": "VGK",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vanguard-growth-etf": {
+    "name": "Vanguard Growth ETF",
+    "symbol": "VUG",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vanguard-real-estate-etf": {
+    "name": "Vanguard Real Estate ETF",
+    "symbol": "VNQ",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vanguard-s-p-500-etf": {
+    "name": "Vanguard S&P 500 ETF",
+    "symbol": "VOO",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vanguard-total-international-stock-etf": {
+    "name": "Vanguard Total International Stock ETF",
+    "symbol": "VXUS",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vanguard-total-stock-market-etf": {
+    "name": "Vanguard Total Stock Market ETF",
+    "symbol": "VTI",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vanguard-total-world": {
+    "name": "Vanguard Total World",
+    "symbol": "VT",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "vanguard-value-etf": {
+    "name": "Vanguard Value ETF",
+    "symbol": "VTV",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "wisdomtree-floating-rate-treasury-fund": {
+    "name": "WisdomTree Floating Rate Treasury Fund",
+    "symbol": "USFR",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "wisdomtree-us-quality-dividend-growth-fund": {
+    "name": "WisdomTree US Quality Dividend Growth Fund",
+    "symbol": "DGRW",
+    "assetClass": "etf",
+    "finnhubName": null,
+    "status": "no_profile"
+  },
+  "1-800-flowers-com": {
+    "name": "1-800-Flowers.Com",
+    "symbol": "FLWS",
+    "assetClass": "stock",
+    "finnhubName": "1-800-FLOWERS.COM, Inc.",
+    "status": "match"
+  },
+  "3m": {
+    "name": "3M",
+    "symbol": "MMM",
+    "assetClass": "stock",
+    "finnhubName": "3M Company",
+    "status": "match"
+  },
+  "aaon": {
+    "name": "AAON",
+    "symbol": "AAON",
+    "assetClass": "stock",
+    "finnhubName": "AAON, Inc.",
+    "status": "match"
+  },
+  "abbott": {
+    "name": "Abbott",
+    "symbol": "ABT",
+    "assetClass": "stock",
+    "finnhubName": "Abbott Laboratories",
+    "status": "match"
+  },
+  "abbvie": {
+    "name": "AbbVie",
+    "symbol": "ABBV",
+    "assetClass": "stock",
+    "finnhubName": "AbbVie Inc.",
+    "status": "match"
+  },
+  "accenture": {
+    "name": "Accenture",
+    "symbol": "ACN",
+    "assetClass": "stock",
+    "finnhubName": "Accenture PLC",
+    "status": "match"
+  },
+  "acm-research": {
+    "name": "ACM Research",
+    "symbol": "ACMR",
+    "assetClass": "stock",
+    "finnhubName": "ACM Research, Inc.",
+    "status": "match"
+  },
+  "adobe": {
+    "name": "Adobe",
+    "symbol": "ADBE",
+    "assetClass": "stock",
+    "finnhubName": "Adobe Inc",
+    "status": "match"
+  },
+  "advanced-drainage-systems": {
+    "name": "Advanced Drainage Systems",
+    "symbol": "WMS",
+    "assetClass": "stock",
+    "finnhubName": "Advanced Drainage Systems Inc",
+    "status": "match"
+  },
+  "advanced-energy-industries": {
+    "name": "Advanced Energy Industries",
+    "symbol": "AEIS",
+    "assetClass": "stock",
+    "finnhubName": "Advanced Energy Industries, Inc.",
+    "status": "match"
+  },
+  "aehr-test-systems": {
+    "name": "Aehr Test Systems",
+    "symbol": "AEHR",
+    "assetClass": "stock",
+    "finnhubName": "Aehr Test Systems",
+    "status": "match"
+  },
+  "affirm-holdings": {
+    "name": "Affirm Holdings",
+    "symbol": "AFRM",
+    "assetClass": "stock",
+    "finnhubName": "Affirm Holdings, Inc.",
+    "status": "match"
+  },
+  "aflac": {
+    "name": "Aflac",
+    "symbol": "AFL",
+    "assetClass": "stock",
+    "finnhubName": "Aflac Incorporated",
+    "status": "match"
+  },
+  "agilent-technologies": {
+    "name": "Agilent Technologies",
+    "symbol": "A",
+    "assetClass": "stock",
+    "finnhubName": "Agilent Technologies Inc",
+    "status": "match"
+  },
+  "agnc-investment-corp": {
+    "name": "AGNC Investment Corp.",
+    "symbol": "AGNC",
+    "assetClass": "stock",
+    "finnhubName": "AGNC Investment Corp.",
+    "status": "match"
+  },
+  "air-products-and-chemicals": {
+    "name": "Air Products and Chemicals",
+    "symbol": "APD",
+    "assetClass": "stock",
+    "finnhubName": "Air Products and Chemicals, Inc.",
+    "status": "match"
+  },
+  "airbnb": {
+    "name": "Airbnb",
+    "symbol": "ABNB",
+    "assetClass": "stock",
+    "finnhubName": "Airbnb, Inc.",
+    "status": "match"
+  },
+  "akamai-technologies": {
+    "name": "Akamai Technologies",
+    "symbol": "AKAM",
+    "assetClass": "stock",
+    "finnhubName": "Akamai Technologies Inc",
+    "status": "match"
+  },
+  "albemarle": {
+    "name": "Albemarle",
+    "symbol": "ALB",
+    "assetClass": "stock",
+    "finnhubName": "Albemarle Corp",
+    "status": "match"
+  },
+  "alcoa": {
+    "name": "Alcoa",
+    "symbol": "AA",
+    "assetClass": "stock",
+    "finnhubName": "Alcoa Corp",
+    "status": "match"
+  },
+  "alibaba": {
+    "name": "Alibaba - ADR",
+    "symbol": "BABA",
+    "assetClass": "stock",
+    "finnhubName": "Alibaba Group Holding Limited",
+    "status": "match"
+  },
+  "align-technology": {
+    "name": "Align Technology",
+    "symbol": "ALGN",
+    "assetClass": "stock",
+    "finnhubName": "Align Technology, Inc.",
+    "status": "match"
+  },
+  "alliant-energy": {
+    "name": "Alliant Energy",
+    "symbol": "LNT",
+    "assetClass": "stock",
+    "finnhubName": "Alliant Energy Corp",
+    "status": "match"
+  },
+  "allison-transmission-holdings": {
+    "name": "Allison Transmission Holdings",
+    "symbol": "ALSN",
+    "assetClass": "stock",
+    "finnhubName": "Allison Transmission Holdings, Inc.",
+    "status": "match"
+  },
+  "allstate": {
+    "name": "Allstate",
+    "symbol": "ALL",
+    "assetClass": "stock",
+    "finnhubName": "Allstate Corp",
+    "status": "match"
+  },
+  "ally-financial": {
+    "name": "Ally Financial",
+    "symbol": "ALLY",
+    "assetClass": "stock",
+    "finnhubName": "Ally Financial Inc",
+    "status": "match"
+  },
+  "alnylam-pharmaceuticals": {
+    "name": "Alnylam Pharmaceuticals",
+    "symbol": "ALNY",
+    "assetClass": "stock",
+    "finnhubName": "Alnylam Pharmaceuticals, Inc.",
+    "status": "match"
+  },
+  "alpha-and-omega-semiconductor": {
+    "name": "Alpha and Omega Semiconductor",
+    "symbol": "AOSL",
+    "assetClass": "stock",
+    "finnhubName": "Alpha and Omega Semiconductor Limited",
+    "status": "match"
+  },
+  "alphabet-class-a": {
+    "name": "Alphabet Class A",
+    "symbol": "GOOGL",
+    "assetClass": "stock",
+    "finnhubName": "Alphabet Inc.",
+    "status": "match"
+  },
+  "alphabet-class-c": {
+    "name": "Alphabet Class C",
+    "symbol": "GOOG",
+    "assetClass": "stock",
+    "finnhubName": "Alphabet Inc.",
+    "status": "match"
+  },
+  "altria": {
+    "name": "Altria",
+    "symbol": "MO",
+    "assetClass": "stock",
+    "finnhubName": "Altria Group Inc",
+    "status": "match"
+  },
+  "amazon": {
+    "name": "Amazon",
+    "symbol": "AMZN",
+    "assetClass": "stock",
+    "finnhubName": "Amazon.com Inc",
+    "status": "match"
+  },
+  "amber": {
+    "name": "Amber",
+    "symbol": "AMBR",
+    "assetClass": "stock",
+    "finnhubName": "Amber International Holding Ltd",
+    "status": "match"
+  },
+  "amc-entertainment": {
+    "name": "AMC Entertainment",
+    "symbol": "AMC",
+    "assetClass": "stock",
+    "finnhubName": "AMC Entertainment Holdings, Inc.",
+    "status": "match"
+  },
+  "amd": {
+    "name": "Advanced Micro Devices",
+    "symbol": "AMD",
+    "assetClass": "stock",
+    "finnhubName": "Advanced Micro Devices, Inc.",
+    "status": "match"
+  },
+  "ameren": {
+    "name": "Ameren",
+    "symbol": "AEE",
+    "assetClass": "stock",
+    "finnhubName": "Ameren Corporation",
+    "status": "match"
+  },
+  "american-airlines-group": {
+    "name": "American Airlines Group",
+    "symbol": "AAL",
+    "assetClass": "stock",
+    "finnhubName": "American Airlines Group Inc.",
+    "status": "match"
+  },
+  "american-electric-power": {
+    "name": "American Electric Power",
+    "symbol": "AEP",
+    "assetClass": "stock",
+    "finnhubName": "American Electric Power Company Inc",
+    "status": "match"
+  },
+  "american-express": {
+    "name": "American Express",
+    "symbol": "AXP",
+    "assetClass": "stock",
+    "finnhubName": "American Express Company",
+    "status": "match"
+  },
+  "american-financial-group": {
+    "name": "American Financial Group",
+    "symbol": "AFG",
+    "assetClass": "stock",
+    "finnhubName": "American Financial Group, Inc.",
+    "status": "match"
+  },
+  "american-healthcare-reit": {
+    "name": "American Healthcare REIT",
+    "symbol": "AHR",
+    "assetClass": "stock",
+    "finnhubName": "American Healthcare REIT, Inc.",
+    "status": "match"
+  },
+  "american-homes-4-rent": {
+    "name": "American Homes 4 Rent",
+    "symbol": "AMH",
+    "assetClass": "stock",
+    "finnhubName": "American Homes 4 Rent",
+    "status": "match"
+  },
+  "american-international": {
+    "name": "American International",
+    "symbol": "AIG",
+    "assetClass": "stock",
+    "finnhubName": "American International Group, Inc.",
+    "status": "match"
+  },
+  "american-tower": {
+    "name": "American Tower",
+    "symbol": "AMT",
+    "assetClass": "stock",
+    "finnhubName": "American Tower Corporation",
+    "status": "match"
+  },
+  "american-water-works": {
+    "name": "American Water Works",
+    "symbol": "AWK",
+    "assetClass": "stock",
+    "finnhubName": "American Water Works Company, Inc.",
+    "status": "match"
+  },
+  "ameriprise-financial": {
+    "name": "Ameriprise Financial",
+    "symbol": "AMP",
+    "assetClass": "stock",
+    "finnhubName": "Ameriprise Financial Inc",
+    "status": "match"
+  },
+  "ametek": {
+    "name": "AMETEK",
+    "symbol": "AME",
+    "assetClass": "stock",
+    "finnhubName": "AMETEK Inc",
+    "status": "match"
+  },
+  "amgen": {
+    "name": "Amgen",
+    "symbol": "AMGN",
+    "assetClass": "stock",
+    "finnhubName": "Amgen Inc",
+    "status": "match"
+  },
+  "amkor-technology": {
+    "name": "Amkor Technology",
+    "symbol": "AMKR",
+    "assetClass": "stock",
+    "finnhubName": "Amkor Technology, Inc.",
+    "status": "match"
+  },
+  "amphenol": {
+    "name": "Amphenol",
+    "symbol": "APH",
+    "assetClass": "stock",
+    "finnhubName": "Amphenol Corp",
+    "status": "match"
+  },
+  "analog-devices": {
+    "name": "Analog Devices",
+    "symbol": "ADI",
+    "assetClass": "stock",
+    "finnhubName": "Analog Devices, Inc.",
+    "status": "match"
+  },
+  "annaly-capital-management": {
+    "name": "Annaly Capital Management.",
+    "symbol": "NLY",
+    "assetClass": "stock",
+    "finnhubName": "Annaly Capital Management, Inc.",
+    "status": "match"
+  },
+  "antero-midstream-corporation": {
+    "name": "Antero Midstream Corporation",
+    "symbol": "AM",
+    "assetClass": "stock",
+    "finnhubName": "Antero Midstream Corporation",
+    "status": "match"
+  },
+  "antero-resources-corporation": {
+    "name": "Antero Resources Corporation",
+    "symbol": "AR",
+    "assetClass": "stock",
+    "finnhubName": "Antero Resources Corporation",
+    "status": "match"
+  },
+  "anthropic": {
+    "name": "Anthropic",
+    "symbol": "ANT",
+    "assetClass": "stock",
+    "finnhubName": "Anthropic, PBC",
+    "status": "match"
+  },
+  "apa": {
+    "name": "APA",
+    "symbol": "APA",
+    "assetClass": "stock",
+    "finnhubName": "APA Corporation",
+    "status": "match"
+  },
+  "api": {
+    "name": "APi",
+    "symbol": "APG",
+    "assetClass": "stock",
+    "finnhubName": "APi Group Corporation",
+    "status": "match"
+  },
+  "apollo-global-management": {
+    "name": "Apollo Global Management",
+    "symbol": "APO",
+    "assetClass": "stock",
+    "finnhubName": "Apollo Global Management, Inc.",
+    "status": "match"
+  },
+  "apple": {
+    "name": "Apple",
+    "symbol": "AAPL",
+    "assetClass": "stock",
+    "finnhubName": "Apple Inc.",
+    "status": "match"
+  },
+  "applied-digital": {
+    "name": "Applied Digital",
+    "symbol": "APLD",
+    "assetClass": "stock",
+    "finnhubName": "Applied Digital Corporation",
+    "status": "match"
+  },
+  "applied-industrial-technologies": {
+    "name": "Applied Industrial Technologies",
+    "symbol": "AIT",
+    "assetClass": "stock",
+    "finnhubName": "Applied Industrial Technologies, Inc.",
+    "status": "match"
+  },
+  "applied-materials": {
+    "name": "Applied Materials",
+    "symbol": "AMAT",
+    "assetClass": "stock",
+    "finnhubName": "Applied Materials Inc",
+    "status": "match"
+  },
+  "applied-optoelectronics": {
+    "name": "Applied Optoelectronics",
+    "symbol": "AAOI",
+    "assetClass": "stock",
+    "finnhubName": "Applied Optoelectronics, Inc.",
+    "status": "match"
+  },
+  "applovin": {
+    "name": "AppLovin",
+    "symbol": "APP",
+    "assetClass": "stock",
+    "finnhubName": "AppLovin Corporation",
+    "status": "match"
+  },
+  "aramark": {
+    "name": "Aramark",
+    "symbol": "ARMK",
+    "assetClass": "stock",
+    "finnhubName": "Aramark",
+    "status": "match"
+  },
+  "archer-aviation": {
+    "name": "Archer Aviation",
+    "symbol": "ACHR",
+    "assetClass": "stock",
+    "finnhubName": "Archer Aviation Inc.",
+    "status": "match"
+  },
+  "archer-daniels-midland": {
+    "name": "Archer-Daniels-Midland",
+    "symbol": "ADM",
+    "assetClass": "stock",
+    "finnhubName": "Archer-Daniels-Midland Co",
+    "status": "match"
+  },
+  "ares-management": {
+    "name": "Ares Management",
+    "symbol": "ARES",
+    "assetClass": "stock",
+    "finnhubName": "Ares Management Corporation",
+    "status": "match"
+  },
+  "arista-networks": {
+    "name": "Arista Networks",
+    "symbol": "ANET",
+    "assetClass": "stock",
+    "finnhubName": "Arista Networks, Inc.",
+    "status": "match"
+  },
+  "arm-holdings-plc": {
+    "name": "Arm Holdings plc",
+    "symbol": "ARM",
+    "assetClass": "stock",
+    "finnhubName": "ARM Holdings PLC",
+    "status": "match"
+  },
+  "arqit-quantum": {
+    "name": "Arqit Quantum",
+    "symbol": "ARQQ",
+    "assetClass": "stock",
+    "finnhubName": "Arqit Quantum Inc",
+    "status": "match"
+  },
+  "arrow-electronics": {
+    "name": "Arrow Electronics",
+    "symbol": "ARW",
+    "assetClass": "stock",
+    "finnhubName": "Arrow Electronics, Inc.",
+    "status": "match"
+  },
+  "arrowhead-pharmaceuticals": {
+    "name": "Arrowhead Pharmaceuticals",
+    "symbol": "ARWR",
+    "assetClass": "stock",
+    "finnhubName": "Arrowhead Pharmaceuticals, Inc.",
+    "status": "match"
+  },
+  "arteris": {
+    "name": "Arteris",
+    "symbol": "AIP",
+    "assetClass": "stock",
+    "finnhubName": "Arteris Inc",
+    "status": "match"
+  },
+  "arthur-j-gallagher": {
+    "name": "Arthur J. Gallagher",
+    "symbol": "AJG",
+    "assetClass": "stock",
+    "finnhubName": "Arthur J. Gallagher & Co.",
+    "status": "match"
+  },
+  "asml-holding-nv": {
+    "name": "ASML Holding NV",
+    "symbol": "ASML",
+    "assetClass": "stock",
+    "finnhubName": "ASML Holding NV",
+    "status": "match"
+  },
+  "assurant": {
+    "name": "Assurant",
+    "symbol": "AIZ",
+    "assetClass": "stock",
+    "finnhubName": "Assurant Inc",
+    "status": "match"
+  },
+  "ast-spacemobile": {
+    "name": "AST SpaceMobile",
+    "symbol": "ASTS",
+    "assetClass": "stock",
+    "finnhubName": "AST SpaceMobile, Inc.",
+    "status": "match"
+  },
+  "astera-labs": {
+    "name": "Astera Labs",
+    "symbol": "ALAB",
+    "assetClass": "stock",
+    "finnhubName": "Astera Labs, Inc.",
+    "status": "match"
+  },
+  "astrazeneca": {
+    "name": "AstraZeneca",
+    "symbol": "AZN",
+    "assetClass": "stock",
+    "finnhubName": "AstraZeneca PLC",
+    "status": "match"
+  },
+  "at-t": {
+    "name": "AT&T",
+    "symbol": "T",
+    "assetClass": "stock",
+    "finnhubName": "AT&T Inc.",
+    "status": "match"
+  },
+  "ati": {
+    "name": "ATI",
+    "symbol": "ATI",
+    "assetClass": "stock",
+    "finnhubName": "ATI Inc.",
+    "status": "match"
+  },
+  "atkore": {
+    "name": "Atkore",
+    "symbol": "ATKR",
+    "assetClass": "stock",
+    "finnhubName": "Atkore Inc.",
+    "status": "match"
+  },
+  "atlassian": {
+    "name": "Atlassian",
+    "symbol": "TEAM",
+    "assetClass": "stock",
+    "finnhubName": "Atlassian Corp",
+    "status": "match"
+  },
+  "atmos-energy": {
+    "name": "Atmos Energy",
+    "symbol": "ATO",
+    "assetClass": "stock",
+    "finnhubName": "Atmos Energy Corporation",
+    "status": "match"
+  },
+  "aurora-innovation": {
+    "name": "Aurora Innovation",
+    "symbol": "AUR",
+    "assetClass": "stock",
+    "finnhubName": "Aurora Innovation, Inc.",
+    "status": "match"
+  },
+  "autodesk": {
+    "name": "Autodesk",
+    "symbol": "ADSK",
+    "assetClass": "stock",
+    "finnhubName": "Autodesk, Inc.",
+    "status": "match"
+  },
+  "automatic-data-processing": {
+    "name": "Automatic Data Processing",
+    "symbol": "ADP",
+    "assetClass": "stock",
+    "finnhubName": "Automatic Data Processing Inc",
+    "status": "match"
+  },
+  "autozone": {
+    "name": "AutoZone",
+    "symbol": "AZO",
+    "assetClass": "stock",
+    "finnhubName": "AutoZone, Inc.",
+    "status": "match"
+  },
+  "avalonbay-communities": {
+    "name": "AvalonBay Communities",
+    "symbol": "AVB",
+    "assetClass": "stock",
+    "finnhubName": "AvalonBay Communities, Inc.",
+    "status": "match"
+  },
+  "avery-dennison": {
+    "name": "Avery Dennison",
+    "symbol": "AVY",
+    "assetClass": "stock",
+    "finnhubName": "Avery Dennison Corp",
+    "status": "match"
+  },
+  "axcelis-technologies": {
+    "name": "Axcelis Technologies",
+    "symbol": "ACLS",
+    "assetClass": "stock",
+    "finnhubName": "Axcelis Technologies, Inc.",
+    "status": "match"
+  },
+  "axon-enterprise": {
+    "name": "Axon Enterprise",
+    "symbol": "AXON",
+    "assetClass": "stock",
+    "finnhubName": "Axon Enterprise, Inc.",
+    "status": "match"
+  },
+  "axsome-therapeutics": {
+    "name": "Axsome Therapeutics",
+    "symbol": "AXSM",
+    "assetClass": "stock",
+    "finnhubName": "Axsome Therapeutics, Inc.",
+    "status": "match"
+  },
+  "axt": {
+    "name": "AXT",
+    "symbol": "AXTI",
+    "assetClass": "stock",
+    "finnhubName": "AXT, Inc.",
+    "status": "match"
+  },
+  "b2gold": {
+    "name": "B2Gold",
+    "symbol": "BTG",
+    "assetClass": "stock",
+    "finnhubName": "B2Gold Corp",
+    "status": "match"
+  },
+  "baidu": {
+    "name": "Baidu",
+    "symbol": "BIDU",
+    "assetClass": "stock",
+    "finnhubName": "Baidu, Inc.",
+    "status": "match"
+  },
+  "baker-hughes": {
+    "name": "Baker Hughes",
+    "symbol": "BKR",
+    "assetClass": "stock",
+    "finnhubName": "Baker Hughes Company",
+    "status": "match"
+  },
+  "ball": {
+    "name": "Ball",
+    "symbol": "BALL",
+    "assetClass": "stock",
+    "finnhubName": "Ball Corp",
+    "status": "match"
+  },
+  "bank-of-america": {
+    "name": "Bank of America",
+    "symbol": "BAC",
+    "assetClass": "stock",
+    "finnhubName": "Bank of America Corporation",
+    "status": "match"
+  },
+  "bank-of-new-york-mellon": {
+    "name": "Bank of New York Mellon",
+    "symbol": "BNY",
+    "assetClass": "stock",
+    "finnhubName": "Bank of New York Mellon Corp",
+    "status": "match"
+  },
+  "baxter-international-inc": {
+    "name": "Baxter International Inc.",
+    "symbol": "BAX",
+    "assetClass": "stock",
+    "finnhubName": "Baxter International Inc.",
+    "status": "match"
+  },
+  "becton-dickinson": {
+    "name": "Becton Dickinson",
+    "symbol": "BDX",
+    "assetClass": "stock",
+    "finnhubName": "Becton Dickinson and Co",
+    "status": "match"
+  },
+  "bending-spoons": {
+    "name": "Bending Spoons",
+    "symbol": "BSP",
+    "assetClass": "stock",
+    "finnhubName": "Bending Spoons SpA",
+    "status": "match"
+  },
+  "bentley-systems-incorporated": {
+    "name": "Bentley Systems, Incorporated",
+    "symbol": "BSY",
+    "assetClass": "stock",
+    "finnhubName": "Bentley Systems, Incorporated",
+    "status": "match"
+  },
+  "berkshire-hathaway": {
+    "name": "Berkshire Hathaway",
+    "symbol": "BRK.B",
+    "assetClass": "stock",
+    "finnhubName": "Berkshire Hathaway Inc",
+    "status": "match"
+  },
+  "best-buy": {
+    "name": "Best Buy",
+    "symbol": "BBY",
+    "assetClass": "stock",
+    "finnhubName": "Best Buy Co., Inc.",
+    "status": "match"
+  },
+  "better-home-finance-holding-co": {
+    "name": "Better Home & Finance Holding Co",
+    "symbol": "BETR",
+    "assetClass": "stock",
+    "finnhubName": "Better Home & Finance Holding Co",
+    "status": "match"
+  },
+  "bigbear-ai-holdings": {
+    "name": "BigBear.ai Holdings",
+    "symbol": "BBAI",
+    "assetClass": "stock",
+    "finnhubName": "BigBear.ai Holdings, Inc.",
+    "status": "match"
+  },
+  "bilibili": {
+    "name": "Bilibili",
+    "symbol": "BILI",
+    "assetClass": "stock",
+    "finnhubName": "Bilibili Inc",
+    "status": "match"
+  },
+  "biogen": {
+    "name": "Biogen",
+    "symbol": "BIIB",
+    "assetClass": "stock",
+    "finnhubName": "Biogen Inc.",
+    "status": "match"
+  },
+  "biomarin-pharmaceutical-inc": {
+    "name": "BioMarin Pharmaceutical Inc.",
+    "symbol": "BMRN",
+    "assetClass": "stock",
+    "finnhubName": "BioMarin Pharmaceutical Inc.",
+    "status": "match"
+  },
+  "biontech-se": {
+    "name": "BioNTech SE",
+    "symbol": "BNTX",
+    "assetClass": "stock",
+    "finnhubName": "Biontech SE",
+    "status": "match"
+  },
+  "bit-digital": {
+    "name": "Bit Digital",
+    "symbol": "BTBT",
+    "assetClass": "stock",
+    "finnhubName": "Bit Digital, Inc.",
+    "status": "match"
+  },
+  "bitdeer-technologies": {
+    "name": "Bitdeer Technologies",
+    "symbol": "BTDR",
+    "assetClass": "stock",
+    "finnhubName": "Bitdeer Technologies Group",
+    "status": "match"
+  },
+  "bitfufu": {
+    "name": "BitFuFu",
+    "symbol": "FUFU",
+    "assetClass": "stock",
+    "finnhubName": "BitFuFu Inc",
+    "status": "match"
+  },
+  "bitgo-holdings": {
+    "name": "BitGo Holdings",
+    "symbol": "BTGO",
+    "assetClass": "stock",
+    "finnhubName": "BitGo Holdings Inc",
+    "status": "match"
+  },
+  "bitmine-immersion-technologies": {
+    "name": "BitMine Immersion Technologies",
+    "symbol": "BMNR",
+    "assetClass": "stock",
+    "finnhubName": "BitMine Immersion Technologies, Inc.",
+    "status": "match"
+  },
+  "bj-s-wholesale-club": {
+    "name": "BJ's Wholesale Club",
+    "symbol": "BJ",
+    "assetClass": "stock",
+    "finnhubName": "BJ's Wholesale Club Holdings, Inc.",
+    "status": "match"
+  },
+  "blackberry": {
+    "name": "BlackBerry",
+    "symbol": "BB",
+    "assetClass": "stock",
+    "finnhubName": "BlackBerry Ltd",
+    "status": "match"
+  },
+  "blackrock-inc": {
+    "name": "Blackrock",
+    "symbol": "BLK",
+    "assetClass": "stock",
+    "finnhubName": "BlackRock, Inc.",
+    "status": "match"
+  },
+  "blackstone": {
+    "name": "Blackstone",
+    "symbol": "BX",
+    "assetClass": "stock",
+    "finnhubName": "Blackstone Inc.",
+    "status": "match"
+  },
+  "block": {
+    "name": "Block",
+    "symbol": "XYZ",
+    "assetClass": "stock",
+    "finnhubName": "Block, Inc.",
+    "status": "match"
+  },
+  "bloom-energy": {
+    "name": "Bloom Energy",
+    "symbol": "BE",
+    "assetClass": "stock",
+    "finnhubName": "Bloom Energy Corporation",
+    "status": "match"
+  },
+  "blue-owl-capital-inc": {
+    "name": "Blue Owl Capital Inc",
+    "symbol": "OWL",
+    "assetClass": "stock",
+    "finnhubName": "Blue Owl Capital Inc.",
+    "status": "match"
+  },
+  "boeing": {
+    "name": "Boeing",
+    "symbol": "BA",
+    "assetClass": "stock",
+    "finnhubName": "Boeing Co",
+    "status": "match"
+  },
+  "booking": {
+    "name": "Booking",
+    "symbol": "BKNG",
+    "assetClass": "stock",
+    "finnhubName": "Booking Holdings Inc.",
+    "status": "match"
+  },
+  "borgwarner": {
+    "name": "BorgWarner",
+    "symbol": "BWA",
+    "assetClass": "stock",
+    "finnhubName": "BorgWarner Inc.",
+    "status": "match"
+  },
+  "boston-scientific": {
+    "name": "Boston Scientific",
+    "symbol": "BSX",
+    "assetClass": "stock",
+    "finnhubName": "Boston Scientific Corporation",
+    "status": "match"
+  },
+  "brera": {
+    "name": "Brera",
+    "symbol": "SLMT",
+    "assetClass": "stock",
+    "finnhubName": "Brera Holdings PLC",
+    "status": "match"
+  },
+  "bridgebio-pharma": {
+    "name": "BridgeBio Pharma",
+    "symbol": "BBIO",
+    "assetClass": "stock",
+    "finnhubName": "BridgeBio Pharma, Inc.",
+    "status": "match"
+  },
+  "bristol-myers-squibb": {
+    "name": "Bristol-Myers Squibb",
+    "symbol": "BMY",
+    "assetClass": "stock",
+    "finnhubName": "Bristol-Myers Squibb Company",
+    "status": "match"
+  },
+  "broadcom": {
+    "name": "Broadcom",
+    "symbol": "AVGO",
+    "assetClass": "stock",
+    "finnhubName": "Broadcom Inc",
+    "status": "match"
+  },
+  "broadridge-financial-solutions": {
+    "name": "Broadridge Financial Solutions",
+    "symbol": "BR",
+    "assetClass": "stock",
+    "finnhubName": "Broadridge Financial Solutions Inc",
+    "status": "match"
+  },
+  "brookfield-asset-management": {
+    "name": "Brookfield Asset Management",
+    "symbol": "BAM",
+    "assetClass": "stock",
+    "finnhubName": "BROOKFIELD ASSET MANAGEMENT LTD",
+    "status": "match"
+  },
+  "brown-brown": {
+    "name": "Brown & Brown",
+    "symbol": "BRO",
+    "assetClass": "stock",
+    "finnhubName": "Brown & Brown Inc",
+    "status": "match"
+  },
+  "bullish": {
+    "name": "Bullish",
+    "symbol": "BLSH",
+    "assetClass": "stock",
+    "finnhubName": "Bullish",
+    "status": "match"
+  },
+  "burlington-stores": {
+    "name": "Burlington Stores",
+    "symbol": "BURL",
+    "assetClass": "stock",
+    "finnhubName": "Burlington Stores, Inc.",
+    "status": "match"
+  },
+  "bwx-technologies": {
+    "name": "BWX Technologies",
+    "symbol": "BWXT",
+    "assetClass": "stock",
+    "finnhubName": "BWX Technologies Inc",
+    "status": "match"
+  },
+  "bxp-boston-properties": {
+    "name": "BXP (Boston Properties)",
+    "symbol": "BXP",
+    "assetClass": "stock",
+    "finnhubName": "BXP, Inc.",
+    "status": "match"
+  },
+  "c-h-robinson-worldwide": {
+    "name": "C.H. Robinson Worldwide",
+    "symbol": "CHRW",
+    "assetClass": "stock",
+    "finnhubName": "C.H. Robinson Worldwide, Inc.",
+    "status": "match"
+  },
+  "c3-ai": {
+    "name": "C3.ai",
+    "symbol": "AI",
+    "assetClass": "stock",
+    "finnhubName": "C3.ai, Inc.",
+    "status": "match"
+  },
+  "caci-international-inc": {
+    "name": "CACI International Inc",
+    "symbol": "CACI",
+    "assetClass": "stock",
+    "finnhubName": "CACI International Inc",
+    "status": "match"
+  },
+  "cadence-design-systems": {
+    "name": "Cadence Design Systems",
+    "symbol": "CDNS",
+    "assetClass": "stock",
+    "finnhubName": "Cadence Design Systems, Inc.",
+    "status": "match"
+  },
+  "camden-property-trust": {
+    "name": "Camden Property Trust",
+    "symbol": "CPT",
+    "assetClass": "stock",
+    "finnhubName": "Camden Property Trust",
+    "status": "match"
+  },
+  "cameco": {
+    "name": "Cameco",
+    "symbol": "CCJ",
+    "assetClass": "stock",
+    "finnhubName": "Cameco Corporation",
+    "status": "match"
+  },
+  "camtek": {
+    "name": "Camtek",
+    "symbol": "CAMT",
+    "assetClass": "stock",
+    "finnhubName": "Camtek Ltd.",
+    "status": "match"
+  },
+  "capital-one": {
+    "name": "Capital One",
+    "symbol": "COF",
+    "assetClass": "stock",
+    "finnhubName": "Capital One Financial Corp",
+    "status": "match"
+  },
+  "capricor-therapeutics": {
+    "name": "Capricor Therapeutics",
+    "symbol": "CAPR",
+    "assetClass": "stock",
+    "finnhubName": "Capricor Therapeutics, Inc.",
+    "status": "match"
+  },
+  "cardinal-health": {
+    "name": "Cardinal Health",
+    "symbol": "CAH",
+    "assetClass": "stock",
+    "finnhubName": "Cardinal Health, Inc.",
+    "status": "match"
+  },
+  "caris-life-sciences": {
+    "name": "Caris Life Sciences",
+    "symbol": "CAI",
+    "assetClass": "stock",
+    "finnhubName": "Caris Life Sciences, Inc.",
+    "status": "match"
+  },
+  "carlisle-companies": {
+    "name": "Carlisle Companies",
+    "symbol": "CSL",
+    "assetClass": "stock",
+    "finnhubName": "Carlisle Companies Incorporated",
+    "status": "match"
+  },
+  "carpenter-technology": {
+    "name": "Carpenter Technology",
+    "symbol": "CRS",
+    "assetClass": "stock",
+    "finnhubName": "Carpenter Technology Corporation",
+    "status": "match"
+  },
+  "carrier-global": {
+    "name": "Carrier Global",
+    "symbol": "CARR",
+    "assetClass": "stock",
+    "finnhubName": "Carrier Global Corporation",
+    "status": "match"
+  },
+  "carvana": {
+    "name": "Carvana",
+    "symbol": "CVNA",
+    "assetClass": "stock",
+    "finnhubName": "Carvana Co",
+    "status": "match"
+  },
+  "casey-s-general-stores": {
+    "name": "Casey's General Stores",
+    "symbol": "CASY",
+    "assetClass": "stock",
+    "finnhubName": "Caseys General Stores Inc",
+    "status": "match"
+  },
+  "caterpillar": {
+    "name": "Caterpillar",
+    "symbol": "CAT",
+    "assetClass": "stock",
+    "finnhubName": "Caterpillar Inc",
+    "status": "match"
+  },
+  "cboe-global-markets": {
+    "name": "Cboe Global Markets",
+    "symbol": "CBOE",
+    "assetClass": "stock",
+    "finnhubName": "Cboe Global Markets Inc",
+    "status": "match"
+  },
+  "cbre": {
+    "name": "CBRE",
+    "symbol": "CBRE",
+    "assetClass": "stock",
+    "finnhubName": "CBRE Group, Inc.",
+    "status": "match"
+  },
+  "cdw": {
+    "name": "CDW",
+    "symbol": "CDW",
+    "assetClass": "stock",
+    "finnhubName": "CDW Corporation",
+    "status": "match"
+  },
+  "celestica": {
+    "name": "Celestica",
+    "symbol": "CLS",
+    "assetClass": "stock",
+    "finnhubName": "Celestica Inc",
+    "status": "match"
+  },
+  "cencora": {
+    "name": "Cencora",
+    "symbol": "COR",
+    "assetClass": "stock",
+    "finnhubName": "Cencora, Inc.",
+    "status": "match"
+  },
+  "centene": {
+    "name": "Centene",
+    "symbol": "CNC",
+    "assetClass": "stock",
+    "finnhubName": "Centene Corp",
+    "status": "match"
+  },
+  "centerpoint-energy": {
+    "name": "CenterPoint Energy",
+    "symbol": "CNP",
+    "assetClass": "stock",
+    "finnhubName": "CenterPoint Energy, Inc.",
+    "status": "match"
+  },
+  "cerebras-systems": {
+    "name": "Cerebras Systems",
+    "symbol": "CBRS",
+    "assetClass": "stock",
+    "finnhubName": "Cerebras Systems Inc",
+    "status": "match"
+  },
+  "ceva": {
+    "name": "CEVA",
+    "symbol": "CEVA",
+    "assetClass": "stock",
+    "finnhubName": "Ceva, Inc.",
+    "status": "match"
+  },
+  "cf-industries": {
+    "name": "CF Industries",
+    "symbol": "CF",
+    "assetClass": "stock",
+    "finnhubName": "CF Industries Holdings Inc",
+    "status": "match"
+  },
+  "charles-schwab": {
+    "name": "Charles Schwab",
+    "symbol": "SCHW",
+    "assetClass": "stock",
+    "finnhubName": "The Charles Schwab Corporation",
+    "status": "match"
+  },
+  "charter-communications": {
+    "name": "Charter Communications",
+    "symbol": "CHTR",
+    "assetClass": "stock",
+    "finnhubName": "Charter Communications, Inc.",
+    "status": "match"
+  },
+  "cheniere-energy": {
+    "name": "Cheniere Energy",
+    "symbol": "LNG",
+    "assetClass": "stock",
+    "finnhubName": "Cheniere Energy, Inc.",
+    "status": "match"
+  },
+  "chevron": {
+    "name": "Chevron",
+    "symbol": "CVX",
+    "assetClass": "stock",
+    "finnhubName": "Chevron Corporation",
+    "status": "match"
+  },
+  "chipotle": {
+    "name": "Chipotle",
+    "symbol": "CMG",
+    "assetClass": "stock",
+    "finnhubName": "Chipotle Mexican Grill, Inc.",
+    "status": "match"
+  },
+  "church-dwight": {
+    "name": "Church & Dwight",
+    "symbol": "CHD",
+    "assetClass": "stock",
+    "finnhubName": "Church & Dwight Co Inc",
+    "status": "match"
+  },
+  "ciena": {
+    "name": "Ciena",
+    "symbol": "CIEN",
+    "assetClass": "stock",
+    "finnhubName": "Ciena Corporation",
+    "status": "match"
+  },
+  "cincinnati-financial": {
+    "name": "Cincinnati Financial",
+    "symbol": "CINF",
+    "assetClass": "stock",
+    "finnhubName": "Cincinnati Financial Corporation",
+    "status": "match"
+  },
+  "cintas": {
+    "name": "Cintas",
+    "symbol": "CTAS",
+    "assetClass": "stock",
+    "finnhubName": "Cintas Corporation",
+    "status": "match"
+  },
+  "cipher-mining": {
+    "name": "Cipher Mining",
+    "symbol": "CIFR",
+    "assetClass": "stock",
+    "finnhubName": "Cipher Digital Inc",
+    "status": "match"
+  },
+  "circle-internet-group": {
+    "name": "Circle Internet Group",
+    "symbol": "CRCL",
+    "assetClass": "stock",
+    "finnhubName": "Circle Internet Group, Inc",
+    "status": "match"
+  },
+  "cisco-systems": {
+    "name": "Cisco Systems",
+    "symbol": "CSCO",
+    "assetClass": "stock",
+    "finnhubName": "Cisco Systems Inc",
+    "status": "match"
+  },
+  "citigroup": {
+    "name": "Citigroup",
+    "symbol": "C",
+    "assetClass": "stock",
+    "finnhubName": "Citigroup Inc.",
+    "status": "match"
+  },
+  "citizens-financial": {
+    "name": "Citizens Financial",
+    "symbol": "CFG",
+    "assetClass": "stock",
+    "finnhubName": "Citizens Financial Group Inc",
+    "status": "match"
+  },
+  "clean-harbors": {
+    "name": "Clean Harbors",
+    "symbol": "CLH",
+    "assetClass": "stock",
+    "finnhubName": "Clean Harbors Inc",
+    "status": "match"
+  },
+  "cleanspark": {
+    "name": "CleanSpark",
+    "symbol": "CLSK",
+    "assetClass": "stock",
+    "finnhubName": "CleanSpark, Inc.",
+    "status": "match"
+  },
+  "cleveland-cliffs": {
+    "name": "Cleveland-Cliffs",
+    "symbol": "CLF",
+    "assetClass": "stock",
+    "finnhubName": "Cleveland-Cliffs Inc",
+    "status": "match"
+  },
+  "clorox": {
+    "name": "Clorox",
+    "symbol": "CLX",
+    "assetClass": "stock",
+    "finnhubName": "The Clorox Company",
+    "status": "match"
+  },
+  "cloudflare": {
+    "name": "Cloudflare",
+    "symbol": "NET",
+    "assetClass": "stock",
+    "finnhubName": "Cloudflare, Inc.",
+    "status": "match"
+  },
+  "cme-group": {
+    "name": "CME Group",
+    "symbol": "CME",
+    "assetClass": "stock",
+    "finnhubName": "CME Group Inc.",
+    "status": "match"
+  },
+  "cms-energy": {
+    "name": "CMS Energy",
+    "symbol": "CMS",
+    "assetClass": "stock",
+    "finnhubName": "CMS Energy Corporation",
+    "status": "match"
+  },
+  "cna-financial-corporation": {
+    "name": "CNA Financial Corporation",
+    "symbol": "CNA",
+    "assetClass": "stock",
+    "finnhubName": "CNA Financial Corp",
+    "status": "match"
+  },
+  "coca-cola": {
+    "name": "Coca-Cola",
+    "symbol": "KO",
+    "assetClass": "stock",
+    "finnhubName": "Coca-Cola Co",
+    "status": "match"
+  },
+  "coeur-mining": {
+    "name": "Coeur Mining",
+    "symbol": "CDE",
+    "assetClass": "stock",
+    "finnhubName": "Coeur Mining, Inc.",
+    "status": "match"
+  },
+  "cognizant-technology-solutions": {
+    "name": "Cognizant Technology Solutions",
+    "symbol": "CTSH",
+    "assetClass": "stock",
+    "finnhubName": "Cognizant Technology Solutions Corporation",
+    "status": "match"
+  },
+  "coherent": {
+    "name": "Coherent",
+    "symbol": "COHR",
+    "assetClass": "stock",
+    "finnhubName": "Coherent Corp.",
+    "status": "match"
+  },
+  "cohu": {
+    "name": "Cohu",
+    "symbol": "COHU",
+    "assetClass": "stock",
+    "finnhubName": "Cohu, Inc.",
+    "status": "match"
+  },
+  "coinbase": {
+    "name": "Coinbase",
+    "symbol": "COIN",
+    "assetClass": "stock",
+    "finnhubName": "Coinbase Global, Inc.",
+    "status": "match"
+  },
+  "colgate-palmolive": {
+    "name": "Colgate-Palmolive",
+    "symbol": "CL",
+    "assetClass": "stock",
+    "finnhubName": "Colgate-Palmolive Company",
+    "status": "match"
+  },
+  "comcast": {
+    "name": "Comcast",
+    "symbol": "CMCSA",
+    "assetClass": "stock",
+    "finnhubName": "Comcast Corporation",
+    "status": "match"
+  },
+  "comfort-systems-usa": {
+    "name": "Comfort Systems USA",
+    "symbol": "FIX",
+    "assetClass": "stock",
+    "finnhubName": "Comfort Systems USA, Inc.",
+    "status": "match"
+  },
+  "conocophillips": {
+    "name": "ConocoPhillips",
+    "symbol": "COP",
+    "assetClass": "stock",
+    "finnhubName": "ConocoPhillips",
+    "status": "match"
+  },
+  "consolidated-edison": {
+    "name": "Consolidated Edison",
+    "symbol": "ED",
+    "assetClass": "stock",
+    "finnhubName": "Consolidated Edison, Inc.",
+    "status": "match"
+  },
+  "constellation-brands": {
+    "name": "Constellation Brands",
+    "symbol": "STZ",
+    "assetClass": "stock",
+    "finnhubName": "Constellation Brands, Inc.",
+    "status": "match"
+  },
+  "constellation-energy": {
+    "name": "Constellation Energy",
+    "symbol": "CEG",
+    "assetClass": "stock",
+    "finnhubName": "Constellation Energy Corp",
+    "status": "match"
+  },
+  "copart": {
+    "name": "Copart",
+    "symbol": "CPRT",
+    "assetClass": "stock",
+    "finnhubName": "Copart Inc",
+    "status": "match"
+  },
+  "corcept-therapeutics-incorporated": {
+    "name": "Corcept Therapeutics Incorporated",
+    "symbol": "CORT",
+    "assetClass": "stock",
+    "finnhubName": "Corcept Therapeutics Incorporated",
+    "status": "match"
+  },
+  "core-scientific": {
+    "name": "Core Scientific",
+    "symbol": "CORZ",
+    "assetClass": "stock",
+    "finnhubName": "Core Scientific Inc",
+    "status": "match"
+  },
+  "corebridge-financial": {
+    "name": "Corebridge Financial",
+    "symbol": "CRBG",
+    "assetClass": "stock",
+    "finnhubName": "Corebridge Financial Inc",
+    "status": "match"
+  },
+  "coreweave": {
+    "name": "CoreWeave",
+    "symbol": "CRWV",
+    "assetClass": "stock",
+    "finnhubName": "CoreWeave, Inc.",
+    "status": "match"
+  },
+  "corning": {
+    "name": "Corning",
+    "symbol": "GLW",
+    "assetClass": "stock",
+    "finnhubName": "Corning Incorporated",
+    "status": "match"
+  },
+  "corpay": {
+    "name": "Corpay",
+    "symbol": "CPAY",
+    "assetClass": "stock",
+    "finnhubName": "Corpay, Inc.",
+    "status": "match"
+  },
+  "corteva": {
+    "name": "Corteva",
+    "symbol": "CTVA",
+    "assetClass": "stock",
+    "finnhubName": "Corteva, Inc.",
+    "status": "match"
+  },
+  "costar": {
+    "name": "CoStar",
+    "symbol": "CSGP",
+    "assetClass": "stock",
+    "finnhubName": "CoStar Group, Inc.",
+    "status": "match"
+  },
+  "costco": {
+    "name": "Costco",
+    "symbol": "COST",
+    "assetClass": "stock",
+    "finnhubName": "Costco Wholesale Corp",
+    "status": "match"
+  },
+  "coupang": {
+    "name": "Coupang",
+    "symbol": "CPNG",
+    "assetClass": "stock",
+    "finnhubName": "Coupang, Inc.",
+    "status": "match"
+  },
+  "crane-company": {
+    "name": "Crane Company",
+    "symbol": "CR",
+    "assetClass": "stock",
+    "finnhubName": "Crane Company",
+    "status": "match"
+  },
+  "credo-technology-group-holding": {
+    "name": "Credo Technology Group Holding",
+    "symbol": "CRDO",
+    "assetClass": "stock",
+    "finnhubName": "Credo Technology Group Holding Ltd",
+    "status": "match"
+  },
+  "crowdstrike": {
+    "name": "CrowdStrike",
+    "symbol": "CRWD",
+    "assetClass": "stock",
+    "finnhubName": "CrowdStrike Holdings, Inc.",
+    "status": "match"
+  },
+  "crown-castle": {
+    "name": "Crown Castle",
+    "symbol": "CCI",
+    "assetClass": "stock",
+    "finnhubName": "Crown Castle Inc",
+    "status": "match"
+  },
+  "crown-holdings": {
+    "name": "Crown Holdings",
+    "symbol": "CCK",
+    "assetClass": "stock",
+    "finnhubName": "Crown Holdings Inc",
+    "status": "match"
+  },
+  "csx": {
+    "name": "CSX",
+    "symbol": "CSX",
+    "assetClass": "stock",
+    "finnhubName": "CSX Corporation",
+    "status": "match"
+  },
+  "cummins": {
+    "name": "Cummins",
+    "symbol": "CMI",
+    "assetClass": "stock",
+    "finnhubName": "Cummins Inc",
+    "status": "match"
+  },
+  "currenc-group-inc": {
+    "name": "CURRENC Group",
+    "symbol": "CURR",
+    "assetClass": "stock",
+    "finnhubName": "CURRENC Group Inc",
+    "status": "match"
+  },
+  "curtiss-wright": {
+    "name": "Curtiss-Wright",
+    "symbol": "CW",
+    "assetClass": "stock",
+    "finnhubName": "Curtiss-Wright Corporation",
+    "status": "match"
+  },
+  "cvs-health": {
+    "name": "CVS Health",
+    "symbol": "CVS",
+    "assetClass": "stock",
+    "finnhubName": "CVS Health Corporation",
+    "status": "match"
+  },
+  "cypherpunk-technologies": {
+    "name": "Cypherpunk Technologies",
+    "symbol": "CYPH",
+    "assetClass": "stock",
+    "finnhubName": "Cypherpunk Technologies Inc",
+    "status": "match"
+  },
+  "d-r-horton": {
+    "name": "D.R. Horton",
+    "symbol": "DHI",
+    "assetClass": "stock",
+    "finnhubName": "D.R. Horton, Inc.",
+    "status": "match"
+  },
+  "d-wave-quantum": {
+    "name": "D-Wave Quantum",
+    "symbol": "QBTS",
+    "assetClass": "stock",
+    "finnhubName": "D-Wave Quantum Inc.",
+    "status": "match"
+  },
+  "danaher": {
+    "name": "Danaher",
+    "symbol": "DHR",
+    "assetClass": "stock",
+    "finnhubName": "Danaher Corporation",
+    "status": "match"
+  },
+  "darden-restaurants": {
+    "name": "Darden Restaurants",
+    "symbol": "DRI",
+    "assetClass": "stock",
+    "finnhubName": "Darden Restaurants Inc",
+    "status": "match"
+  },
+  "datadog": {
+    "name": "Datadog",
+    "symbol": "DDOG",
+    "assetClass": "stock",
+    "finnhubName": "Datadog Inc",
+    "status": "match"
+  },
+  "davita-inc": {
+    "name": "DaVita Inc.",
+    "symbol": "DVA",
+    "assetClass": "stock",
+    "finnhubName": "DaVita Inc",
+    "status": "match"
+  },
+  "deckers-outdoor": {
+    "name": "Deckers Outdoor",
+    "symbol": "DECK",
+    "assetClass": "stock",
+    "finnhubName": "Deckers Outdoor Corporation",
+    "status": "match"
+  },
+  "deere": {
+    "name": "Deere",
+    "symbol": "DE",
+    "assetClass": "stock",
+    "finnhubName": "Deere & Co",
+    "status": "match"
+  },
+  "defi-development-corp": {
+    "name": "DeFi Development Corp.",
+    "symbol": "DFDV",
+    "assetClass": "stock",
+    "finnhubName": "DeFi Development Corp (Nevada)",
+    "status": "match"
+  },
+  "dell": {
+    "name": "Dell",
+    "symbol": "DELL",
+    "assetClass": "stock",
+    "finnhubName": "Dell Technologies Inc",
+    "status": "match"
+  },
+  "delta-air-lines": {
+    "name": "Delta Air Lines",
+    "symbol": "DAL",
+    "assetClass": "stock",
+    "finnhubName": "Delta Air Lines, Inc.",
+    "status": "match"
+  },
+  "denison-mines": {
+    "name": "Denison Mines",
+    "symbol": "DNN",
+    "assetClass": "stock",
+    "finnhubName": "Denison Mines Corp",
+    "status": "match"
+  },
+  "devon-energy": {
+    "name": "Devon Energy",
+    "symbol": "DVN",
+    "assetClass": "stock",
+    "finnhubName": "Devon Energy Corporation",
+    "status": "match"
+  },
+  "dexcom": {
+    "name": "DexCom",
+    "symbol": "DXCM",
+    "assetClass": "stock",
+    "finnhubName": "Dexcom Inc",
+    "status": "match"
+  },
+  "diamondback-energy": {
+    "name": "Diamondback Energy",
+    "symbol": "FANG",
+    "assetClass": "stock",
+    "finnhubName": "Diamondback Energy, Inc.",
+    "status": "match"
+  },
+  "dick-s-sporting-goods": {
+    "name": "Dick's Sporting Goods",
+    "symbol": "DKS",
+    "assetClass": "stock",
+    "finnhubName": "DICK'S Sporting Goods, Inc.",
+    "status": "match"
+  },
+  "digi-power-x": {
+    "name": "Digi Power X",
+    "symbol": "DGXX",
+    "assetClass": "stock",
+    "finnhubName": "Digi Power X Inc",
+    "status": "match"
+  },
+  "digital-realty-trust": {
+    "name": "Digital Realty Trust",
+    "symbol": "DLR",
+    "assetClass": "stock",
+    "finnhubName": "Digital Realty Trust, Inc.",
+    "status": "match"
+  },
+  "digitalOcean-holdings": {
+    "name": "DigitalOcean Holdings",
+    "symbol": "DOCN",
+    "assetClass": "stock",
+    "finnhubName": "DigitalOcean Holdings, Inc.",
+    "status": "match"
+  },
+  "disney": {
+    "name": "Disney",
+    "symbol": "DIS",
+    "assetClass": "stock",
+    "finnhubName": "The Walt Disney Company",
+    "status": "match"
+  },
+  "docusign": {
+    "name": "DocuSign",
+    "symbol": "DOCU",
+    "assetClass": "stock",
+    "finnhubName": "Docusign, Inc.",
+    "status": "match"
+  },
+  "dollar-general": {
+    "name": "Dollar General",
+    "symbol": "DG",
+    "assetClass": "stock",
+    "finnhubName": "Dollar General Corp",
+    "status": "match"
+  },
+  "dollar-tree": {
+    "name": "Dollar Tree",
+    "symbol": "DLTR",
+    "assetClass": "stock",
+    "finnhubName": "Dollar Tree Inc",
+    "status": "match"
+  },
+  "dominion-energy": {
+    "name": "Dominion Energy",
+    "symbol": "D",
+    "assetClass": "stock",
+    "finnhubName": "Dominion Energy, Inc.",
+    "status": "match"
+  },
+  "domino-s-pizza": {
+    "name": "Domino's Pizza",
+    "symbol": "DPZ",
+    "assetClass": "stock",
+    "finnhubName": "Domino's Pizza, Inc.",
+    "status": "match"
+  },
+  "donaldson-company": {
+    "name": "Donaldson Company",
+    "symbol": "DCI",
+    "assetClass": "stock",
+    "finnhubName": "Donaldson Company, Inc.",
+    "status": "match"
+  },
+  "doordash": {
+    "name": "DoorDash",
+    "symbol": "DASH",
+    "assetClass": "stock",
+    "finnhubName": "Doordash, Inc.",
+    "status": "match"
+  },
+  "dover": {
+    "name": "Dover",
+    "symbol": "DOV",
+    "assetClass": "stock",
+    "finnhubName": "Dover Corporation",
+    "status": "match"
+  },
+  "dow": {
+    "name": "Dow",
+    "symbol": "DOW",
+    "assetClass": "stock",
+    "finnhubName": "Dow Inc.",
+    "status": "match"
+  },
+  "draftkings": {
+    "name": "DraftKings",
+    "symbol": "DKNG",
+    "assetClass": "stock",
+    "finnhubName": "DraftKings Inc.",
+    "status": "match"
+  },
+  "dte-energy": {
+    "name": "DTE Energy",
+    "symbol": "DTE",
+    "assetClass": "stock",
+    "finnhubName": "DTE Energy Company",
+    "status": "match"
+  },
+  "duke-energy": {
+    "name": "Duke Energy",
+    "symbol": "DUK",
+    "assetClass": "stock",
+    "finnhubName": "Duke Energy Corp",
+    "status": "match"
+  },
+  "duolingo": {
+    "name": "Duolingo",
+    "symbol": "DUOL",
+    "assetClass": "stock",
+    "finnhubName": "Duolingo, Inc.",
+    "status": "match"
+  },
+  "dycom-industries": {
+    "name": "Dycom Industries",
+    "symbol": "DY",
+    "assetClass": "stock",
+    "finnhubName": "Dycom Industries Inc",
+    "status": "match"
+  },
+  "dynatrace": {
+    "name": "Dynatrace",
+    "symbol": "DT",
+    "assetClass": "stock",
+    "finnhubName": "Dynatrace, Inc",
+    "status": "match"
+  },
+  "east-west-bancorp": {
+    "name": "East West Bancorp",
+    "symbol": "EWBC",
+    "assetClass": "stock",
+    "finnhubName": "East West Bancorp, Inc.",
+    "status": "match"
+  },
+  "eastgroup-properties": {
+    "name": "EastGroup Properties",
+    "symbol": "EGP",
+    "assetClass": "stock",
+    "finnhubName": "EastGroup Properties, Inc.",
+    "status": "match"
+  },
+  "eaton": {
+    "name": "Eaton",
+    "symbol": "ETN",
+    "assetClass": "stock",
+    "finnhubName": "Eaton Corporation PLC",
+    "status": "match"
+  },
+  "ebay": {
+    "name": "eBay",
+    "symbol": "EBAY",
+    "assetClass": "stock",
+    "finnhubName": "eBay Inc.",
+    "status": "match"
+  },
+  "ecolab": {
+    "name": "Ecolab",
+    "symbol": "ECL",
+    "assetClass": "stock",
+    "finnhubName": "Ecolab Inc.",
+    "status": "match"
+  },
+  "edison-international": {
+    "name": "Edison International",
+    "symbol": "EIX",
+    "assetClass": "stock",
+    "finnhubName": "Edison International",
+    "status": "match"
+  },
+  "edwards-lifesciences": {
+    "name": "Edwards Lifesciences",
+    "symbol": "EW",
+    "assetClass": "stock",
+    "finnhubName": "Edwards Lifesciences Corporation",
+    "status": "match"
+  },
+  "elanco-animal-health": {
+    "name": "Elanco Animal Health",
+    "symbol": "ELAN",
+    "assetClass": "stock",
+    "finnhubName": "Elanco Animal Health Incorporated",
+    "status": "match"
+  },
+  "elevance-health": {
+    "name": "Elevance Health",
+    "symbol": "ELV",
+    "assetClass": "stock",
+    "finnhubName": "Elevance Health Inc",
+    "status": "match"
+  },
+  "eli-lilly": {
+    "name": "Eli Lilly",
+    "symbol": "LLY",
+    "assetClass": "stock",
+    "finnhubName": "Eli Lilly and Company",
+    "status": "match"
+  },
+  "emcor": {
+    "name": "EMCOR",
+    "symbol": "EME",
+    "assetClass": "stock",
+    "finnhubName": "EMCOR Group, Inc.",
+    "status": "match"
+  },
+  "emerson-electric": {
+    "name": "Emerson Electric",
+    "symbol": "EMR",
+    "assetClass": "stock",
+    "finnhubName": "Emerson Electric Co",
+    "status": "match"
+  },
+  "enbridge": {
+    "name": "Enbridge",
+    "symbol": "ENB",
+    "assetClass": "stock",
+    "finnhubName": "Enbridge Inc",
+    "status": "match"
+  },
+  "encompass-health-corporation": {
+    "name": "Encompass Health Corporation",
+    "symbol": "EHC",
+    "assetClass": "stock",
+    "finnhubName": "Encompass Health Corporation",
+    "status": "match"
+  },
+  "energy-fuels": {
+    "name": "Energy Fuels",
+    "symbol": "UUUU",
+    "assetClass": "stock",
+    "finnhubName": "Energy Fuels Inc.",
+    "status": "match"
+  },
+  "enhanced-group": {
+    "name": "Enhanced Group",
+    "symbol": "ENHA",
+    "assetClass": "stock",
+    "finnhubName": "Enhanced Group Inc",
+    "status": "match"
+  },
+  "enlivex-therapeutics": {
+    "name": "Enlivex Therapeutics",
+    "symbol": "ENLV",
+    "assetClass": "stock",
+    "finnhubName": "Enlivex Ltd",
+    "status": "match"
+  },
+  "enphase-energy": {
+    "name": "Enphase Energy",
+    "symbol": "ENPH",
+    "assetClass": "stock",
+    "finnhubName": "Enphase Energy, Inc.",
+    "status": "match"
+  },
+  "entegris": {
+    "name": "Entegris",
+    "symbol": "ENTG",
+    "assetClass": "stock",
+    "finnhubName": "Entegris Inc",
+    "status": "match"
+  },
+  "entergy": {
+    "name": "Entergy",
+    "symbol": "ETR",
+    "assetClass": "stock",
+    "finnhubName": "Entergy Corp",
+    "status": "match"
+  },
+  "eog-resources": {
+    "name": "EOG Resources",
+    "symbol": "EOG",
+    "assetClass": "stock",
+    "finnhubName": "EOG Resources, Inc.",
+    "status": "match"
+  },
+  "eqt": {
+    "name": "EQT",
+    "symbol": "EQT",
+    "assetClass": "stock",
+    "finnhubName": "EQT Corporation",
+    "status": "match"
+  },
+  "equifax": {
+    "name": "Equifax",
+    "symbol": "EFX",
+    "assetClass": "stock",
+    "finnhubName": "Equifax Inc.",
+    "status": "match"
+  },
+  "equinix": {
+    "name": "Equinix",
+    "symbol": "EQIX",
+    "assetClass": "stock",
+    "finnhubName": "Equinix, Inc.",
+    "status": "match"
+  },
+  "equitable": {
+    "name": "Equitable",
+    "symbol": "EQH",
+    "assetClass": "stock",
+    "finnhubName": "Equitable Holdings, Inc.",
+    "status": "match"
+  },
+  "equity-lifestyle-properties": {
+    "name": "Equity Lifestyle Properties",
+    "symbol": "ELS",
+    "assetClass": "stock",
+    "finnhubName": "Equity LifeStyle Properties Inc",
+    "status": "match"
+  },
+  "erasca": {
+    "name": "Erasca",
+    "symbol": "ERAS",
+    "assetClass": "stock",
+    "finnhubName": "Erasca, Inc.",
+    "status": "match"
+  },
+  "essential-utilities": {
+    "name": "Essential Utilities",
+    "symbol": "WTRG",
+    "assetClass": "stock",
+    "finnhubName": "Essential Utilities Inc",
+    "status": "match"
+  },
+  "essex-property-trust": {
+    "name": "Essex Property Trust",
+    "symbol": "ESS",
+    "assetClass": "stock",
+    "finnhubName": "Essex Property Trust, Inc.",
+    "status": "match"
+  },
+  "evercore": {
+    "name": "Evercore",
+    "symbol": "EVR",
+    "assetClass": "stock",
+    "finnhubName": "Evercore Inc.",
+    "status": "match"
+  },
+  "everest": {
+    "name": "Everest",
+    "symbol": "EG",
+    "assetClass": "stock",
+    "finnhubName": "Everest Group, Ltd.",
+    "status": "match"
+  },
+  "evergy": {
+    "name": "Evergy",
+    "symbol": "EVRG",
+    "assetClass": "stock",
+    "finnhubName": "Evergy, Inc.",
+    "status": "match"
+  },
+  "everpure": {
+    "name": "Everpure",
+    "symbol": "P",
+    "assetClass": "stock",
+    "finnhubName": "Everpure Inc",
+    "status": "match"
+  },
+  "eversource-energy": {
+    "name": "Eversource Energy",
+    "symbol": "ES",
+    "assetClass": "stock",
+    "finnhubName": "Eversource Energy",
+    "status": "match"
+  },
+  "exelixis": {
+    "name": "Exelixis",
+    "symbol": "EXEL",
+    "assetClass": "stock",
+    "finnhubName": "Exelixis Inc",
+    "status": "match"
+  },
+  "exelon": {
+    "name": "Exelon",
+    "symbol": "EXC",
+    "assetClass": "stock",
+    "finnhubName": "Exelon Corp",
+    "status": "match"
+  },
+  "exodus-movement": {
+    "name": "Exodus Movement",
+    "symbol": "EXOD",
+    "assetClass": "stock",
+    "finnhubName": "Exodus Movement Inc",
+    "status": "match"
+  },
+  "expand-energy": {
+    "name": "Expand Energy",
+    "symbol": "EXE",
+    "assetClass": "stock",
+    "finnhubName": "Expand Energy Corporation",
+    "status": "match"
+  },
+  "expedia": {
+    "name": "Expedia",
+    "symbol": "EXPE",
+    "assetClass": "stock",
+    "finnhubName": "Expedia Group, Inc.",
+    "status": "match"
+  },
+  "expeditors-international-of-washington": {
+    "name": "Expeditors International of Washington",
+    "symbol": "EXPD",
+    "assetClass": "stock",
+    "finnhubName": "Expeditors International of Washington Inc",
+    "status": "match"
+  },
+  "extra-space-storage": {
+    "name": "Extra Space Storage",
+    "symbol": "EXR",
+    "assetClass": "stock",
+    "finnhubName": "Extra Space Storage Inc.",
+    "status": "match"
+  },
+  "extreme-networks": {
+    "name": "Extreme Networks",
+    "symbol": "EXTR",
+    "assetClass": "stock",
+    "finnhubName": "Extreme Networks, Inc.",
+    "status": "match"
+  },
+  "exxon-mobil": {
+    "name": "Exxon Mobil",
+    "symbol": "XOM",
+    "assetClass": "stock",
+    "finnhubName": "Exxonmobil Holdings Corp",
+    "status": "match"
+  },
+  "f5": {
+    "name": "F5",
+    "symbol": "FFIV",
+    "assetClass": "stock",
+    "finnhubName": "F5, Inc.",
+    "status": "match"
+  },
+  "fabrinet": {
+    "name": "Fabrinet",
+    "symbol": "FN",
+    "assetClass": "stock",
+    "finnhubName": "Fabrinet",
+    "status": "match"
+  },
+  "factset-research-systems-inc": {
+    "name": "FactSet Research Systems Inc.",
+    "symbol": "FDS",
+    "assetClass": "stock",
+    "finnhubName": "FactSet Research Systems Inc.",
+    "status": "match"
+  },
+  "fair-isaac": {
+    "name": "Fair Isaac",
+    "symbol": "FICO",
+    "assetClass": "stock",
+    "finnhubName": "Fair Isaac Corporation",
+    "status": "match"
+  },
+  "fastenal": {
+    "name": "Fastenal",
+    "symbol": "FAST",
+    "assetClass": "stock",
+    "finnhubName": "Fastenal Company",
+    "status": "match"
+  },
+  "fedex": {
+    "name": "FedEx",
+    "symbol": "FDX",
+    "assetClass": "stock",
+    "finnhubName": "FedEx Corp",
+    "status": "match"
+  },
+  "fedex-freight": {
+    "name": "FedEx Freight",
+    "symbol": "FDXF",
+    "assetClass": "stock",
+    "finnhubName": "FedEx Freight Holding Company Inc",
+    "status": "match"
+  },
+  "ferguson-enterprises": {
+    "name": "Ferguson Enterprises",
+    "symbol": "FERG",
+    "assetClass": "stock",
+    "finnhubName": "Ferguson Enterprises Inc.",
+    "status": "match"
+  },
+  "fidelity-national-financial": {
+    "name": "Fidelity National Financial",
+    "symbol": "FNF",
+    "assetClass": "stock",
+    "finnhubName": "Fidelity National Financial Inc",
+    "status": "match"
+  },
+  "fidelity-national-information-services": {
+    "name": "Fidelity National Information Services",
+    "symbol": "FIS",
+    "assetClass": "stock",
+    "finnhubName": "Fidelity National Information Services, Inc.",
+    "status": "match"
+  },
+  "fifth-third-bancorp": {
+    "name": "Fifth Third Bancorp",
+    "symbol": "FITB",
+    "assetClass": "stock",
+    "finnhubName": "Fifth Third Bancorp",
+    "status": "match"
+  },
+  "figma-ord-shs": {
+    "name": "Figma",
+    "symbol": "FIG",
+    "assetClass": "stock",
+    "finnhubName": "Figma, Inc.",
+    "status": "match"
+  },
+  "figure-technology-solutions": {
+    "name": "Figure Technology Solutions",
+    "symbol": "FIGR",
+    "assetClass": "stock",
+    "finnhubName": "Figure Technology Solutions, Inc.",
+    "status": "match"
+  },
+  "firefly-aerospace": {
+    "name": "Firefly Aerospace",
+    "symbol": "FLY",
+    "assetClass": "stock",
+    "finnhubName": "Firefly Aerospace Inc.",
+    "status": "match"
+  },
+  "first-citizens-bancshares": {
+    "name": "First Citizens BancShares",
+    "symbol": "FCNCA",
+    "assetClass": "stock",
+    "finnhubName": "First Citizens BancShares, Inc.",
+    "status": "match"
+  },
+  "first-horizon": {
+    "name": "First Horizon",
+    "symbol": "FHN",
+    "assetClass": "stock",
+    "finnhubName": "First Horizon Corporation",
+    "status": "match"
+  },
+  "first-majestic-silver": {
+    "name": "First Majestic Silver",
+    "symbol": "AG",
+    "assetClass": "stock",
+    "finnhubName": "First Majestic Silver Corp",
+    "status": "match"
+  },
+  "first-solar": {
+    "name": "First Solar",
+    "symbol": "FSLR",
+    "assetClass": "stock",
+    "finnhubName": "First Solar, Inc.",
+    "status": "match"
+  },
+  "firstenergy": {
+    "name": "FirstEnergy",
+    "symbol": "FE",
+    "assetClass": "stock",
+    "finnhubName": "FirstEnergy Corp",
+    "status": "match"
+  },
+  "fiserv": {
+    "name": "Fiserv",
+    "symbol": "FISV",
+    "assetClass": "stock",
+    "finnhubName": "Fiserv Inc",
+    "status": "match"
+  },
+  "five-below": {
+    "name": "Five Below",
+    "symbol": "FIVE",
+    "assetClass": "stock",
+    "finnhubName": "Five Below, Inc.",
+    "status": "match"
+  },
+  "flex": {
+    "name": "Flex",
+    "symbol": "FLEX",
+    "assetClass": "stock",
+    "finnhubName": "Flex Ltd",
+    "status": "match"
+  },
+  "fluence-energy": {
+    "name": "Fluence Energy",
+    "symbol": "FLNC",
+    "assetClass": "stock",
+    "finnhubName": "Fluence Energy Inc",
+    "status": "match"
+  },
+  "ford-motor": {
+    "name": "Ford Motor",
+    "symbol": "F",
+    "assetClass": "stock",
+    "finnhubName": "Ford Motor Co",
+    "status": "match"
+  },
+  "forgent-power-solutions": {
+    "name": "Forgent Power Solutions",
+    "symbol": "FPS",
+    "assetClass": "stock",
+    "finnhubName": "Forgent Power Solutions, Inc.",
+    "status": "match"
+  },
+  "formfactor": {
+    "name": "FormFactor",
+    "symbol": "FORM",
+    "assetClass": "stock",
+    "finnhubName": "FormFactor Inc",
+    "status": "match"
+  },
+  "fortinet": {
+    "name": "Fortinet ",
+    "symbol": "FTNT",
+    "assetClass": "stock",
+    "finnhubName": "Fortinet, Inc.",
+    "status": "match"
+  },
+  "fortive": {
+    "name": "Fortive",
+    "symbol": "FTV",
+    "assetClass": "stock",
+    "finnhubName": "Fortive Corporation",
+    "status": "match"
+  },
+  "forward-industries": {
+    "name": "Forward Industries",
+    "symbol": "FWDI",
+    "assetClass": "stock",
+    "finnhubName": "Forward Industries Inc",
+    "status": "match"
+  },
+  "franklin-resources": {
+    "name": "Franklin Resources",
+    "symbol": "BEN",
+    "assetClass": "stock",
+    "finnhubName": "Franklin Templeton, Inc.",
+    "status": "match"
+  },
+  "freedom-holding-corp": {
+    "name": "Freedom Holding Corp.",
+    "symbol": "FRHC",
+    "assetClass": "stock",
+    "finnhubName": "Freedom Holding Corp",
+    "status": "match"
+  },
+  "freeport-mcmoran": {
+    "name": "Freeport-McMoRan",
+    "symbol": "FCX",
+    "assetClass": "stock",
+    "finnhubName": "Freeport-McMoRan Inc",
+    "status": "match"
+  },
+  "ftai-aviation": {
+    "name": "FTAI Aviation",
+    "symbol": "FTAI",
+    "assetClass": "stock",
+    "finnhubName": "FTAI Aviation Ltd.",
+    "status": "match"
+  },
+  "fuelcell-energy": {
+    "name": "FuelCell Energy",
+    "symbol": "FCEL",
+    "assetClass": "stock",
+    "finnhubName": "Fuelcell Energy Inc",
+    "status": "match"
+  },
+  "fundrise-innovation-fund": {
+    "name": "Fundrise Innovation Fund",
+    "symbol": "VCX",
+    "assetClass": "stock",
+    "finnhubName": "Fundrise Innovation Fund LLC",
+    "status": "match"
+  },
+  "futu-holdings": {
+    "name": "Futu Holdings",
+    "symbol": "FUTU",
+    "assetClass": "stock",
+    "finnhubName": "Futu Holdings Limited",
+    "status": "match"
+  },
+  "galaxy-digital": {
+    "name": "Galaxy Digital",
+    "symbol": "GLXY",
+    "assetClass": "stock",
+    "finnhubName": "Galaxy Digital Inc",
+    "status": "match"
+  },
+  "gamestop": {
+    "name": "GameStop",
+    "symbol": "GME",
+    "assetClass": "stock",
+    "finnhubName": "GameStop Corp.",
+    "status": "match"
+  },
+  "gaming-and-leisure-properties": {
+    "name": "Gaming and Leisure Properties",
+    "symbol": "GLPI",
+    "assetClass": "stock",
+    "finnhubName": "Gaming and Leisure Properties, Inc.",
+    "status": "match"
+  },
+  "gartner": {
+    "name": "Gartner",
+    "symbol": "IT",
+    "assetClass": "stock",
+    "finnhubName": "Gartner, Inc.",
+    "status": "match"
+  },
+  "ge-healthcare-technologies": {
+    "name": "GE HealthCare Technologies",
+    "symbol": "GEHC",
+    "assetClass": "stock",
+    "finnhubName": "GE HealthCare Technologies Inc.",
+    "status": "match"
+  },
+  "ge-vernova": {
+    "name": "GE Vernova",
+    "symbol": "GEV",
+    "assetClass": "stock",
+    "finnhubName": "GE Vernova Inc.",
+    "status": "match"
+  },
+  "gemini-space-station": {
+    "name": "Gemini Space Station",
+    "symbol": "GEMI",
+    "assetClass": "stock",
+    "finnhubName": "Gemini Space Station Inc",
+    "status": "match"
+  },
+  "gen-digital": {
+    "name": "Gen Digital",
+    "symbol": "GEN",
+    "assetClass": "stock",
+    "finnhubName": "Gen Digital Inc.",
+    "status": "match"
+  },
+  "generac-holdings": {
+    "name": "Generac Holdings",
+    "symbol": "GNRC",
+    "assetClass": "stock",
+    "finnhubName": "Generac Holdings Inc.",
+    "status": "match"
+  },
+  "general-dynamics": {
+    "name": "General Dynamics",
+    "symbol": "GD",
+    "assetClass": "stock",
+    "finnhubName": "General Dynamics Corp",
+    "status": "match"
+  },
+  "general-electric": {
+    "name": "General Electric",
+    "symbol": "GE",
+    "assetClass": "stock",
+    "finnhubName": "General Electric Company",
+    "status": "match"
+  },
+  "general-mills": {
+    "name": "General Mills",
+    "symbol": "GIS",
+    "assetClass": "stock",
+    "finnhubName": "General Mills Inc",
+    "status": "match"
+  },
+  "general-motors": {
+    "name": "General Motors",
+    "symbol": "GM",
+    "assetClass": "stock",
+    "finnhubName": "General Motors Co",
+    "status": "match"
+  },
+  "genuine-parts": {
+    "name": "Genuine Parts",
+    "symbol": "GPC",
+    "assetClass": "stock",
+    "finnhubName": "Genuine Parts Co",
+    "status": "match"
+  },
+  "gfl-environmental-inc": {
+    "name": "GFL Environmental Inc.",
+    "symbol": "GFL",
+    "assetClass": "stock",
+    "finnhubName": "GFL Environmental Inc",
+    "status": "match"
+  },
+  "gilead-sciences": {
+    "name": "Gilead Sciences",
+    "symbol": "GILD",
+    "assetClass": "stock",
+    "finnhubName": "Gilead Sciences, Inc.",
+    "status": "match"
+  },
+  "global-payments": {
+    "name": "Global Payments",
+    "symbol": "GPN",
+    "assetClass": "stock",
+    "finnhubName": "Global Payments Inc",
+    "status": "match"
+  },
+  "globalfoundries": {
+    "name": "GlobalFoundries",
+    "symbol": "GFS",
+    "assetClass": "stock",
+    "finnhubName": "GLOBALFOUNDRIES Inc.",
+    "status": "match"
+  },
+  "globalstar": {
+    "name": "Globalstar",
+    "symbol": "GSAT",
+    "assetClass": "stock",
+    "finnhubName": "Globalstar, Inc.",
+    "status": "match"
+  },
+  "globe-life": {
+    "name": "Globe Life",
+    "symbol": "GL",
+    "assetClass": "stock",
+    "finnhubName": "Globe Life Inc.",
+    "status": "match"
+  },
+  "globus-medical": {
+    "name": "Globus Medical",
+    "symbol": "GMED",
+    "assetClass": "stock",
+    "finnhubName": "Globus Medical, Inc.",
+    "status": "match"
+  },
+  "godaddy-inc": {
+    "name": "GoDaddy Inc.",
+    "symbol": "GDDY",
+    "assetClass": "stock",
+    "finnhubName": "GoDaddy Inc.",
+    "status": "match"
+  },
+  "goldman-sachs": {
+    "name": "Goldman Sachs",
+    "symbol": "GS",
+    "assetClass": "stock",
+    "finnhubName": "The Goldman Sachs Group, Inc.",
+    "status": "match"
+  },
+  "gopro": {
+    "name": "GoPro",
+    "symbol": "GPRO",
+    "assetClass": "stock",
+    "finnhubName": "GoPro Inc",
+    "status": "match"
+  },
+  "grab-holdings": {
+    "name": "Grab Holdings",
+    "symbol": "GRAB",
+    "assetClass": "stock",
+    "finnhubName": "Grab Holdings Limited",
+    "status": "match"
+  },
+  "graco": {
+    "name": "Graco",
+    "symbol": "GGG",
+    "assetClass": "stock",
+    "finnhubName": "Graco Inc.",
+    "status": "match"
+  },
+  "grindr": {
+    "name": "Grindr",
+    "symbol": "GRND",
+    "assetClass": "stock",
+    "finnhubName": "Grindr Inc",
+    "status": "match"
+  },
+  "guidewire-software": {
+    "name": "Guidewire Software",
+    "symbol": "GWRE",
+    "assetClass": "stock",
+    "finnhubName": "Guidewire Software, Inc.",
+    "status": "match"
+  },
+  "halliburton": {
+    "name": "Halliburton",
+    "symbol": "HAL",
+    "assetClass": "stock",
+    "finnhubName": "Halliburton Company",
+    "status": "match"
+  },
+  "halozyme-therapeutics": {
+    "name": "Halozyme Therapeutics",
+    "symbol": "HALO",
+    "assetClass": "stock",
+    "finnhubName": "Halozyme Therapeutics, Inc.",
+    "status": "match"
+  },
+  "harmonic": {
+    "name": "Harmonic",
+    "symbol": "HLIT",
+    "assetClass": "stock",
+    "finnhubName": "Harmonic Inc.",
+    "status": "match"
+  },
+  "hasbro": {
+    "name": "Hasbro",
+    "symbol": "HAS",
+    "assetClass": "stock",
+    "finnhubName": "Hasbro, Inc.",
+    "status": "match"
+  },
+  "hca-healthcare": {
+    "name": "HCA Healthcare",
+    "symbol": "HCA",
+    "assetClass": "stock",
+    "finnhubName": "HCA Healthcare, Inc.",
+    "status": "match"
+  },
+  "healthpeak-properties": {
+    "name": "Healthpeak Properties",
+    "symbol": "DOC",
+    "assetClass": "stock",
+    "finnhubName": "Healthpeak Properties, Inc",
+    "status": "match"
+  },
+  "hecla-mining-company": {
+    "name": "Hecla Mining Company",
+    "symbol": "HL",
+    "assetClass": "stock",
+    "finnhubName": "Hecla Mining Co",
+    "status": "match"
+  },
+  "heico-common-stock": {
+    "name": "Heico Common Stock",
+    "symbol": "HEI",
+    "assetClass": "stock",
+    "finnhubName": "HEICO Corporation",
+    "status": "match"
+  },
+  "heico-corporation-class-a": {
+    "name": "Heico Corporation Class A",
+    "symbol": "HEI.A",
+    "assetClass": "stock",
+    "finnhubName": "HEICO Corporation",
+    "status": "match"
+  },
+  "helius-medical-technologies": {
+    "name": "Helius Medical Technologies",
+    "symbol": "HSDT",
+    "assetClass": "stock",
+    "finnhubName": "Solana Co",
+    "status": "mismatch"
+  },
+  "hertz-global-holdings": {
+    "name": "Hertz Global Holdings",
+    "symbol": "HTZ",
+    "assetClass": "stock",
+    "finnhubName": "Hertz Global Holdings Inc",
+    "status": "match"
+  },
+  "hesai-group": {
+    "name": "Hesai Group",
+    "symbol": "HSAI",
+    "assetClass": "stock",
+    "finnhubName": "Hesai Group",
+    "status": "match"
+  },
+  "hewlett-packard-enterprise": {
+    "name": "Hewlett Packard Enterprise",
+    "symbol": "HPE",
+    "assetClass": "stock",
+    "finnhubName": "Hewlett Packard Enterprise Company",
+    "status": "match"
+  },
+  "hf-sinclair-corporation": {
+    "name": "HF Sinclair Corporation",
+    "symbol": "DINO",
+    "assetClass": "stock",
+    "finnhubName": "HF Sinclair Corporation",
+    "status": "match"
+  },
+  "hilton-worldwide": {
+    "name": "Hilton Worldwide",
+    "symbol": "HLT",
+    "assetClass": "stock",
+    "finnhubName": "Hilton Worldwide Holdings Inc.",
+    "status": "match"
+  },
+  "himax-technologies": {
+    "name": "Himax Technologies",
+    "symbol": "HIMX",
+    "assetClass": "stock",
+    "finnhubName": "Himax Technologies, Inc.",
+    "status": "match"
+  },
+  "hims-hers-health": {
+    "name": "Hims & Hers Health",
+    "symbol": "HIMS",
+    "assetClass": "stock",
+    "finnhubName": "Hims & Hers Health, Inc.",
+    "status": "match"
+  },
+  "hive-digital-technologies": {
+    "name": "HIVE Digital Technologies",
+    "symbol": "HIVE",
+    "assetClass": "stock",
+    "finnhubName": "HIVE Digital Technologies Ltd",
+    "status": "match"
+  },
+  "home-depot": {
+    "name": "Home Depot",
+    "symbol": "HD",
+    "assetClass": "stock",
+    "finnhubName": "The Home Depot, Inc.",
+    "status": "match"
+  },
+  "homwet-aerospace": {
+    "name": "Howmet Aerospace",
+    "symbol": "HWM",
+    "assetClass": "stock",
+    "finnhubName": "Howmet Aerospace Inc.",
+    "status": "match"
+  },
+  "honeywell": {
+    "name": "Honeywell",
+    "symbol": "HON",
+    "assetClass": "stock",
+    "finnhubName": "Honeywell International Inc.",
+    "status": "match"
+  },
+  "hormel-foods-corporation": {
+    "name": "Hormel Foods Corporation",
+    "symbol": "HRL",
+    "assetClass": "stock",
+    "finnhubName": "Hormel Foods Corp",
+    "status": "match"
+  },
+  "host-hotels-resorts": {
+    "name": "Host Hotels & Resorts",
+    "symbol": "HST",
+    "assetClass": "stock",
+    "finnhubName": "Host Hotels & Resorts, Inc.",
+    "status": "match"
+  },
+  "hp": {
+    "name": "HP",
+    "symbol": "HPQ",
+    "assetClass": "stock",
+    "finnhubName": "HP Inc",
+    "status": "match"
+  },
+  "hubbell": {
+    "name": "Hubbell",
+    "symbol": "HUBB",
+    "assetClass": "stock",
+    "finnhubName": "Hubbell Inc",
+    "status": "match"
+  },
+  "hubspot": {
+    "name": "HubSpot",
+    "symbol": "HUBS",
+    "assetClass": "stock",
+    "finnhubName": "HubSpot, Inc.",
+    "status": "match"
+  },
+  "humana": {
+    "name": "Humana",
+    "symbol": "HUM",
+    "assetClass": "stock",
+    "finnhubName": "Humana Inc.",
+    "status": "match"
+  },
+  "huntington-bancshares": {
+    "name": "Huntington Bancshares",
+    "symbol": "HBAN",
+    "assetClass": "stock",
+    "finnhubName": "Huntington Bancshares Inc",
+    "status": "match"
+  },
+  "huntington-ingalls-industries": {
+    "name": "Huntington Ingalls Industries",
+    "symbol": "HII",
+    "assetClass": "stock",
+    "finnhubName": "Huntington Ingalls Industries, Inc.",
+    "status": "match"
+  },
+  "hut-8": {
+    "name": "Hut 8",
+    "symbol": "HUT",
+    "assetClass": "stock",
+    "finnhubName": "Hut 8 Corp",
+    "status": "match"
+  },
+  "hyatt-hotels": {
+    "name": "Hyatt Hotels",
+    "symbol": "H",
+    "assetClass": "stock",
+    "finnhubName": "Hyatt Hotels Corp",
+    "status": "match"
+  },
+  "hyperliquid-strategies": {
+    "name": "Hyperliquid Strategies",
+    "symbol": "PURR",
+    "assetClass": "stock",
+    "finnhubName": "Hyperliquid Strategies Inc",
+    "status": "match"
+  },
+  "ibm": {
+    "name": "IBM",
+    "symbol": "IBM",
+    "assetClass": "stock",
+    "finnhubName": "International Business Machines Corporation",
+    "status": "mismatch"
+  },
+  "ichor-holdings": {
+    "name": "Ichor Holdings",
+    "symbol": "ICHR",
+    "assetClass": "stock",
+    "finnhubName": "Ichor Holdings, Ltd.",
+    "status": "match"
+  },
+  "idex": {
+    "name": "IDEX",
+    "symbol": "IEX",
+    "assetClass": "stock",
+    "finnhubName": "IDEX Corporation",
+    "status": "match"
+  },
+  "idexx-laboratories": {
+    "name": "IDEXX Laboratories",
+    "symbol": "IDXX",
+    "assetClass": "stock",
+    "finnhubName": "IDEXX Laboratories, Inc.",
+    "status": "match"
+  },
+  "ies-holdings": {
+    "name": "IES Holdings",
+    "symbol": "IESC",
+    "assetClass": "stock",
+    "finnhubName": "IES Holdings Inc",
+    "status": "match"
+  },
+  "illinois-tool-works": {
+    "name": "Illinois Tool Works",
+    "symbol": "ITW",
+    "assetClass": "stock",
+    "finnhubName": "Illinois Tool Works Inc",
+    "status": "match"
+  },
+  "illumina": {
+    "name": "Illumina",
+    "symbol": "ILMN",
+    "assetClass": "stock",
+    "finnhubName": "Illumina Inc",
+    "status": "match"
+  },
+  "incyte": {
+    "name": "Incyte",
+    "symbol": "INCY",
+    "assetClass": "stock",
+    "finnhubName": "Incyte Corp",
+    "status": "match"
+  },
+  "indie-semiconductor": {
+    "name": "indie Semiconductor",
+    "symbol": "INDI",
+    "assetClass": "stock",
+    "finnhubName": "indie Semiconductor Inc",
+    "status": "match"
+  },
+  "ingersoll-rand": {
+    "name": "Ingersoll Rand",
+    "symbol": "IR",
+    "assetClass": "stock",
+    "finnhubName": "Ingersoll Rand Inc.",
+    "status": "match"
+  },
+  "innodata": {
+    "name": "Innodata",
+    "symbol": "INOD",
+    "assetClass": "stock",
+    "finnhubName": "Innodata Inc.",
+    "status": "match"
+  },
+  "insmed": {
+    "name": "Insmed",
+    "symbol": "INSM",
+    "assetClass": "stock",
+    "finnhubName": "Insmed Incorporated",
+    "status": "match"
+  },
+  "intel": {
+    "name": "Intel",
+    "symbol": "INTC",
+    "assetClass": "stock",
+    "finnhubName": "Intel Corp",
+    "status": "match"
+  },
+  "interactive-brokers-group": {
+    "name": "Interactive Brokers Group",
+    "symbol": "IBKR",
+    "assetClass": "stock",
+    "finnhubName": "Interactive Brokers Group Inc",
+    "status": "match"
+  },
+  "intercontinental-exchange": {
+    "name": "Intercontinental Exchange",
+    "symbol": "ICE",
+    "assetClass": "stock",
+    "finnhubName": "Intercontinental Exchange, Inc.",
+    "status": "match"
+  },
+  "international-flavors-fragrances": {
+    "name": "International Flavors & Fragrances",
+    "symbol": "IFF",
+    "assetClass": "stock",
+    "finnhubName": "International Flavors & Fragrances Inc.",
+    "status": "match"
+  },
+  "international-paper": {
+    "name": "International Paper",
+    "symbol": "IP",
+    "assetClass": "stock",
+    "finnhubName": "International Paper Co",
+    "status": "match"
+  },
+  "international-seaways": {
+    "name": "International Seaways",
+    "symbol": "INSW",
+    "assetClass": "stock",
+    "finnhubName": "International Seaways, Inc.",
+    "status": "match"
+  },
+  "intuit": {
+    "name": "Intuit",
+    "symbol": "INTU",
+    "assetClass": "stock",
+    "finnhubName": "Intuit Inc.",
+    "status": "match"
+  },
+  "intuitive-machines": {
+    "name": "Intuitive Machines",
+    "symbol": "LUNR",
+    "assetClass": "stock",
+    "finnhubName": "Intuitive Machines Inc",
+    "status": "match"
+  },
+  "intuitive-surgical": {
+    "name": "Intuitive Surgical",
+    "symbol": "ISRG",
+    "assetClass": "stock",
+    "finnhubName": "Intuitive Surgical, Inc.",
+    "status": "match"
+  },
+  "invesco-ltd": {
+    "name": "Invesco Ltd.",
+    "symbol": "IVZ",
+    "assetClass": "stock",
+    "finnhubName": "Invesco Ltd",
+    "status": "match"
+  },
+  "invitation-homes": {
+    "name": "Invitation Homes",
+    "symbol": "INVH",
+    "assetClass": "stock",
+    "finnhubName": "Invitation Homes Inc.",
+    "status": "match"
+  },
+  "ionq": {
+    "name": "IonQ",
+    "symbol": "IONQ",
+    "assetClass": "stock",
+    "finnhubName": "IonQ, Inc.",
+    "status": "match"
+  },
+  "iqvia": {
+    "name": "IQVIA",
+    "symbol": "IQV",
+    "assetClass": "stock",
+    "finnhubName": "IQVIA Holdings Inc",
+    "status": "match"
+  },
+  "iren": {
+    "name": "IREN",
+    "symbol": "IREN",
+    "assetClass": "stock",
+    "finnhubName": "IREN Limited",
+    "status": "match"
+  },
+  "iridium-communications": {
+    "name": "Iridium Communications",
+    "symbol": "IRDM",
+    "assetClass": "stock",
+    "finnhubName": "Iridium Communications Inc.",
+    "status": "match"
+  },
+  "iron-mountain": {
+    "name": "Iron Mountain",
+    "symbol": "IRM",
+    "assetClass": "stock",
+    "finnhubName": "Iron Mountain Inc",
+    "status": "match"
+  },
+  "itt": {
+    "name": "ITT",
+    "symbol": "ITT",
+    "assetClass": "stock",
+    "finnhubName": "ITT Inc",
+    "status": "match"
+  },
+  "j-m-smucker": {
+    "name": "J.M. Smucker",
+    "symbol": "SJM",
+    "assetClass": "stock",
+    "finnhubName": "The J. M. Smucker Company",
+    "status": "match"
+  },
+  "jabil": {
+    "name": "Jabil",
+    "symbol": "JBL",
+    "assetClass": "stock",
+    "finnhubName": "Jabil Inc.",
+    "status": "match"
+  },
+  "jack-henry-associates": {
+    "name": "Jack Henry & Associates",
+    "symbol": "JKHY",
+    "assetClass": "stock",
+    "finnhubName": "Jack Henry & Associates Inc",
+    "status": "match"
+  },
+  "jacobs-solutions": {
+    "name": "Jacobs Solutions",
+    "symbol": "J",
+    "assetClass": "stock",
+    "finnhubName": "Jacobs Solutions Inc",
+    "status": "match"
+  },
+  "jb-hunt-transport-services": {
+    "name": "JB Hunt Transport Services",
+    "symbol": "JBHT",
+    "assetClass": "stock",
+    "finnhubName": "J.B. Hunt Transport Services, Inc.",
+    "status": "match"
+  },
+  "jd-com": {
+    "name": "JD.com",
+    "symbol": "JD",
+    "assetClass": "stock",
+    "finnhubName": "JD.com Inc",
+    "status": "match"
+  },
+  "jefferies-financial-group-inc": {
+    "name": "Jefferies Financial Group Inc.",
+    "symbol": "JEF",
+    "assetClass": "stock",
+    "finnhubName": "Jefferies Financial Group Inc",
+    "status": "match"
+  },
+  "jersey-mike-s-subs": {
+    "name": "Jersey Mike's Subs",
+    "symbol": "JMKE",
+    "assetClass": "stock",
+    "finnhubName": "Jersey Mike's Subs Inc",
+    "status": "match"
+  },
+  "johnson-johnson": {
+    "name": "Johnson & Johnson",
+    "symbol": "JNJ",
+    "assetClass": "stock",
+    "finnhubName": "Johnson & Johnson",
+    "status": "match"
+  },
+  "jones-lang-lasalle": {
+    "name": "Jones Lang LaSalle",
+    "symbol": "JLL",
+    "assetClass": "stock",
+    "finnhubName": "Jones Lang LaSalle Incorporated",
+    "status": "match"
+  },
+  "jpmorgan-chase": {
+    "name": "JPMorgan Chase",
+    "symbol": "JPM",
+    "assetClass": "stock",
+    "finnhubName": "JPMorgan Chase & Co.",
+    "status": "match"
+  },
+  "kanzhun": {
+    "name": "Kanzhun",
+    "symbol": "BZ",
+    "assetClass": "stock",
+    "finnhubName": "KANZHUN LIMITED",
+    "status": "match"
+  },
+  "keel-infrastructure": {
+    "name": "Keel Infrastructure",
+    "symbol": "KEEL",
+    "assetClass": "stock",
+    "finnhubName": "Keel Infrastructure Corp",
+    "status": "match"
+  },
+  "kenvue": {
+    "name": "Kenvue",
+    "symbol": "KVUE",
+    "assetClass": "stock",
+    "finnhubName": "Kenvue Inc.",
+    "status": "match"
+  },
+  "keurig-dr-pepper": {
+    "name": "Keurig Dr Pepper",
+    "symbol": "KDP",
+    "assetClass": "stock",
+    "finnhubName": "Keurig Dr Pepper Inc",
+    "status": "match"
+  },
+  "keycorp": {
+    "name": "KeyCorp",
+    "symbol": "KEY",
+    "assetClass": "stock",
+    "finnhubName": "KeyCorp",
+    "status": "match"
+  },
+  "keysight-technologies": {
+    "name": "Keysight Technologies",
+    "symbol": "KEYS",
+    "assetClass": "stock",
+    "finnhubName": "Keysight Technologies, Inc.",
+    "status": "match"
+  },
+  "kimberly-clark": {
+    "name": "Kimberly-Clark",
+    "symbol": "KMB",
+    "assetClass": "stock",
+    "finnhubName": "Kimberly-Clark Corporation",
+    "status": "match"
+  },
+  "kimco-realty": {
+    "name": "Kimco Realty",
+    "symbol": "KIM",
+    "assetClass": "stock",
+    "finnhubName": "Kimco Realty Corp",
+    "status": "match"
+  },
+  "kinder-morgan": {
+    "name": "Kinder Morgan",
+    "symbol": "KMI",
+    "assetClass": "stock",
+    "finnhubName": "Kinder Morgan, Inc.",
+    "status": "match"
+  },
+  "kkr": {
+    "name": "KKR",
+    "symbol": "KKR",
+    "assetClass": "stock",
+    "finnhubName": "KKR & Co Inc",
+    "status": "match"
+  },
+  "kla": {
+    "name": "KLA",
+    "symbol": "KLAC",
+    "assetClass": "stock",
+    "finnhubName": "KLA Corporation",
+    "status": "match"
+  },
+  "knight-swift-transportation": {
+    "name": "Knight-Swift Transportation",
+    "symbol": "KNX",
+    "assetClass": "stock",
+    "finnhubName": "Knight-Swift Transportation Holdings Inc.",
+    "status": "match"
+  },
+  "kopin": {
+    "name": "Kopin",
+    "symbol": "KOPN",
+    "assetClass": "stock",
+    "finnhubName": "Kopin Corp",
+    "status": "match"
+  },
+  "kratos-defense-and-security-solutions": {
+    "name": "Kratos Defense and Security Solutions",
+    "symbol": "KTOS",
+    "assetClass": "stock",
+    "finnhubName": "Kratos Defense & Security Solutions, Inc.",
+    "status": "match"
+  },
+  "krispy-kreme": {
+    "name": "Krispy Kreme",
+    "symbol": "DNUT",
+    "assetClass": "stock",
+    "finnhubName": "Krispy Kreme, Inc.",
+    "status": "match"
+  },
+  "l3harris-technologies": {
+    "name": "L3Harris Technologies",
+    "symbol": "LHX",
+    "assetClass": "stock",
+    "finnhubName": "L3Harris Technologies, Inc.",
+    "status": "match"
+  },
+  "lam-research": {
+    "name": "Lam Research",
+    "symbol": "LRCX",
+    "assetClass": "stock",
+    "finnhubName": "Lam Research Corporation",
+    "status": "match"
+  },
+  "lamar-advertising": {
+    "name": "Lamar Advertising",
+    "symbol": "LAMR",
+    "assetClass": "stock",
+    "finnhubName": "Lamar Advertising Co",
+    "status": "match"
+  },
+  "las-vegas-sands": {
+    "name": "Las Vegas Sands",
+    "symbol": "LVS",
+    "assetClass": "stock",
+    "finnhubName": "Las Vegas Sands Corp.",
+    "status": "match"
+  },
+  "lattice-semiconductor": {
+    "name": "Lattice Semiconductor",
+    "symbol": "LSCC",
+    "assetClass": "stock",
+    "finnhubName": "Lattice Semiconductor Corporation",
+    "status": "match"
+  },
+  "leidos": {
+    "name": "Leidos",
+    "symbol": "LDOS",
+    "assetClass": "stock",
+    "finnhubName": "Leidos Holdings, Inc.",
+    "status": "match"
+  },
+  "lennar": {
+    "name": "Lennar",
+    "symbol": "LEN",
+    "assetClass": "stock",
+    "finnhubName": "Lennar Corporation",
+    "status": "match"
+  },
+  "lennox-international": {
+    "name": "Lennox International",
+    "symbol": "LII",
+    "assetClass": "stock",
+    "finnhubName": "Lennox International Inc.",
+    "status": "match"
+  },
+  "leonardo-drs": {
+    "name": "Leonardo DRS",
+    "symbol": "DRS",
+    "assetClass": "stock",
+    "finnhubName": "Leonardo DRS Inc",
+    "status": "match"
+  },
+  "li-auto": {
+    "name": "Li Auto",
+    "symbol": "LI",
+    "assetClass": "stock",
+    "finnhubName": "Li Auto Inc",
+    "status": "match"
+  },
+  "liberty-media": {
+    "name": "Liberty Media",
+    "symbol": "FWONK",
+    "assetClass": "stock",
+    "finnhubName": "Liberty Media Corporation",
+    "status": "match"
+  },
+  "lightpath-technologies": {
+    "name": "LightPath Technologies",
+    "symbol": "LPTH",
+    "assetClass": "stock",
+    "finnhubName": "LightPath Technologies Inc",
+    "status": "match"
+  },
+  "lightwave-logic": {
+    "name": "Lightwave Logic",
+    "symbol": "LWLG",
+    "assetClass": "stock",
+    "finnhubName": "Lightwave Logic, Inc.",
+    "status": "match"
+  },
+  "lincoln-electric": {
+    "name": "Lincoln Electric",
+    "symbol": "LECO",
+    "assetClass": "stock",
+    "finnhubName": "Lincoln Electric Holdings, Inc.",
+    "status": "match"
+  },
+  "linde-plc": {
+    "name": "Linde plc",
+    "symbol": "LIN",
+    "assetClass": "stock",
+    "finnhubName": "Linde PLC",
+    "status": "match"
+  },
+  "live-nation-entertainment": {
+    "name": "Live Nation Entertainment",
+    "symbol": "LYV",
+    "assetClass": "stock",
+    "finnhubName": "Live Nation Entertainment, Inc.",
+    "status": "match"
+  },
+  "lockheed": {
+    "name": "Lockheed",
+    "symbol": "LMT",
+    "assetClass": "stock",
+    "finnhubName": "Lockheed Martin Corporation",
+    "status": "match"
+  },
+  "loews": {
+    "name": "Loews",
+    "symbol": "L",
+    "assetClass": "stock",
+    "finnhubName": "Loews Corporation",
+    "status": "match"
+  },
+  "lowe-s": {
+    "name": "Lowe's",
+    "symbol": "LOW",
+    "assetClass": "stock",
+    "finnhubName": "Lowe's Companies Inc",
+    "status": "match"
+  },
+  "lpl-financial": {
+    "name": "LPL Financial",
+    "symbol": "LPLA",
+    "assetClass": "stock",
+    "finnhubName": "LPL Financial Holdings Inc.",
+    "status": "match"
+  },
+  "lululemon": {
+    "name": "Lululemon Athletica",
+    "symbol": "LULU",
+    "assetClass": "stock",
+    "finnhubName": "lululemon athletica inc.",
+    "status": "match"
+  },
+  "lumentum": {
+    "name": "Lumentum",
+    "symbol": "LITE",
+    "assetClass": "stock",
+    "finnhubName": "Lumentum Holdings Inc.",
+    "status": "match"
+  },
+  "m-t-bank": {
+    "name": "M&T Bank",
+    "symbol": "MTB",
+    "assetClass": "stock",
+    "finnhubName": "M&T Bank Corporation",
+    "status": "match"
+  },
+  "macom-technology-solutions-holdings": {
+    "name": "MACOM Technology Solutions Holdings",
+    "symbol": "MTSI",
+    "assetClass": "stock",
+    "finnhubName": "MACOM Technology Solutions Holdings, Inc.",
+    "status": "match"
+  },
+  "madrigal-pharmaceuticals": {
+    "name": "Madrigal Pharmaceuticals",
+    "symbol": "MDGL",
+    "assetClass": "stock",
+    "finnhubName": "Madrigal Pharmaceuticals, Inc.",
+    "status": "match"
+  },
+  "manhattan-associates": {
+    "name": "Manhattan Associates",
+    "symbol": "MANH",
+    "assetClass": "stock",
+    "finnhubName": "Manhattan Associates, Inc.",
+    "status": "match"
+  },
+  "mara-holdings": {
+    "name": "MARA Holdings",
+    "symbol": "MARA",
+    "assetClass": "stock",
+    "finnhubName": "MARA Holdings, Inc.",
+    "status": "match"
+  },
+  "marathon-petroleum": {
+    "name": "Marathon Petroleum",
+    "symbol": "MPC",
+    "assetClass": "stock",
+    "finnhubName": "Marathon Petroleum Corporation",
+    "status": "match"
+  },
+  "markel": {
+    "name": "Markel",
+    "symbol": "MKL",
+    "assetClass": "stock",
+    "finnhubName": "Markel Group Inc.",
+    "status": "match"
+  },
+  "marriott-international": {
+    "name": "Marriott International",
+    "symbol": "MAR",
+    "assetClass": "stock",
+    "finnhubName": "Marriott International, Inc.",
+    "status": "match"
+  },
+  "marsh": {
+    "name": "Marsh",
+    "symbol": "MRSH",
+    "assetClass": "stock",
+    "finnhubName": "Marsh & McLennan Companies, Inc.",
+    "status": "match"
+  },
+  "martin-marietta-materials": {
+    "name": "Martin Marietta Materials",
+    "symbol": "MLM",
+    "assetClass": "stock",
+    "finnhubName": "Martin Marietta Materials, Inc.",
+    "status": "match"
+  },
+  "marvell-technology": {
+    "name": "Marvell Technology",
+    "symbol": "MRVL",
+    "assetClass": "stock",
+    "finnhubName": "Marvell Technology, Inc.",
+    "status": "match"
+  },
+  "masco": {
+    "name": "Masco",
+    "symbol": "MAS",
+    "assetClass": "stock",
+    "finnhubName": "Masco Corporation",
+    "status": "match"
+  },
+  "mastec": {
+    "name": "MasTec",
+    "symbol": "MTZ",
+    "assetClass": "stock",
+    "finnhubName": "MasTec Inc",
+    "status": "match"
+  },
+  "mastercard": {
+    "name": "Mastercard",
+    "symbol": "MA",
+    "assetClass": "stock",
+    "finnhubName": "Mastercard Incorporated",
+    "status": "match"
+  },
+  "maxlinear": {
+    "name": "MaxLinear",
+    "symbol": "MXL",
+    "assetClass": "stock",
+    "finnhubName": "MaxLinear, Inc.",
+    "status": "match"
+  },
+  "mccormick": {
+    "name": "McCormick",
+    "symbol": "MKC",
+    "assetClass": "stock",
+    "finnhubName": "McCormick & Company, Incorporated",
+    "status": "match"
+  },
+  "mcdonald-s": {
+    "name": "McDonald's",
+    "symbol": "MCD",
+    "assetClass": "stock",
+    "finnhubName": "McDonald's Corp",
+    "status": "match"
+  },
+  "mckesson": {
+    "name": "McKesson",
+    "symbol": "MCK",
+    "assetClass": "stock",
+    "finnhubName": "McKesson Corp",
+    "status": "match"
+  },
+  "medline": {
+    "name": "Medline",
+    "symbol": "MDLN",
+    "assetClass": "stock",
+    "finnhubName": "Medline Inc.",
+    "status": "match"
+  },
+  "medpace-holdings": {
+    "name": "Medpace Holdings",
+    "symbol": "MEDP",
+    "assetClass": "stock",
+    "finnhubName": "Medpace Holdings, Inc.",
+    "status": "match"
+  },
+  "medtronic": {
+    "name": "Medtronic",
+    "symbol": "MDT",
+    "assetClass": "stock",
+    "finnhubName": "Medtronic PLC",
+    "status": "match"
+  },
+  "mercadolibre": {
+    "name": "MercadoLibre",
+    "symbol": "MELI",
+    "assetClass": "stock",
+    "finnhubName": "MercadoLibre, Inc.",
+    "status": "match"
+  },
+  "merck": {
+    "name": "Merck",
+    "symbol": "MRK",
+    "assetClass": "stock",
+    "finnhubName": "Merck & Co Inc",
+    "status": "match"
+  },
+  "meta-platforms": {
+    "name": "Meta Platforms",
+    "symbol": "META",
+    "assetClass": "stock",
+    "finnhubName": "Meta Platforms, Inc.",
+    "status": "match"
+  },
+  "methode-electronics": {
+    "name": "Methode Electronics",
+    "symbol": "MEI",
+    "assetClass": "stock",
+    "finnhubName": "Methode Electronics, Inc.",
+    "status": "match"
+  },
+  "metlife": {
+    "name": "MetLife",
+    "symbol": "MET",
+    "assetClass": "stock",
+    "finnhubName": "MetLife, Inc.",
+    "status": "match"
+  },
+  "mettler-toledo-international": {
+    "name": "Mettler-Toledo International",
+    "symbol": "MTD",
+    "assetClass": "stock",
+    "finnhubName": "Mettler-Toledo International Inc.",
+    "status": "match"
+  },
+  "mgm-resorts-international": {
+    "name": "MGM Resorts International",
+    "symbol": "MGM",
+    "assetClass": "stock",
+    "finnhubName": "MGM Resorts International",
+    "status": "match"
+  },
+  "microchip-technology": {
+    "name": "Microchip Technology",
+    "symbol": "MCHP",
+    "assetClass": "stock",
+    "finnhubName": "Microchip Technology Inc",
+    "status": "match"
+  },
+  "micron-technology": {
+    "name": "Micron Technology",
+    "symbol": "MU",
+    "assetClass": "stock",
+    "finnhubName": "Micron Technology, Inc.",
+    "status": "match"
+  },
+  "microsoft": {
+    "name": "Microsoft",
+    "symbol": "MSFT",
+    "assetClass": "stock",
+    "finnhubName": "Microsoft Corporation",
+    "status": "match"
+  },
+  "microstrategy": {
+    "name": "Strategy",
+    "symbol": "MSTR",
+    "assetClass": "stock",
+    "finnhubName": "Strategy Inc",
+    "status": "match"
+  },
+  "mid-america-apartment-communities": {
+    "name": "Mid-America Apartment Communities",
+    "symbol": "MAA",
+    "assetClass": "stock",
+    "finnhubName": "Mid-America Apartment Communities Inc",
+    "status": "match"
+  },
+  "mks-inc": {
+    "name": "MKS",
+    "symbol": "MKSI",
+    "assetClass": "stock",
+    "finnhubName": "MKS Incorporated",
+    "status": "match"
+  },
+  "mobileye-global": {
+    "name": "Mobileye Global",
+    "symbol": "MBLY",
+    "assetClass": "stock",
+    "finnhubName": "Mobileye Global Inc",
+    "status": "match"
+  },
+  "moderna": {
+    "name": "Moderna",
+    "symbol": "MRNA",
+    "assetClass": "stock",
+    "finnhubName": "Moderna, Inc.",
+    "status": "match"
+  },
+  "mondelez-international": {
+    "name": "Mondelez International",
+    "symbol": "MDLZ",
+    "assetClass": "stock",
+    "finnhubName": "Mondelez International, Inc.",
+    "status": "match"
+  },
+  "mongodb": {
+    "name": "MongoDB",
+    "symbol": "MDB",
+    "assetClass": "stock",
+    "finnhubName": "MongoDB, Inc.",
+    "status": "match"
+  },
+  "monolithic-power-systems": {
+    "name": "Monolithic Power Systems",
+    "symbol": "MPWR",
+    "assetClass": "stock",
+    "finnhubName": "Monolithic Power Systems Inc",
+    "status": "match"
+  },
+  "monster": {
+    "name": "Monster",
+    "symbol": "MNST",
+    "assetClass": "stock",
+    "finnhubName": "Monster Beverage Corporation",
+    "status": "match"
+  },
+  "moody-s": {
+    "name": "Moody's",
+    "symbol": "MCO",
+    "assetClass": "stock",
+    "finnhubName": "Moody's Corporation",
+    "status": "match"
+  },
+  "morgan-stanley": {
+    "name": "Morgan Stanley",
+    "symbol": "MS",
+    "assetClass": "stock",
+    "finnhubName": "Morgan Stanley",
+    "status": "match"
+  },
+  "motorola-solutions": {
+    "name": "Motorola Solutions",
+    "symbol": "MSI",
+    "assetClass": "stock",
+    "finnhubName": "Motorola Solutions Inc",
+    "status": "match"
+  },
+  "mp-materials": {
+    "name": "MP Materials",
+    "symbol": "MP",
+    "assetClass": "stock",
+    "finnhubName": "MP Materials Corp.",
+    "status": "match"
+  },
+  "msci": {
+    "name": "MSCI",
+    "symbol": "MSCI",
+    "assetClass": "stock",
+    "finnhubName": "MSCI Inc.",
+    "status": "match"
+  },
+  "mueller-industries": {
+    "name": "Mueller Industries",
+    "symbol": "MLI",
+    "assetClass": "stock",
+    "finnhubName": "Mueller Industries Inc",
+    "status": "match"
+  },
+  "myr-group": {
+    "name": "MYR Group",
+    "symbol": "MYRG",
+    "assetClass": "stock",
+    "finnhubName": "MYR Group Inc",
+    "status": "match"
+  },
+  "nano-nuclear-energy": {
+    "name": "Nano Nuclear Energy",
+    "symbol": "NNE",
+    "assetClass": "stock",
+    "finnhubName": "NANO Nuclear Energy Inc.",
+    "status": "match"
+  },
+  "nasdaq-inc": {
+    "name": "Nasdaq Inc.",
+    "symbol": "NDAQ",
+    "assetClass": "stock",
+    "finnhubName": "Nasdaq Inc",
+    "status": "match"
+  },
+  "natera": {
+    "name": "Natera",
+    "symbol": "NTRA",
+    "assetClass": "stock",
+    "finnhubName": "Natera, Inc.",
+    "status": "match"
+  },
+  "natwest": {
+    "name": "NatWest",
+    "symbol": "NWG",
+    "assetClass": "stock",
+    "finnhubName": "NatWest Group PLC",
+    "status": "match"
+  },
+  "navitas-semiconductor": {
+    "name": "Navitas Semiconductor",
+    "symbol": "NVTS",
+    "assetClass": "stock",
+    "finnhubName": "Navitas Semiconductor Corporation",
+    "status": "match"
+  },
+  "nebius-group": {
+    "name": "Nebius Group",
+    "symbol": "NBIS",
+    "assetClass": "stock",
+    "finnhubName": "Nebius Group NV",
+    "status": "match"
+  },
+  "netapp": {
+    "name": "NetApp",
+    "symbol": "NTAP",
+    "assetClass": "stock",
+    "finnhubName": "NetApp Inc",
+    "status": "match"
+  },
+  "netease": {
+    "name": "NetEase",
+    "symbol": "NTES",
+    "assetClass": "stock",
+    "finnhubName": "NetEase, Inc.",
+    "status": "match"
+  },
+  "netflix": {
+    "name": "Netflix",
+    "symbol": "NFLX",
+    "assetClass": "stock",
+    "finnhubName": "Netflix, Inc.",
+    "status": "match"
+  },
+  "neurocrine-biosciences": {
+    "name": "Neurocrine Biosciences",
+    "symbol": "NBIX",
+    "assetClass": "stock",
+    "finnhubName": "Neurocrine Biosciences, Inc.",
+    "status": "match"
+  },
+  "new-york-times": {
+    "name": "New York Times",
+    "symbol": "NYT",
+    "assetClass": "stock",
+    "finnhubName": "The New York Times Company",
+    "status": "match"
+  },
+  "newmont": {
+    "name": "Newmont",
+    "symbol": "NEM",
+    "assetClass": "stock",
+    "finnhubName": "Newmont Corporation",
+    "status": "match"
+  },
+  "news-corporation-class-a": {
+    "name": "News Corporation (Class A)",
+    "symbol": "NWSA",
+    "assetClass": "stock",
+    "finnhubName": "News Corporation",
+    "status": "match"
+  },
+  "news-corporation-class-b": {
+    "name": "News Corporation (Class B)",
+    "symbol": "NWS",
+    "assetClass": "stock",
+    "finnhubName": "News Corporation",
+    "status": "match"
+  },
+  "nextera-energy": {
+    "name": "NextEra Energy",
+    "symbol": "NEE",
+    "assetClass": "stock",
+    "finnhubName": "NextEra Energy, Inc.",
+    "status": "match"
+  },
+  "nike": {
+    "name": "Nike",
+    "symbol": "NKE",
+    "assetClass": "stock",
+    "finnhubName": "NIKE, Inc.",
+    "status": "match"
+  },
+  "nio": {
+    "name": "NIO",
+    "symbol": "NIO",
+    "assetClass": "stock",
+    "finnhubName": "NIO Inc.",
+    "status": "match"
+  },
+  "nisource": {
+    "name": "NiSource",
+    "symbol": "NI",
+    "assetClass": "stock",
+    "finnhubName": "NiSource Inc.",
+    "status": "match"
+  },
+  "nlight": {
+    "name": "nLIGHT",
+    "symbol": "LASR",
+    "assetClass": "stock",
+    "finnhubName": "nLIGHT, Inc.",
+    "status": "match"
+  },
+  "nokia": {
+    "name": "Nokia",
+    "symbol": "NOK",
+    "assetClass": "stock",
+    "finnhubName": "Nokia Oyj",
+    "status": "match"
+  },
+  "nordic-american-tankers": {
+    "name": "Nordic American Tankers",
+    "symbol": "NAT",
+    "assetClass": "stock",
+    "finnhubName": "Nordic American Tankers Limited",
+    "status": "match"
+  },
+  "nordson": {
+    "name": "Nordson",
+    "symbol": "NDSN",
+    "assetClass": "stock",
+    "finnhubName": "Nordson Corporation",
+    "status": "match"
+  },
+  "norfolk-southern": {
+    "name": "Norfolk Southern",
+    "symbol": "NSC",
+    "assetClass": "stock",
+    "finnhubName": "Norfolk Southern Corp",
+    "status": "match"
+  },
+  "northern-trust": {
+    "name": "Northern Trust",
+    "symbol": "NTRS",
+    "assetClass": "stock",
+    "finnhubName": "Northern Trust Corporation",
+    "status": "match"
+  },
+  "northrop-grumman": {
+    "name": "Northrop Grumman",
+    "symbol": "NOC",
+    "assetClass": "stock",
+    "finnhubName": "Northrop Grumman Corp",
+    "status": "match"
+  },
+  "nova": {
+    "name": "Nova",
+    "symbol": "NVMI",
+    "assetClass": "stock",
+    "finnhubName": "Nova Ltd.",
+    "status": "match"
+  },
+  "novo-nordisk": {
+    "name": "Novo Nordisk",
+    "symbol": "NVO",
+    "assetClass": "stock",
+    "finnhubName": "Novo Nordisk A/S",
+    "status": "match"
+  },
+  "nrg-energy": {
+    "name": "NRG Energy",
+    "symbol": "NRG",
+    "assetClass": "stock",
+    "finnhubName": "NRG Energy Inc",
+    "status": "match"
+  },
+  "nucor": {
+    "name": "Nucor",
+    "symbol": "NUE",
+    "assetClass": "stock",
+    "finnhubName": "Nucor Corporation",
+    "status": "match"
+  },
+  "nuscale-power": {
+    "name": "NuScale Power",
+    "symbol": "SMR",
+    "assetClass": "stock",
+    "finnhubName": "Nuscale Power Corp",
+    "status": "match"
+  },
+  "nutanix": {
+    "name": "Nutanix",
+    "symbol": "NTNX",
+    "assetClass": "stock",
+    "finnhubName": "Nutanix, Inc.",
+    "status": "match"
+  },
+  "nvent-electric": {
+    "name": "nVent Electric",
+    "symbol": "NVT",
+    "assetClass": "stock",
+    "finnhubName": "nVent Electric PLC",
+    "status": "match"
+  },
+  "nvidia": {
+    "name": "Nvidia",
+    "symbol": "NVDA",
+    "assetClass": "stock",
+    "finnhubName": "NVIDIA Corporation",
+    "status": "match"
+  },
+  "nvr": {
+    "name": "NVR",
+    "symbol": "NVR",
+    "assetClass": "stock",
+    "finnhubName": "NVR, Inc.",
+    "status": "match"
+  },
+  "o-reilly-automotive": {
+    "name": "O'Reilly Automotive",
+    "symbol": "ORLY",
+    "assetClass": "stock",
+    "finnhubName": "O'Reilly Automotive, Inc.",
+    "status": "match"
+  },
+  "occidental-petroleum": {
+    "name": "Occidental Petroleum",
+    "symbol": "OXY",
+    "assetClass": "stock",
+    "finnhubName": "Occidental Petroleum Corp",
+    "status": "match"
+  },
+  "oceaneering-international": {
+    "name": "Oceaneering International",
+    "symbol": "OII",
+    "assetClass": "stock",
+    "finnhubName": "Oceaneering International Inc",
+    "status": "match"
+  },
+  "okeanis-eco-tankers": {
+    "name": "Okeanis Eco Tankers",
+    "symbol": "ECO",
+    "assetClass": "stock",
+    "finnhubName": "Okeanis Eco Tankers Corp",
+    "status": "match"
+  },
+  "oklo": {
+    "name": "Oklo",
+    "symbol": "OKLO",
+    "assetClass": "stock",
+    "finnhubName": "Oklo Inc.",
+    "status": "match"
+  },
+  "okta": {
+    "name": "Okta",
+    "symbol": "OKTA",
+    "assetClass": "stock",
+    "finnhubName": "Okta, Inc.",
+    "status": "match"
+  },
+  "old-dominion-freight-line": {
+    "name": "Old Dominion Freight Line",
+    "symbol": "ODFL",
+    "assetClass": "stock",
+    "finnhubName": "Old Dominion Freight Line, Inc.",
+    "status": "match"
+  },
+  "omega-healthcare-investors": {
+    "name": "Omega Healthcare Investors",
+    "symbol": "OHI",
+    "assetClass": "stock",
+    "finnhubName": "Omega Healthcare Investors, Inc.",
+    "status": "match"
+  },
+  "omnicom": {
+    "name": "Omnicom",
+    "symbol": "OMC",
+    "assetClass": "stock",
+    "finnhubName": "Omnicom Group Inc",
+    "status": "match"
+  },
+  "on-semiconductor": {
+    "name": "ON Semiconductor",
+    "symbol": "ON",
+    "assetClass": "stock",
+    "finnhubName": "ON Semiconductor Corp",
+    "status": "match"
+  },
+  "ondas-holdings": {
+    "name": "Ondas Holdings",
+    "symbol": "ONDS",
+    "assetClass": "stock",
+    "finnhubName": "Ondas Inc",
+    "status": "match"
+  },
+  "oneok": {
+    "name": "ONEOK",
+    "symbol": "OKE",
+    "assetClass": "stock",
+    "finnhubName": "ONEOK, Inc. (Oklahoma)",
+    "status": "match"
+  },
+  "onto-innovation": {
+    "name": "Onto Innovation",
+    "symbol": "ONTO",
+    "assetClass": "stock",
+    "finnhubName": "Onto Innovation Inc.",
+    "status": "match"
+  },
+  "opendoor-technologies": {
+    "name": "Opendoor Technologies",
+    "symbol": "OPEN",
+    "assetClass": "stock",
+    "finnhubName": "Opendoor Technologies Inc.",
+    "status": "match"
+  },
+  "opera": {
+    "name": "Opera",
+    "symbol": "OPRA",
+    "assetClass": "stock",
+    "finnhubName": "Opera Ltd",
+    "status": "match"
+  },
+  "oracle": {
+    "name": "Oracle",
+    "symbol": "ORCL",
+    "assetClass": "stock",
+    "finnhubName": "Oracle Corporation",
+    "status": "match"
+  },
+  "oscar-health": {
+    "name": "Oscar Health",
+    "symbol": "OSCR",
+    "assetClass": "stock",
+    "finnhubName": "Oscar Health, Inc.",
+    "status": "match"
+  },
+  "otis-worldwide": {
+    "name": "Otis Worldwide",
+    "symbol": "OTIS",
+    "assetClass": "stock",
+    "finnhubName": "Otis Worldwide Corporation",
+    "status": "match"
+  },
+  "ouster": {
+    "name": "Ouster",
+    "symbol": "OUST",
+    "assetClass": "stock",
+    "finnhubName": "Ouster, Inc.",
+    "status": "match"
+  },
+  "ovintiv": {
+    "name": "Ovintiv",
+    "symbol": "OVV",
+    "assetClass": "stock",
+    "finnhubName": "Ovintiv Inc.",
+    "status": "match"
+  },
+  "owens-corning": {
+    "name": "Owens Corning",
+    "symbol": "OC",
+    "assetClass": "stock",
+    "finnhubName": "Owens Corning",
+    "status": "match"
+  },
+  "paccar": {
+    "name": "PACCAR",
+    "symbol": "PCAR",
+    "assetClass": "stock",
+    "finnhubName": "Paccar Inc",
+    "status": "match"
+  },
+  "packaging-corp-of-america": {
+    "name": "Packaging Corp of America",
+    "symbol": "PKG",
+    "assetClass": "stock",
+    "finnhubName": "Packaging Corp of America",
+    "status": "match"
+  },
+  "palantir-technologies": {
+    "name": "Palantir Technologies",
+    "symbol": "PLTR",
+    "assetClass": "stock",
+    "finnhubName": "Palantir Technologies Inc.",
+    "status": "match"
+  },
+  "palatin-technologies": {
+    "name": "Palatin Technologies",
+    "symbol": "PTN",
+    "assetClass": "stock",
+    "finnhubName": "Palatin Technologies Inc",
+    "status": "match"
+  },
+  "palo-alto-networks": {
+    "name": "Palo Alto Networks",
+    "symbol": "PANW",
+    "assetClass": "stock",
+    "finnhubName": "Palo Alto Networks, Inc.",
+    "status": "match"
+  },
+  "parker-hannifin": {
+    "name": "Parker-Hannifin",
+    "symbol": "PH",
+    "assetClass": "stock",
+    "finnhubName": "Parker-Hannifin Corporation",
+    "status": "match"
+  },
+  "paychex": {
+    "name": "Paychex",
+    "symbol": "PAYX",
+    "assetClass": "stock",
+    "finnhubName": "Paychex, Inc.",
+    "status": "match"
+  },
+  "paypal": {
+    "name": "PayPal",
+    "symbol": "PYPL",
+    "assetClass": "stock",
+    "finnhubName": "PayPal Holdings, Inc.",
+    "status": "match"
+  },
+  "pdd-holdings": {
+    "name": "PDD Holdings",
+    "symbol": "PDD",
+    "assetClass": "stock",
+    "finnhubName": "PDD Holdings Inc.",
+    "status": "match"
+  },
+  "penguin-solutions": {
+    "name": "Penguin Solutions",
+    "symbol": "PENG",
+    "assetClass": "stock",
+    "finnhubName": "Penguin Solutions Inc",
+    "status": "match"
+  },
+  "penske-automotive-group": {
+    "name": "Penske Automotive Group",
+    "symbol": "PAG",
+    "assetClass": "stock",
+    "finnhubName": "Penske Automotive Group Inc",
+    "status": "match"
+  },
+  "penumbra": {
+    "name": "Penumbra",
+    "symbol": "PEN",
+    "assetClass": "stock",
+    "finnhubName": "Penumbra, Inc.",
+    "status": "match"
+  },
+  "pepsico": {
+    "name": "PepsiCo",
+    "symbol": "PEP",
+    "assetClass": "stock",
+    "finnhubName": "PepsiCo, Inc.",
+    "status": "match"
+  },
+  "performance-food": {
+    "name": "Performance Food",
+    "symbol": "PFGC",
+    "assetClass": "stock",
+    "finnhubName": "Performance Food Group Company",
+    "status": "match"
+  },
+  "permian-resources": {
+    "name": "Permian Resources",
+    "symbol": "PR",
+    "assetClass": "stock",
+    "finnhubName": "Permian Resources Corporation",
+    "status": "match"
+  },
+  "petrobras": {
+    "name": "Petrobras",
+    "symbol": "PBR",
+    "assetClass": "stock",
+    "finnhubName": "Petroleo Brasileiro SA Petrobras",
+    "status": "match"
+  },
+  "pfizer": {
+    "name": "Pfizer",
+    "symbol": "PFE",
+    "assetClass": "stock",
+    "finnhubName": "Pfizer Inc.",
+    "status": "match"
+  },
+  "pg-e": {
+    "name": "PG&E",
+    "symbol": "PCG",
+    "assetClass": "stock",
+    "finnhubName": "PG&E Corp",
+    "status": "match"
+  },
+  "philip-morris": {
+    "name": "Philip Morris",
+    "symbol": "PM",
+    "assetClass": "stock",
+    "finnhubName": "Philip Morris International Inc.",
+    "status": "match"
+  },
+  "phillips-66": {
+    "name": "Phillips 66",
+    "symbol": "PSX",
+    "assetClass": "stock",
+    "finnhubName": "Phillips 66",
+    "status": "match"
+  },
+  "pinnacle-financial-partners": {
+    "name": "Pinnacle Financial Partners",
+    "symbol": "PNFP",
+    "assetClass": "stock",
+    "finnhubName": "Pinnacle Financial Partners, Inc.",
+    "status": "match"
+  },
+  "pinnacle-west-capital": {
+    "name": "Pinnacle West Capital",
+    "symbol": "PNW",
+    "assetClass": "stock",
+    "finnhubName": "Pinnacle West Capital Corporation",
+    "status": "match"
+  },
+  "pinterest": {
+    "name": "Pinterest",
+    "symbol": "PINS",
+    "assetClass": "stock",
+    "finnhubName": "Pinterest, Inc.",
+    "status": "match"
+  },
+  "planet-labs": {
+    "name": "Planet Labs",
+    "symbol": "PL",
+    "assetClass": "stock",
+    "finnhubName": "Planet Labs PBC",
+    "status": "match"
+  },
+  "plug-power": {
+    "name": "Plug Power",
+    "symbol": "PLUG",
+    "assetClass": "stock",
+    "finnhubName": "Plug Power Inc.",
+    "status": "match"
+  },
+  "pnc-financial-services": {
+    "name": "PNC Financial Services",
+    "symbol": "PNC",
+    "assetClass": "stock",
+    "finnhubName": "The PNC Financial Services Group, Inc.",
+    "status": "match"
+  },
+  "popular": {
+    "name": "Popular",
+    "symbol": "BPOP",
+    "assetClass": "stock",
+    "finnhubName": "Popular, Inc.",
+    "status": "match"
+  },
+  "powell-industries": {
+    "name": "Powell Industries",
+    "symbol": "POWL",
+    "assetClass": "stock",
+    "finnhubName": "Powell Industries Inc",
+    "status": "match"
+  },
+  "power-integrations": {
+    "name": "Power Integrations",
+    "symbol": "POWI",
+    "assetClass": "stock",
+    "finnhubName": "Power Integrations, Inc.",
+    "status": "match"
+  },
+  "ppg-industries": {
+    "name": "PPG Industries",
+    "symbol": "PPG",
+    "assetClass": "stock",
+    "finnhubName": "PPG Industries, Inc.",
+    "status": "match"
+  },
+  "ppl": {
+    "name": "PPL",
+    "symbol": "PPL",
+    "assetClass": "stock",
+    "finnhubName": "PPL Corp",
+    "status": "match"
+  },
+  "primoris-services": {
+    "name": "Primoris Services",
+    "symbol": "PRIM",
+    "assetClass": "stock",
+    "finnhubName": "Primoris Services Corporation",
+    "status": "match"
+  },
+  "principal-financial": {
+    "name": "Principal Financial",
+    "symbol": "PFG",
+    "assetClass": "stock",
+    "finnhubName": "Principal Financial Group Inc",
+    "status": "match"
+  },
+  "procter-gamble": {
+    "name": "Procter & Gamble",
+    "symbol": "PG",
+    "assetClass": "stock",
+    "finnhubName": "The Procter & Gamble Company",
+    "status": "match"
+  },
+  "progressive": {
+    "name": "Progressive",
+    "symbol": "PGR",
+    "assetClass": "stock",
+    "finnhubName": "The Progressive Corporation",
+    "status": "match"
+  },
+  "prologis-inc": {
+    "name": "Prologis",
+    "symbol": "PLD",
+    "assetClass": "stock",
+    "finnhubName": "Prologis, Inc.",
+    "status": "match"
+  },
+  "protagonist-therapeutics": {
+    "name": "Protagonist Therapeutics",
+    "symbol": "PTGX",
+    "assetClass": "stock",
+    "finnhubName": "Protagonist Therapeutics, Inc.",
+    "status": "match"
+  },
+  "prudential-financial": {
+    "name": "Prudential Financial",
+    "symbol": "PRU",
+    "assetClass": "stock",
+    "finnhubName": "Prudential Financial Inc",
+    "status": "match"
+  },
+  "ptc": {
+    "name": "PTC",
+    "symbol": "PTC",
+    "assetClass": "stock",
+    "finnhubName": "PTC Inc.",
+    "status": "match"
+  },
+  "public-service-enterprise": {
+    "name": "Public Service Enterprise",
+    "symbol": "PEG",
+    "assetClass": "stock",
+    "finnhubName": "Public Service Enterprise Group Incorporated",
+    "status": "match"
+  },
+  "public-storage": {
+    "name": "Public Storage",
+    "symbol": "PSA",
+    "assetClass": "stock",
+    "finnhubName": "Public Storage",
+    "status": "match"
+  },
+  "purecycle-technologies": {
+    "name": "Purecycle Technologies",
+    "symbol": "PCT",
+    "assetClass": "stock",
+    "finnhubName": "PureCycle Technologies, Inc.",
+    "status": "match"
+  },
+  "qnity-electronics": {
+    "name": "Qnity Electronics",
+    "symbol": "Q",
+    "assetClass": "stock",
+    "finnhubName": "Qnity Electronics, Inc.",
+    "status": "match"
+  },
+  "qualcomm": {
+    "name": "Qualcomm",
+    "symbol": "QCOM",
+    "assetClass": "stock",
+    "finnhubName": "QUALCOMM Incorporated",
+    "status": "match"
+  },
+  "quanta-services": {
+    "name": "Quanta Services",
+    "symbol": "PWR",
+    "assetClass": "stock",
+    "finnhubName": "Quanta Services Inc",
+    "status": "match"
+  },
+  "quantum-computing": {
+    "name": "Quantum Computing",
+    "symbol": "QUBT",
+    "assetClass": "stock",
+    "finnhubName": "Quantum Computing Inc.",
+    "status": "match"
+  },
+  "quest-diagnostics": {
+    "name": "Quest Diagnostics",
+    "symbol": "DGX",
+    "assetClass": "stock",
+    "finnhubName": "Quest Diagnostics Inc",
+    "status": "match"
+  },
+  "ralph-lauren": {
+    "name": "Ralph Lauren",
+    "symbol": "RL",
+    "assetClass": "stock",
+    "finnhubName": "Ralph Lauren Corporation",
+    "status": "match"
+  },
+  "ramaco-resources-class-a": {
+    "name": "Ramaco Resources Class A",
+    "symbol": "METC",
+    "assetClass": "stock",
+    "finnhubName": "Ramaco Resources, Inc.",
+    "status": "match"
+  },
+  "rambus": {
+    "name": "Rambus",
+    "symbol": "RMBS",
+    "assetClass": "stock",
+    "finnhubName": "Rambus Inc.",
+    "status": "match"
+  },
+  "raymond-james-financial": {
+    "name": "Raymond James Financial",
+    "symbol": "RJF",
+    "assetClass": "stock",
+    "finnhubName": "Raymond James Financial, Inc.",
+    "status": "match"
+  },
+  "rb-global": {
+    "name": "RB Global",
+    "symbol": "RBA",
+    "assetClass": "stock",
+    "finnhubName": "RB Global Inc",
+    "status": "match"
+  },
+  "realloys": {
+    "name": "REalloys",
+    "symbol": "ALOY",
+    "assetClass": "stock",
+    "finnhubName": "REalloys Inc",
+    "status": "match"
+  },
+  "realty-income": {
+    "name": "Realty Income",
+    "symbol": "O",
+    "assetClass": "stock",
+    "finnhubName": "Realty Income Corporation",
+    "status": "match"
+  },
+  "recursion-pharmaceuticals": {
+    "name": "Recursion Pharmaceuticals",
+    "symbol": "RXRX",
+    "assetClass": "stock",
+    "finnhubName": "Recursion Pharmaceuticals, Inc.",
+    "status": "match"
+  },
+  "red-cat-holdings": {
+    "name": "Red Cat Holdings",
+    "symbol": "RCAT",
+    "assetClass": "stock",
+    "finnhubName": "Red Cat Holdings Inc",
+    "status": "match"
+  },
+  "reddit": {
+    "name": "Reddit",
+    "symbol": "RDDT",
+    "assetClass": "stock",
+    "finnhubName": "Reddit, Inc.",
+    "status": "match"
+  },
+  "redwire": {
+    "name": "Redwire",
+    "symbol": "RDW",
+    "assetClass": "stock",
+    "finnhubName": "Redwire Corporation",
+    "status": "match"
+  },
+  "regal-rexnord": {
+    "name": "Regal Rexnord",
+    "symbol": "RRX",
+    "assetClass": "stock",
+    "finnhubName": "Regal Rexnord Corporation",
+    "status": "match"
+  },
+  "regency-centers": {
+    "name": "Regency Centers",
+    "symbol": "REG",
+    "assetClass": "stock",
+    "finnhubName": "Regency Centers Corp",
+    "status": "match"
+  },
+  "regeneron-pharmaceuticals": {
+    "name": "Regeneron Pharmaceuticals",
+    "symbol": "REGN",
+    "assetClass": "stock",
+    "finnhubName": "Regeneron Pharmaceuticals, Inc.",
+    "status": "match"
+  },
+  "regions-financial": {
+    "name": "Regions Financial",
+    "symbol": "RF",
+    "assetClass": "stock",
+    "finnhubName": "Regions Financial Corporation",
+    "status": "match"
+  },
+  "reinsurance-group-of-america": {
+    "name": "Reinsurance Group of America",
+    "symbol": "RGA",
+    "assetClass": "stock",
+    "finnhubName": "Reinsurance Group of America, Incorporated",
+    "status": "match"
+  },
+  "reliance": {
+    "name": "Reliance",
+    "symbol": "RS",
+    "assetClass": "stock",
+    "finnhubName": "Reliance, Inc.",
+    "status": "match"
+  },
+  "renaissancere": {
+    "name": "RenaissanceRe",
+    "symbol": "RNR",
+    "assetClass": "stock",
+    "finnhubName": "RenaissanceRe Holdings Ltd.",
+    "status": "match"
+  },
+  "republic-services": {
+    "name": "Republic Services",
+    "symbol": "RSG",
+    "assetClass": "stock",
+    "finnhubName": "Republic Services Inc",
+    "status": "match"
+  },
+  "resmed": {
+    "name": "ResMed",
+    "symbol": "RMD",
+    "assetClass": "stock",
+    "finnhubName": "ResMed Inc.",
+    "status": "match"
+  },
+  "restaurant-brands-international": {
+    "name": "Restaurant Brands International",
+    "symbol": "QSR",
+    "assetClass": "stock",
+    "finnhubName": "Restaurant Brands International Inc.",
+    "status": "match"
+  },
+  "revolution-medicines": {
+    "name": "Revolution Medicines",
+    "symbol": "RVMD",
+    "assetClass": "stock",
+    "finnhubName": "Revolution Medicines, Inc.",
+    "status": "match"
+  },
+  "revvity": {
+    "name": "Revvity",
+    "symbol": "RVTY",
+    "assetClass": "stock",
+    "finnhubName": "Revvity, Inc.",
+    "status": "match"
+  },
+  "rigetti-computing": {
+    "name": "Rigetti Computing",
+    "symbol": "RGTI",
+    "assetClass": "stock",
+    "finnhubName": "Rigetti Computing, Inc.",
+    "status": "match"
+  },
+  "riot-platforms": {
+    "name": "Riot Platforms",
+    "symbol": "RIOT",
+    "assetClass": "stock",
+    "finnhubName": "Riot Platforms, Inc.",
+    "status": "match"
+  },
+  "rivian-automotive": {
+    "name": "Rivian Automotive",
+    "symbol": "RIVN",
+    "assetClass": "stock",
+    "finnhubName": "Rivian Automotive, Inc.",
+    "status": "match"
+  },
+  "robinhood-markets": {
+    "name": "Robinhood Markets",
+    "symbol": "HOOD",
+    "assetClass": "stock",
+    "finnhubName": "Robinhood Markets, Inc.",
+    "status": "match"
+  },
+  "roblox": {
+    "name": "Roblox",
+    "symbol": "RBLX",
+    "assetClass": "stock",
+    "finnhubName": "Roblox Corporation",
+    "status": "match"
+  },
+  "robostrategy": {
+    "name": "RoboStrategy",
+    "symbol": "BOT",
+    "assetClass": "stock",
+    "finnhubName": "RoboStrategy Inc",
+    "status": "match"
+  },
+  "rocket-lab": {
+    "name": "Rocket Lab",
+    "symbol": "RKLB",
+    "assetClass": "stock",
+    "finnhubName": "Rocket Lab Corp",
+    "status": "match"
+  },
+  "rockwell-automation": {
+    "name": "Rockwell Automation",
+    "symbol": "ROK",
+    "assetClass": "stock",
+    "finnhubName": "Rockwell Automation Inc",
+    "status": "match"
+  },
+  "roivant-sciences": {
+    "name": "Roivant Sciences",
+    "symbol": "ROIV",
+    "assetClass": "stock",
+    "finnhubName": "Roivant Sciences Ltd",
+    "status": "match"
+  },
+  "roku": {
+    "name": "Roku",
+    "symbol": "ROKU",
+    "assetClass": "stock",
+    "finnhubName": "Roku, Inc.",
+    "status": "match"
+  },
+  "rollins": {
+    "name": "Rollins",
+    "symbol": "ROL",
+    "assetClass": "stock",
+    "finnhubName": "Rollins Inc",
+    "status": "match"
+  },
+  "roper-technologies": {
+    "name": "Roper Technologies",
+    "symbol": "ROP",
+    "assetClass": "stock",
+    "finnhubName": "Roper Technologies, Inc.",
+    "status": "match"
+  },
+  "ross-stores": {
+    "name": "Ross Stores",
+    "symbol": "ROST",
+    "assetClass": "stock",
+    "finnhubName": "Ross Stores Inc",
+    "status": "match"
+  },
+  "royal-gold": {
+    "name": "Royal Gold",
+    "symbol": "RGLD",
+    "assetClass": "stock",
+    "finnhubName": "Royal Gold, Inc.",
+    "status": "match"
+  },
+  "rpm-international": {
+    "name": "RPM International",
+    "symbol": "RPM",
+    "assetClass": "stock",
+    "finnhubName": "RPM International Inc",
+    "status": "match"
+  },
+  "rtx": {
+    "name": "RTX",
+    "symbol": "RTX",
+    "assetClass": "stock",
+    "finnhubName": "RTX Corporation",
+    "status": "match"
+  },
+  "rubrik": {
+    "name": "Rubrik",
+    "symbol": "RBRK",
+    "assetClass": "stock",
+    "finnhubName": "Rubrik, Inc.",
+    "status": "match"
+  },
+  "rumble": {
+    "name": "Rumble",
+    "symbol": "RUM",
+    "assetClass": "stock",
+    "finnhubName": "RUM Group Inc.",
+    "status": "match"
+  },
+  "ryan-specialty-holdings": {
+    "name": "Ryan Specialty Holdings",
+    "symbol": "RYAN",
+    "assetClass": "stock",
+    "finnhubName": "Ryan Specialty Holdings, Inc.",
+    "status": "match"
+  },
+  "s-p-global": {
+    "name": "S&P Global",
+    "symbol": "SPGI",
+    "assetClass": "stock",
+    "finnhubName": "S&P Global Inc.",
+    "status": "match"
+  },
+  "saia": {
+    "name": "Saia",
+    "symbol": "SAIA",
+    "assetClass": "stock",
+    "finnhubName": "Saia Inc",
+    "status": "match"
+  },
+  "sailpoint": {
+    "name": "Sailpoint",
+    "symbol": "SAIL",
+    "assetClass": "stock",
+    "finnhubName": "SailPoint, Inc.",
+    "status": "match"
+  },
+  "salesforce": {
+    "name": "Salesforce",
+    "symbol": "CRM",
+    "assetClass": "stock",
+    "finnhubName": "Salesforce, Inc.",
+    "status": "match"
+  },
+  "samsara": {
+    "name": "Samsara",
+    "symbol": "IOT",
+    "assetClass": "stock",
+    "finnhubName": "Samsara Inc.",
+    "status": "match"
+  },
+  "sandisk": {
+    "name": "SanDisk",
+    "symbol": "SNDK",
+    "assetClass": "stock",
+    "finnhubName": "SanDisk Corporation",
+    "status": "match"
+  },
+  "sap": {
+    "name": "SAP",
+    "symbol": "SAP",
+    "assetClass": "stock",
+    "finnhubName": "SAP SE",
+    "status": "match"
+  },
+  "sba-communications": {
+    "name": "SBA Communications",
+    "symbol": "SBAC",
+    "assetClass": "stock",
+    "finnhubName": "SBA Communications Corp",
+    "status": "match"
+  },
+  "scorpio-tankers": {
+    "name": "Scorpio Tankers",
+    "symbol": "STNG",
+    "assetClass": "stock",
+    "finnhubName": "Scorpio Tankers Inc.",
+    "status": "match"
+  },
+  "seagate": {
+    "name": "Seagate",
+    "symbol": "STX",
+    "assetClass": "stock",
+    "finnhubName": "Seagate Technology Holdings PLC",
+    "status": "match"
+  },
+  "securitize": {
+    "name": "Securitize",
+    "symbol": "SECZ",
+    "assetClass": "stock",
+    "finnhubName": "Securitize Corp",
+    "status": "match"
+  },
+  "sei-investments-company": {
+    "name": "SEI Investments Company",
+    "symbol": "SEIC",
+    "assetClass": "stock",
+    "finnhubName": "SEI Investments Company",
+    "status": "match"
+  },
+  "sempra": {
+    "name": "Sempra",
+    "symbol": "SRE",
+    "assetClass": "stock",
+    "finnhubName": "Sempra",
+    "status": "match"
+  },
+  "semtech": {
+    "name": "Semtech",
+    "symbol": "SMTC",
+    "assetClass": "stock",
+    "finnhubName": "Semtech Corporation",
+    "status": "match"
+  },
+  "service-corporation-international": {
+    "name": "Service Corporation International",
+    "symbol": "SCI",
+    "assetClass": "stock",
+    "finnhubName": "Service Corporation International",
+    "status": "match"
+  },
+  "servicenow": {
+    "name": "ServiceNow",
+    "symbol": "NOW",
+    "assetClass": "stock",
+    "finnhubName": "ServiceNow, Inc.",
+    "status": "match"
+  },
+  "sharonai": {
+    "name": "SharonAI",
+    "symbol": "SHAZ",
+    "assetClass": "stock",
+    "finnhubName": "SharonAI Holdings Inc",
+    "status": "match"
+  },
+  "sharplink-gaming-inc": {
+    "name": "SharpLink Gaming",
+    "symbol": "SBET",
+    "assetClass": "stock",
+    "finnhubName": "Sharplink Inc",
+    "status": "match"
+  }
+}
