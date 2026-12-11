@@ -108,7 +108,8 @@ export type DriftReason =
   | "post_market"
   | "stale_reference"
   | "stale_token"
-  | "implausible_gap";
+  | "implausible_gap"
+  | "foreign_session";
 
 export type GapVerdict =
   | {

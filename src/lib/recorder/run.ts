@@ -13,7 +13,7 @@ import {
   type StoredReference,
 } from "@/lib/db/repo";
 import type { Asset, GapVerdict, MarketHoliday, ReferenceQuote, SessionState } from "@/lib/domain/types";
-import { classifyGap } from "@/lib/pricing/gap";
+import { classifyForeignGap, classifyGap, isForeignListing } from "@/lib/pricing/gap";
 import { activeMultiplier } from "@/lib/pricing/units";
 import { sessionFor } from "@/lib/session";
 import type { CoinGeckoClient } from "@/lib/sources/coingecko/client";
@@ -69,6 +69,14 @@ interface HolidayState {
 export function equityReferenceOf(asset: Asset): string | null {
   if (asset.assetClass === "commodity") return null;
   return isUsEquitySymbol(asset.referenceSymbol) ? asset.referenceSymbol : null;
+}
+
+const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
+
+export function foreignReferenceOf(asset: Asset, stock: { price: number; observedAt: number } | null, now: number): ReferenceQuote | null {
+  if (asset.assetClass === "commodity" || !isForeignListing(asset.referenceSymbol) || !stock) return null;
+  if (!(stock.price > 0) || !Number.isFinite(stock.observedAt) || stock.observedAt > now + MAX_CLOCK_SKEW_MS) return null;
+  return { symbol: asset.referenceSymbol, price: stock.price, open: null, previousClose: null, observedAt: stock.observedAt, source: "jupiter" };
 }
 
 export function metalReferenceOf(asset: Asset): string | null {
@@ -210,12 +218,15 @@ export async function runRecorder(deps: RecorderDeps, now: number): Promise<Reco
       priceChanges[token.mint] = change;
       const session = sessionOf(asset);
       const symbol = equityReferenceOf(asset) ?? metalReferenceOf(asset);
-      const reference = symbol ? (stored.get(symbol) ?? null) : null;
+      const foreign = symbol ? null : foreignReferenceOf(asset, price.stockReference, now);
+      const reference = symbol ? (stored.get(symbol) ?? null) : foreign;
 
       let verdict: GapVerdict | null = null;
       if (reference) {
         try {
-          verdict = classifyGap({ tokenPricePerShareUsd: price.token.pricePerShareUsd, tokenObservedAt: change.changedAt, reference, session, now });
+          verdict = foreign
+            ? classifyForeignGap({ tokenPricePerShareUsd: price.token.pricePerShareUsd, tokenObservedAt: change.changedAt, reference, now })
+            : classifyGap({ tokenPricePerShareUsd: price.token.pricePerShareUsd, tokenObservedAt: change.changedAt, reference, session, now });
         } catch {
           verdict = null;
         }

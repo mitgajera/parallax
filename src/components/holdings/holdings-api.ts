@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const driftReason = z.enum(["market_closed", "pre_market", "post_market", "stale_reference", "stale_token", "implausible_gap"]);
+const driftReason = z.enum(["market_closed", "pre_market", "post_market", "stale_reference", "stale_token", "foreign_session", "implausible_gap"]);
 const money = z.number().finite();
 
 const positionSchema = z.object({

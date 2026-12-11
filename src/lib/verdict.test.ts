@@ -27,8 +27,24 @@ describe("verdictView", () => {
       tone: "none",
       tradable: false,
       label: "HK listing",
-      detail: "Hong Kong reference prices are not covered by our feed yet.",
+      detail: "No USD share price for this Hong Kong listing right now.",
     });
     expect(verdictView({ gapPct: 1.2, verdict: "premium", driftReason: null, referenceSymbol: "1299.HK" }).label).toBe("Premium");
+  });
+
+  it("shows a listed pre-IPO company without inventing a gap", () => {
+    const view = verdictView({ gapPct: null, verdict: null, driftReason: null, listedAs: "SPCX" });
+    expect(view).toMatchObject({ tone: "none", tradable: false, label: "Listed" });
+    expect(view.detail).toContain("SPCX");
+  });
+
+  it("keeps a listed pre-IPO row non-tradable even if a gap appears", () => {
+    expect(verdictView({ gapPct: 4, verdict: "premium", driftReason: null, listedAs: "SPCX" })).toMatchObject({ tradable: false, label: "Listed" });
+  });
+
+  it("never marks a foreign listing tradable", () => {
+    const view = verdictView({ gapPct: -0.07, verdict: "drift", driftReason: "foreign_session", referenceSymbol: "700.HK" });
+    expect(view).toMatchObject({ tone: "drift", tradable: false, label: "Drift" });
+    expect(view.detail).toContain("never shown as tradable");
   });
 });

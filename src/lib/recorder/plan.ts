@@ -47,7 +47,7 @@ export function selectForRun(tokens: TrackedToken[], liquidity: Record<string, n
 }
 
 export function isUsEquitySymbol(symbol: string | null): symbol is string {
-  return symbol !== null && /^[A-Z]{1,5}(\.[A-Z])?$/.test(symbol);
+  return symbol !== null && /^[A-Z]{1,5}(\.[ABC])?$/.test(symbol);
 }
 
 export function needsRefresh(stored: StoredReference | undefined, now: number, marketOpen: boolean, liquid: boolean): boolean {

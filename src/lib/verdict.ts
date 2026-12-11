@@ -16,6 +16,7 @@ const DRIFT_COPY: Record<DriftReason, { label: string; detail: string }> = {
   stale_reference: { label: "Stale", detail: "Reference price is out of date." },
   stale_token: { label: "Stale", detail: "Token price has not traded recently." },
   implausible_gap: { label: "Check", detail: "Gap too large to be real. Likely a unit or data mismatch." },
+  foreign_session: { label: "Drift", detail: "Listed outside the US. Gap vs the share price in USD; we do not track that exchange's hours, so it is never shown as tradable." },
 };
 
 export function verdictView(input: {
@@ -23,11 +24,15 @@ export function verdictView(input: {
   verdict: "premium" | "drift" | null;
   driftReason: DriftReason | null;
   referenceSymbol?: string | null;
+  listedAs?: string | null;
 }): VerdictView {
   const { gapPct, verdict, driftReason } = input;
+  if (input.listedAs) {
+    return { tone: "none", tradable: false, label: "Listed", detail: `Now listed as ${input.listedAs}. This token is not one share and no ratio is published, so no gap is shown.` };
+  }
   if (gapPct === null || verdict === null) {
     if (input.referenceSymbol?.endsWith(".HK")) {
-      return { tone: "none", tradable: false, label: "HK listing", detail: "Hong Kong reference prices are not covered by our feed yet." };
+      return { tone: "none", tradable: false, label: "HK listing", detail: "No USD share price for this Hong Kong listing right now." };
     }
     return { tone: "none", tradable: false, label: "No reference", detail: "No real-world price to compare against." };
   }

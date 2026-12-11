@@ -1,5 +1,6 @@
 import type { Sql } from "@/lib/db/client";
 import type { AssetClass, DriftReason } from "@/lib/domain/types";
+import { listedAsOf } from "@/lib/registry/listed";
 import { imageForMint } from "@/lib/token-images";
 
 export interface BoardRow {
@@ -21,6 +22,7 @@ export interface BoardRow {
   gapPct: number | null;
   verdict: "premium" | "drift" | null;
   driftReason: DriftReason | null;
+  listedAs?: string | null;
 }
 
 interface BoardRecord {
@@ -65,6 +67,7 @@ function toRow(record: BoardRecord): BoardRow {
     gapPct: record.gap_pct,
     verdict: record.verdict,
     driftReason: record.drift_reason,
+    listedAs: listedAsOf(record.rwa_id),
   };
 }
 

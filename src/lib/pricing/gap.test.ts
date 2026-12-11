@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReferenceQuote, SessionState } from "@/lib/domain/types";
-import { classifyGap, DEFAULT_MAX_REFERENCE_AGE_MS, DEFAULT_MAX_TOKEN_AGE_MS } from "./gap";
+import { classifyForeignGap, classifyGap, DEFAULT_MAX_REFERENCE_AGE_MS, DEFAULT_MAX_TOKEN_AGE_MS, isForeignListing } from "./gap";
 
 const NOW = Date.parse("2026-12-02T15:00:00Z");
 const MIN = 60_000;
@@ -172,5 +172,49 @@ describe("classifyGap", () => {
     expect(() => classifyGap(input({ now: Number.NaN }))).toThrow(RangeError);
     expect(() => classifyGap(input({ tokenObservedAt: Number.NaN }))).toThrow(RangeError);
     expect(() => classifyGap(input({ maxTokenAgeMs: -1 }))).toThrow(RangeError);
+  });
+});
+
+describe("foreign listings", () => {
+  const hk: ReferenceQuote = { symbol: "700.HK", price: 44.32, open: null, previousClose: null, observedAt: NOW - 30 * MIN, source: "jupiter" };
+
+  it("recognises non-US symbols but not US share classes", () => {
+    expect(isForeignListing("700.HK")).toBe(true);
+    expect(isForeignListing("1810.HK")).toBe(true);
+    expect(isForeignListing("BRK.B")).toBe(false);
+    expect(isForeignListing("NVDA")).toBe(false);
+    expect(isForeignListing(null)).toBe(false);
+  });
+
+  it("always returns drift, never an actionable premium", () => {
+    const verdict = classifyForeignGap({ tokenPricePerShareUsd: 44.29, tokenObservedAt: NOW - MIN, reference: hk, now: NOW });
+    expect(verdict).toMatchObject({ kind: "drift", actionable: false, reason: "foreign_session", fairValue: 44.32 });
+    expect(verdict.gapPct).toBeCloseTo((44.29 / 44.32 - 1) * 100, 10);
+  });
+
+  it("flags implausible gaps before anything else, then stale tokens", () => {
+    expect(classifyForeignGap({ tokenPricePerShareUsd: 80, tokenObservedAt: NOW - MIN, reference: hk, now: NOW })).toMatchObject({ reason: "implausible_gap" });
+    expect(
+      classifyForeignGap({ tokenPricePerShareUsd: 44, tokenObservedAt: NOW - DEFAULT_MAX_TOKEN_AGE_MS - MIN, reference: hk, now: NOW }),
+    ).toMatchObject({ reason: "stale_token" });
+  });
+
+  it("reports a stale foreign reference instead of a gap label", () => {
+    const old = { ...hk, observedAt: NOW - 5 * 24 * 60 * MIN };
+    expect(classifyForeignGap({ tokenPricePerShareUsd: 44, tokenObservedAt: NOW - MIN, reference: old, now: NOW })).toMatchObject({
+      kind: "drift",
+      actionable: false,
+      reason: "stale_reference",
+    });
+  });
+
+  it("treats unknown share-class suffixes as foreign", () => {
+    expect(isForeignListing("VOD.L")).toBe(true);
+    expect(isForeignListing("HEI.A")).toBe(false);
+  });
+
+  it("rejects non-positive prices", () => {
+    expect(() => classifyForeignGap({ tokenPricePerShareUsd: 0, tokenObservedAt: NOW, reference: hk, now: NOW })).toThrow(RangeError);
+    expect(() => classifyForeignGap({ tokenPricePerShareUsd: 1, tokenObservedAt: NOW, reference: { ...hk, price: -1 }, now: NOW })).toThrow(RangeError);
   });
 });

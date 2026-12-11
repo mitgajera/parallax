@@ -1,6 +1,7 @@
 import type { DriftReason, GapVerdict, ReferenceQuote, SessionState } from "@/lib/domain/types";
 
 export const DEFAULT_MAX_REFERENCE_AGE_MS = 10 * 60 * 1000;
+export const DEFAULT_MAX_FOREIGN_REFERENCE_AGE_MS = 4 * 24 * 60 * 60 * 1000;
 export const DEFAULT_MAX_TOKEN_AGE_MS = 10 * 60 * 1000;
 export const MAX_CLOCK_SKEW_MS = 60 * 1000;
 export const MAX_SESSION_AGE_MS = 60 * 1000;
@@ -48,6 +49,30 @@ function driftReason(
   if (session.nextCloseAt === null || now >= session.nextCloseAt) return "market_closed";
   if (!referenceFresh) return "stale_reference";
   return null;
+}
+
+export function isForeignListing(symbol: string | null): symbol is string {
+  return symbol !== null && /^[A-Z0-9]{1,6}\.[A-Z]{1,3}$/.test(symbol) && !/^[A-Z]{1,5}\.[ABC]$/.test(symbol);
+}
+
+export function classifyForeignGap(input: Omit<ClassifyGapInput, "session">): GapVerdict {
+  const { tokenPricePerShareUsd, tokenObservedAt, reference, now, maxTokenAgeMs = DEFAULT_MAX_TOKEN_AGE_MS, maxReferenceAgeMs = DEFAULT_MAX_FOREIGN_REFERENCE_AGE_MS } = input;
+  assertPositivePrice("token price", tokenPricePerShareUsd);
+  assertPositivePrice("reference price", reference.price);
+  assertFinite("now", now);
+  assertFinite("token observedAt", tokenObservedAt);
+  assertMaxAge("maxTokenAgeMs", maxTokenAgeMs);
+  assertMaxAge("maxReferenceAgeMs", maxReferenceAgeMs);
+  const gapPct = (tokenPricePerShareUsd / reference.price - 1) * 100;
+  const reason =
+    Math.abs(gapPct) > MAX_PLAUSIBLE_GAP_PCT
+      ? "implausible_gap"
+      : !isFresh(now, reference.observedAt, maxReferenceAgeMs)
+        ? "stale_reference"
+        : isFresh(now, tokenObservedAt, maxTokenAgeMs)
+          ? "foreign_session"
+          : "stale_token";
+  return { kind: "drift", actionable: false, gapPct, tokenPricePerShareUsd, fairValue: reference.price, reason, reference };
 }
 
 export function classifyGap(input: ClassifyGapInput): GapVerdict {

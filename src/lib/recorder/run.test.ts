@@ -5,7 +5,7 @@ import type { Asset, ReferenceQuote } from "@/lib/domain/types";
 import type { PriceResult } from "@/lib/sources/jupiter/client";
 import { DEFAULT_MAX_REFERENCE_AGE_MS } from "@/lib/pricing/gap";
 import { LIQUID_SLICES } from "./plan";
-import { LEASE_NAME, METALS_REFRESH_MS, runRecorder, type RecorderDeps } from "./run";
+import { foreignReferenceOf, LEASE_NAME, METALS_REFRESH_MS, runRecorder, type RecorderDeps } from "./run";
 
 const db = await connectTestDb("test_recorder");
 
@@ -95,6 +95,32 @@ async function runAll(d: RecorderDeps, now: number, runs: number) {
   }
   return results;
 }
+
+describe("foreignReferenceOf", () => {
+  const hk: Asset = { rwaId: "tencent", name: "Tencent", ticker: "700", assetClass: "stock", referenceSymbol: "700.HK", tokens: [] };
+  const NOW = 10_000_000;
+
+  it("uses Jupiter's USD stock price only for foreign listings", () => {
+    expect(foreignReferenceOf(hk, { price: 44.32, observedAt: NOW - 1_000 }, NOW)).toEqual({
+      symbol: "700.HK",
+      price: 44.32,
+      open: null,
+      previousClose: null,
+      observedAt: NOW - 1_000,
+      source: "jupiter",
+    });
+    expect(foreignReferenceOf({ ...hk, referenceSymbol: "NVDA" }, { price: 1, observedAt: NOW }, NOW)).toBeNull();
+    expect(foreignReferenceOf({ ...hk, referenceSymbol: "BRK.B" }, { price: 1, observedAt: NOW }, NOW)).toBeNull();
+    expect(foreignReferenceOf({ ...hk, assetClass: "commodity" }, { price: 1, observedAt: NOW }, NOW)).toBeNull();
+  });
+
+  it("ignores missing, non-positive, undated or future-dated stock prices", () => {
+    expect(foreignReferenceOf(hk, null, NOW)).toBeNull();
+    expect(foreignReferenceOf(hk, { price: 0, observedAt: NOW }, NOW)).toBeNull();
+    expect(foreignReferenceOf(hk, { price: 44, observedAt: Number.NaN }, NOW)).toBeNull();
+    expect(foreignReferenceOf(hk, { price: 44, observedAt: NOW + 10 * 60_000 }, NOW)).toBeNull();
+  });
+});
 
 describe("metal reference freshness", () => {
   it("refreshes gold references often enough that a liquid gold snapshot never relies on a stale one", () => {
