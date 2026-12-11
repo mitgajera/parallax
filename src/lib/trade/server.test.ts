@@ -2,13 +2,13 @@ import { Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransac
 import { describe, expect, it, vi } from "vitest";
 import type { Asset, ExecutionQuote } from "@/lib/domain/types";
 import { HttpError } from "@/lib/sources/http";
-import { NoRouteError, OrderUnavailableError, USDC_MINT, type PriceResult } from "@/lib/sources/jupiter/client";
+import { NoRouteError, OrderUnavailableError, USDC_MINT, type PriceResult, type WalletBalance } from "@/lib/sources/jupiter/client";
 import { createJupiterClient } from "@/lib/sources/jupiter/client";
 import { createRateLimiter, QueueFullError } from "@/lib/sources/rate-limit";
 import { MintAccountError } from "@/lib/sources/solana/mint";
 import orders from "./__fixtures__/jupiter-orders.json";
 import { createIpRateLimiter } from "./rate-limit";
-import { createPriceCache, handleExecute, handleQuote, PRICE_CACHE_TTL_MS, QUOTE_TTL_MS, type TradeDeps } from "./server";
+import { createPriceCache, handleExecute, handleQuote, PRICE_CACHE_TTL_MS, LOW_SOL_MESSAGE, QUOTE_TTL_MS, REGION_RESTRICTED_MESSAGE, type TradeDeps } from "./server";
 import { jsonRequest, testTransaction } from "./test-utils";
 
 const NVDAX = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh";
@@ -56,12 +56,18 @@ const buyQuote: ExecutionQuote = {
   observedAt: NOW,
 };
 
+const FUNDED: Array<[string, WalletBalance]> = [
+  [USDC_MINT, { mint: USDC_MINT, amountRaw: 1_000_000_000_000n, decimals: 6 }],
+  [NVDAX, { mint: NVDAX, amountRaw: 1_000_000_000_000n, decimals: 8 }],
+];
+
 function makeDeps(overrides: Partial<TradeDeps["jupiter"]> = {}, rest: Partial<TradeDeps> = {}) {
   const jupiter = {
     getPrices: vi.fn(async () => new Map([[NVDAX, price]])),
     getExecutionQuote: vi.fn(async () => buyQuote),
     getOrder: vi.fn(async () => ({ ...buyQuote, requestId: "req-1", transaction: ORDER_TX })),
     execute: vi.fn(async () => ({ status: "Success" as const, signature: "sig1", code: 0 })),
+    getHoldings: vi.fn(async () => new Map<string, WalletBalance>(FUNDED)),
     ...overrides,
   };
   const deps: TradeDeps = {
@@ -101,6 +107,7 @@ describe("handleQuote", () => {
       referenceObservedAt: NOW - 60_000,
       referenceSessionOpen: true,
       vsReferencePct: (151.2 / 150 - 1) * 100,
+      midGapPct: 0,
       feeBps: 10,
       router: "metis",
       observedAt: NOW,
@@ -329,14 +336,14 @@ describe("handleExecute", () => {
     const { deps, jupiter } = makeDeps();
     const response = await handleExecute(exec({ requestId: "req-1", signedTransaction: signed }), deps);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: "Success", signature: "sig1", error: null });
+    expect(await response.json()).toEqual({ status: "Success", signature: "sig1", error: null, inputAmountRaw: null, outputAmountRaw: null });
     expect(jupiter.execute).toHaveBeenCalledWith({ requestId: "req-1", signedTransaction: signed });
   });
 
   it("maps a failed execution code to our own message", async () => {
     const { deps } = makeDeps({ execute: vi.fn(async () => ({ status: "Failed" as const, signature: null, code: -1005 })) });
     const body = await (await handleExecute(exec({ requestId: "req-1", signedTransaction: signed }), deps)).json();
-    expect(body).toEqual({ status: "Failed", signature: null, error: "The transaction expired before landing. Request a new quote." });
+    expect(body).toEqual({ status: "Failed", signature: null, error: "The transaction expired before landing. Request a new quote.", inputAmountRaw: null, outputAmountRaw: null });
   });
 
   it("rejects unsigned or malformed transactions without calling upstream", async () => {
@@ -361,5 +368,122 @@ describe("handleExecute", () => {
     const { deps } = makeDeps({}, { executeLimiter: createIpRateLimiter({ capacity: 1, refillPerMinute: 1, now: () => 0 }) });
     expect((await handleExecute(exec({ requestId: "req-1", signedTransaction: signed }), deps)).status).toBe(200);
     expect((await handleExecute(exec({ requestId: "req-1", signedTransaction: signed }), deps)).status).toBe(429);
+  });
+});
+
+describe("region gate", () => {
+  const signed = testTransaction(true);
+  const execFrom = (country: string) =>
+    jsonRequest("http://localhost/api/trade/execute", { requestId: "req-1", signedTransaction: signed }, { "x-vercel-ip-country": country });
+
+  it("refuses execution with 451 for a restricted country without calling upstream", async () => {
+    const { deps, jupiter } = makeDeps();
+    for (const country of ["US", "GB", "IR"]) {
+      const response = await handleExecute(execFrom(country), deps);
+      expect(response.status).toBe(451);
+      expect(await response.json()).toEqual({ error: REGION_RESTRICTED_MESSAGE });
+    }
+    expect(jupiter.execute).not.toHaveBeenCalled();
+  });
+
+  it("executes for allowed countries and requests without a country header", async () => {
+    const { deps, jupiter } = makeDeps();
+    expect((await handleExecute(execFrom("DE"), deps)).status).toBe(200);
+    expect((await handleExecute(exec({ requestId: "req-1", signedTransaction: signed }), deps)).status).toBe(200);
+    expect(jupiter.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses to build a wallet order for a restricted country but keeps paper quotes", async () => {
+    const { deps, jupiter } = makeDeps();
+    const restricted = { "x-vercel-ip-country": "US" };
+    const live = await handleQuote(quote({ mint: NVDAX, side: "buy", sizeUsd: 100, taker: WALLET }, restricted), deps);
+    expect(live.status).toBe(451);
+    expect(jupiter.getOrder).not.toHaveBeenCalled();
+    expect((await handleQuote(quote({ mint: NVDAX, side: "buy", sizeUsd: 100 }, restricted), deps)).status).toBe(200);
+  });
+});
+
+describe("order refused for an unfunded wallet", () => {
+  const sponsoredOrder = (taker: string) => {
+    const user = new PublicKey(taker);
+    const sponsor = Keypair.generate().publicKey;
+    const ataProgram = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+    const tokenProgram = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+    const ata = (mint: string) =>
+      PublicKey.findProgramAddressSync([user.toBuffer(), tokenProgram.toBuffer(), new PublicKey(mint).toBuffer()], ataProgram)[0];
+    const createAta = (mint: string) => ({
+      programId: ataProgram,
+      keys: [
+        { pubkey: sponsor, isSigner: true, isWritable: true },
+        { pubkey: ata(mint), isSigner: false, isWritable: true },
+        { pubkey: user, isSigner: false, isWritable: false },
+        { pubkey: new PublicKey(mint), isSigner: false, isWritable: false },
+        { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+        { pubkey: tokenProgram, isSigner: false, isWritable: false },
+      ],
+      data: Buffer.from([1]),
+    });
+    const touch = (mint: string) => ({ ...createAta(mint), keys: createAta(mint).keys.map((key, i) => (i === 0 ? { ...key, pubkey: user } : key)) });
+    const tx = new VersionedTransaction(
+      new TransactionMessage({ payerKey: sponsor, recentBlockhash: "11111111111111111111111111111111", instructions: [touch(USDC_MINT), createAta(NVDAX)] }).compileToV0Message(),
+    );
+    return Buffer.from(tx.serialize()).toString("base64");
+  };
+
+  const ask = (deps: TradeDeps) => handleQuote(quote({ mint: NVDAX, side: "buy", sizeUsd: 100, taker: WALLET }), deps);
+
+  it("explains a missing USDC balance instead of reporting an unexpected transaction", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { deps } = makeDeps({
+      getOrder: vi.fn(async () => ({ ...buyQuote, requestId: "req-x", transaction: sponsoredOrder(WALLET) })),
+      getHoldings: vi.fn(async () => new Map<string, WalletBalance>([[USDC_MINT, { mint: USDC_MINT, amountRaw: 99_999_999n, decimals: 6 }]])),
+    });
+    const response = await ask(deps);
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ error: "Not enough USDC in this wallet for this size" });
+    spy.mockRestore();
+  });
+
+  it("names the token when a sell exceeds the wallet balance", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { deps } = makeDeps({
+      getOrder: vi.fn(async () => ({ ...buyQuote, requestId: "req-x", transaction: "AQID" })),
+      getHoldings: vi.fn(async () => new Map<string, WalletBalance>()),
+    });
+    const response = await handleQuote(quote({ mint: NVDAX, side: "sell", sizeUsd: 100, taker: WALLET }), deps);
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ error: "Not enough NVDAX in this wallet for this size" });
+    spy.mockRestore();
+  });
+
+  it("explains a Jupiter-sponsored token account as missing SOL when the input balance is enough", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { deps } = makeDeps({ getOrder: vi.fn(async () => ({ ...buyQuote, requestId: "req-x", transaction: sponsoredOrder(WALLET) })) });
+    const response = await ask(deps);
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ error: LOW_SOL_MESSAGE });
+    spy.mockRestore();
+  });
+
+  it("still refuses with 502 when balances cannot be read and the transaction is not a sponsored account", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { deps } = makeDeps({
+      getOrder: vi.fn(async () => ({ ...buyQuote, requestId: "req-x", transaction: "AQID" })),
+      getHoldings: vi.fn(async () => Promise.reject(new Error("down"))),
+    });
+    const response = await ask(deps);
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "Jupiter returned an unexpected transaction" });
+    spy.mockRestore();
+  });
+});
+
+describe("mid gap", () => {
+  it("returns the token mid gap against the real share alongside the fill gap", async () => {
+    const { deps } = makeDeps({}, { getReference: vi.fn(async () => ({ price: 148.5, observedAt: NOW - 60_000 })) });
+    const body = await (await handleQuote(quote({ mint: NVDAX, side: "buy", sizeUsd: 100 }), deps)).json();
+    expect(body.midGapPct).toBeCloseTo((150 / 148.5 - 1) * 100, 9);
+    const none = makeDeps({}, { getReference: vi.fn(async () => null) });
+    expect((await (await handleQuote(quote({ mint: NVDAX, side: "buy", sizeUsd: 100 }), none.deps)).json()).midGapPct).toBeNull();
   });
 });

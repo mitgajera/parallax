@@ -7,8 +7,10 @@ import { USDC_MINT as SERVER_USDC_MINT } from "@/lib/sources/jupiter/client";
 import { USDC_MINT as API_USDC_MINT, quoteMatchesRequest, quoteResponseSchema } from "./api";
 import { addPaperTrade, PAPER_MAX_TRADES, PAPER_STORAGE_KEY, paperPnl, parsePaperBook, readPaperBook, removeTradesForMint, serializePaperBook, writePaperBook, type PaperTrade } from "./paper";
 import { receiptLines, referenceComparison } from "./receipt";
+import { journalEntry } from "./journal-entry";
 import { findTradeListing } from "./registry-lookup";
 import {
+  executeErrorMessage,
   executeOutcome,
   formatCountdown,
   formatTokenAmount,
@@ -73,8 +75,17 @@ describe("parseTicketParams", () => {
 
   it("falls back to buy and $100 for missing or invalid params", () => {
     expect(parseTicketParams({})).toEqual({ side: "buy", sizeInput: "100" });
-    expect(parseTicketParams({ side: "short", size: "999999" })).toEqual({ side: "buy", sizeInput: "100" });
+    expect(parseTicketParams({ side: "short", size: "abc" })).toEqual({ side: "buy", sizeInput: "100" });
     expect(parseTicketParams({ side: ["sell", "buy"], size: ["20"] })).toEqual({ side: "sell", sizeInput: "20" });
+    for (const size of ["", "-50", "1e3", "250.123", "0x10", "Infinity", "$250"]) {
+      expect(parseTicketParams({ size })).toEqual({ side: "buy", sizeInput: "100" });
+    }
+  });
+
+  it("clamps an out-of-range deep-link size to the ticket limits", () => {
+    expect(parseTicketParams({ side: "short", size: "999999" })).toEqual({ side: "buy", sizeInput: "50000" });
+    expect(parseTicketParams({ size: "1" })).toEqual({ side: "buy", sizeInput: "10" });
+    expect(parseTicketParams({ side: "buy", size: "250" })).toEqual({ side: "buy", sizeInput: "250" });
   });
 });
 
@@ -401,5 +412,66 @@ describe("executeOutcome", () => {
 
   it("passes through onchain failures", () => {
     expect(executeOutcome({ ok: true, data: { status: "Failed", signature: "abc", error: "expired" } }, local)).toEqual({ status: "failed", message: "expired", signature: "abc" });
+  });
+});
+
+describe("journalEntry", () => {
+  const SIGNATURE = "5".repeat(88);
+  const WALLET = "3J4BpYfVAtUstPYd1fedEw2sfcXWQLqVgnUGE4fa1A9L";
+
+  it("records a buy in underlying shares with price from the amounts and the mid gap", () => {
+    const entry = journalEntry(quote({ midGapPct: 0.4 }), WALLET, SIGNATURE, 1_000_500);
+    expect(entry).toEqual({
+      signature: SIGNATURE,
+      wallet: WALLET,
+      mint: TOKEN_MINT,
+      side: "buy",
+      tokenAmount: 0.28571428,
+      usdcAmount: 100,
+      pricePerShareUsd: 100 / 0.28571428,
+      referencePrice: 348,
+      gapPct: 0.4,
+      entryDrift: false,
+      filled: false,
+      at: 1_000_500,
+    });
+  });
+
+  it("records a sell from the token input and USDC output and keeps unknown values null", () => {
+    const sell = quote({
+      side: "sell",
+      input: { mint: TOKEN_MINT, symbol: "TSLAx", decimals: 8, amountRaw: "28571428", amountUi: 0.28571428, usd: 100 },
+      output: { mint: USDC_MINT, symbol: "USDC", decimals: 6, amountRaw: "99500000", amountUi: 99.5, usd: 99.5 },
+      referencePrice: null,
+      vsReferencePct: null,
+    });
+    const entry = journalEntry(sell, WALLET, SIGNATURE, 1);
+    expect(entry).toMatchObject({ side: "sell", tokenAmount: 0.28571428, usdcAmount: 99.5, pricePerShareUsd: 99.5 / 0.28571428, referencePrice: null, gapPct: null });
+  });
+
+  it("uses the actual fill amounts from execute when Jupiter returns them", () => {
+    const entry = journalEntry(quote(), WALLET, SIGNATURE, 1, { inputAmountRaw: "100000000", outputAmountRaw: "28400000" });
+    expect(entry.filled).toBe(true);
+    expect(entry.usdcAmount).toBe(100);
+    expect(entry.tokenAmount).toBeCloseTo(0.284, 10);
+    expect(entry.pricePerShareUsd).toBeCloseTo(100 / 0.284, 6);
+  });
+
+  it("falls back to the quote when fill amounts are missing or malformed", () => {
+    expect(journalEntry(quote(), WALLET, SIGNATURE, 1, { inputAmountRaw: null, outputAmountRaw: "0" })).toMatchObject({ filled: false, tokenAmount: 0.28571428 });
+  });
+
+  it("never records a drift gap as a paid premium", () => {
+    const entry = journalEntry(quote({ referenceSessionOpen: false, midGapPct: 2 }), WALLET, SIGNATURE, 1);
+    expect(entry).toMatchObject({ entryDrift: true, gapPct: null, referencePrice: 348 });
+    expect(journalEntry(quote({ referenceSessionOpen: null, midGapPct: 2 }), WALLET, SIGNATURE, 1).gapPct).toBeNull();
+  });
+});
+
+describe("quoteErrorMessage for wallet problems", () => {
+  it("passes through our own 422 reason and explains a region block", () => {
+    expect(quoteErrorMessage(422, "Not enough USDC in this wallet for this size")).toBe("Not enough USDC in this wallet for this size");
+    expect(quoteErrorMessage(451, null)).toMatch(/not available in your region/);
+    expect(executeErrorMessage(451, "x")).toMatch(/not available in your region/);
   });
 });

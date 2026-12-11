@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -14,6 +15,7 @@ import { TradeTicket } from "@/components/trade/trade-ticket";
 import { parseTicketParams } from "@/components/trade/ticket-model";
 import registry from "@/data/registry.json";
 import type { Asset } from "@/lib/domain/types";
+import { eligibilityFromHeaders } from "@/lib/geo";
 import { loadAssetPage } from "@/lib/queries/load-asset";
 import "./trade.css";
 
@@ -33,7 +35,8 @@ async function TradeContent({ params, searchParams }: Pick<PageProps<"/trade/[mi
   const listing = findTradeListing(ASSETS, mint);
   if (!listing) notFound();
   await connection();
-  const loaded = await loadAssetPage(listing.rwaId);
+  const [loaded, requestHeaders] = await Promise.all([loadAssetPage(listing.rwaId), headers()]);
+  const eligibility = eligibilityFromHeaders(requestHeaders);
   const data = loaded.status === "ok" ? loaded.data : null;
   const tokens = tradeTokens(
     ASSETS.find((asset) => asset.rwaId === listing.rwaId),
@@ -77,6 +80,8 @@ async function TradeContent({ params, searchParams }: Pick<PageProps<"/trade/[mi
             current={current}
             assetName={listing.assetName}
             preIpo={preIpo}
+            rwaId={listing.rwaId}
+            eligibility={eligibility}
           />
         </div>
       </div>

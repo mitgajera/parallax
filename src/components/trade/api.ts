@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ExecuteResponse, QuoteRequest, QuoteResponse } from "@/lib/trade/types";
+import type { ExecuteResponse, QuoteRequest, QuoteResponse, TradeSide } from "@/lib/trade/types";
 import { executeErrorMessage, parseServerDate, quoteErrorMessage } from "./ticket-model";
 
 const legSchema = z.object({
@@ -23,6 +23,7 @@ export const quoteResponseSchema = z.object({
   referenceObservedAt: z.number().finite().nullable(),
   referenceSessionOpen: z.boolean().nullable(),
   vsReferencePct: z.number().finite().nullable(),
+  midGapPct: z.number().finite().nullable().optional(),
   feeBps: z.number().finite().nonnegative(),
   router: z.string(),
   observedAt: z.number().finite(),
@@ -34,6 +35,8 @@ export const executeResponseSchema = z.object({
   status: z.enum(["Success", "Failed"]),
   signature: z.string().nullable(),
   error: z.string().nullable(),
+  inputAmountRaw: z.string().regex(/^\d{1,30}$/).nullish(),
+  outputAmountRaw: z.string().regex(/^\d{1,30}$/).nullish(),
 });
 
 const tradeErrorSchema = z.object({ error: z.string() });
@@ -99,4 +102,70 @@ export function quoteMatchesRequest(quote: QuoteResponse, request: QuoteRequest)
   if (tokenLeg.mint !== request.mint || usdcLeg.mint !== USDC_MINT) return false;
   if (quote.minOutput && quote.minOutput.mint !== quote.output.mint) return false;
   return request.taker === undefined || quote.order !== null;
+}
+
+const compareRowSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("ok"),
+    mint: z.string().min(1),
+    symbol: z.string(),
+    issuerName: z.string(),
+    liquidityUsd: z.number().finite().nullable(),
+    pricePerShareUsd: z.number().finite().positive(),
+    gapPct: z.number().finite().nullable(),
+    costVsBestBps: z.number().finite().nonnegative(),
+    best: z.boolean(),
+    feeBps: z.number().finite().nonnegative(),
+    router: z.string(),
+  }),
+  z.object({
+    status: z.literal("error"),
+    mint: z.string().min(1),
+    symbol: z.string(),
+    issuerName: z.string(),
+    liquidityUsd: z.number().finite().nullable(),
+    reason: z.string().max(200),
+  }),
+]);
+
+export const compareResponseSchema = z.object({
+  rwaId: z.string(),
+  side: z.enum(["buy", "sell"]),
+  sizeUsd: z.number().finite().positive(),
+  referencePrice: z.number().finite().positive().nullable(),
+  referenceObservedAt: z.number().finite().nullable(),
+  tradable: z.boolean(),
+  driftReason: z.enum(["market_closed", "pre_market", "post_market", "stale_reference", "stale_token", "implausible_gap", "foreign_session"]).nullable(),
+  observedAt: z.number().finite(),
+  rows: z.array(compareRowSchema),
+});
+
+export type CompareData = z.infer<typeof compareResponseSchema>;
+
+export function compareErrorMessage(status: number): string {
+  if (status === 429) return "Too many comparisons. Wait a few seconds.";
+  if (status === 404) return "This asset is not in the verified registry.";
+  if (status === 400) return "Enter a valid size.";
+  return "Could not compare issuers right now.";
+}
+
+export async function requestCompare(request: { rwaId: string; side: TradeSide; sizeUsd: number }, signal?: AbortSignal): Promise<ApiResult<CompareData>> {
+  const query = new URLSearchParams({ rwaId: request.rwaId, side: request.side, size: String(request.sizeUsd) });
+  let response: Response;
+  try {
+    response = await fetch(`/api/trade/compare?${query}`, { cache: "no-store", signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    return { ok: false, status: 0, message: "Network error. Check your connection and try again." };
+  }
+  if (!response.ok) return { ok: false, status: response.status, message: compareErrorMessage(response.status) };
+  let json: unknown;
+  try {
+    json = await response.json();
+  } catch {
+    return { ok: false, status: 502, message: compareErrorMessage(502) };
+  }
+  const parsed = compareResponseSchema.safeParse(json);
+  if (!parsed.success) return { ok: false, status: 502, message: compareErrorMessage(502) };
+  return { ok: true, data: parsed.data, serverNow: parseServerDate(response.headers.get("date")) };
 }

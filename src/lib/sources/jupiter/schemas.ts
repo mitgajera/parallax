@@ -83,6 +83,8 @@ export const executeResponseSchema = z.object({
   status: z.enum(["Success", "Failed"]),
   signature: z.string().nullish(),
   code: z.number().int(),
+  inputAmountResult: z.string().regex(/^\d{1,30}$/).nullish(),
+  outputAmountResult: z.string().regex(/^\d{1,30}$/).nullish(),
 });
 
 export const holdingsResponseSchema = z.object({

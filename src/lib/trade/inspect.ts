@@ -39,7 +39,7 @@ const CB_SET_LIMIT = 2;
 const CB_SET_PRICE = 3;
 const CB_SET_LOADED_DATA_LIMIT = 4;
 
-export type Inspection = { ok: true } | { ok: false; reason: string };
+export type Inspection = { ok: true } | { ok: false; reason: string; code?: "sponsored_account" };
 
 function associatedTokenAccount(owner: string, mint: string, tokenProgram: string): string {
   const [address] = PublicKey.findProgramAddressSync(
@@ -112,8 +112,9 @@ export function inspectOrderTransaction(tx: VersionedTransaction, taker: string,
       if (ataCreates > MAX_ATA_CREATES) return { ok: false, reason: "too many token account creations" };
       // Routed swaps create the taker's own account for intermediate mints, and the mint and token program usually
       // come from a lookup table, so only funder and owner can be pinned statically. MAX_ATA_CREATES bounds the rest.
-      if (key(accounts[0]) !== taker || key(accounts[2]) !== taker) {
-        return { ok: false, reason: "token account creation paid for or owned by another wallet" };
+      if (key(accounts[2]) !== taker) return { ok: false, reason: "token account creation paid for or owned by another wallet" };
+      if (key(accounts[0]) !== taker) {
+        return { ok: false, reason: "token account creation paid for or owned by another wallet", code: "sponsored_account" };
       }
     } else if (program === COMPUTE_BUDGET_PROGRAM) {
       const kind = data[0];

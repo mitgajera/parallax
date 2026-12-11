@@ -109,7 +109,7 @@ describe("jupiter execute", () => {
 
   it("posts the signed transaction with the key only in headers", async () => {
     const { client, fetchImpl } = clientWith([{ body: { status: "Success", signature: "sig", code: 0, slot: "1" } }], "test-key");
-    await expect(client.execute(input)).resolves.toEqual({ status: "Success", signature: "sig", code: 0 });
+    await expect(client.execute(input)).resolves.toEqual({ status: "Success", signature: "sig", code: 0, inputAmountRaw: null, outputAmountRaw: null });
     const [url, init] = fetchImpl.mock.calls[0];
     expect(String(url)).toBe("https://api.jup.ag/swap/v2/execute");
     expect(init?.method).toBe("POST");
@@ -121,12 +121,12 @@ describe("jupiter execute", () => {
 
   it("returns failures with their code and a null signature when absent", async () => {
     const { client } = clientWith([{ body: { status: "Failed", code: -1005, error: "expired" } }]);
-    await expect(client.execute(input)).resolves.toEqual({ status: "Failed", signature: null, code: -1005 });
+    await expect(client.execute(input)).resolves.toEqual({ status: "Failed", signature: null, code: -1005, inputAmountRaw: null, outputAmountRaw: null });
   });
 
   it("parses a structured failure body even on a non-2xx status", async () => {
     const { client } = clientWith([{ status: 400, body: { status: "Failed", signature: "", code: -2 } }]);
-    await expect(client.execute(input)).resolves.toEqual({ status: "Failed", signature: null, code: -2 });
+    await expect(client.execute(input)).resolves.toEqual({ status: "Failed", signature: null, code: -2, inputAmountRaw: null, outputAmountRaw: null });
   });
 
   it("never retries: a 5xx with an unknown body fails after exactly one request", async () => {

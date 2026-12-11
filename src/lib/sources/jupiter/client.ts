@@ -73,6 +73,8 @@ export interface ExecuteResult {
   status: "Success" | "Failed";
   signature: string | null;
   code: number;
+  inputAmountRaw?: string | null;
+  outputAmountRaw?: string | null;
 }
 
 export interface LadderResult {
@@ -332,7 +334,13 @@ export function createJupiterClient(options: JupiterClientOptions = {}): Jupiter
       if (!parsed.success) {
         throw new HttpError(response.status, endpoint, `Request to ${endpoint} returned ${response.status} with an unexpected body`);
       }
-      return { status: parsed.data.status, signature: parsed.data.signature || null, code: parsed.data.code };
+      return {
+        status: parsed.data.status,
+        signature: parsed.data.signature || null,
+        code: parsed.data.code,
+        inputAmountRaw: parsed.data.inputAmountResult ?? null,
+        outputAmountRaw: parsed.data.outputAmountResult ?? null,
+      };
     });
   }
 

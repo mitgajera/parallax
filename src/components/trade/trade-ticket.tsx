@@ -9,7 +9,9 @@ import { Roll } from "@/components/app/roll";
 import { toast } from "@/components/app/toast";
 import { Glyph } from "@/components/asset/glyphs";
 import { LADDER_SIZES_USD, TRADE_MAX_USD, TRADE_MIN_USD, type QuoteRequest, type QuoteResponse, type TradeSide } from "@/lib/trade/types";
+import type { Eligibility } from "@/lib/geo";
 import { quoteMatchesRequest, requestQuote } from "./api";
+import { CompareHint } from "./compare-hint";
 import { LiveGo, PendingReceipt, ReceiptList, useLiveTrade } from "./live-panel";
 import { PaperGo, PaperLedger, usePaper } from "./paper-panel";
 import { QuoteComparison, QuoteGrid } from "./quote-summary";
@@ -36,6 +38,8 @@ interface TradeTicketProps {
   current: TradeToken;
   assetName: string;
   preIpo: boolean;
+  rwaId: string;
+  eligibility: Eligibility;
 }
 
 function sameRequest(a: QuoteRequest, b: QuoteRequest): boolean {
@@ -47,7 +51,7 @@ const SHORTCUTS = [
   ["S", "Sell side"],
 ] as const;
 
-export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, assetName, preIpo }: TradeTicketProps) {
+export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, assetName, preIpo, rwaId, eligibility }: TradeTicketProps) {
   const router = useRouter();
   const [side, setSide] = useState<TradeSide>(defaults.side);
   const [sizeInput, setSizeInput] = useState(defaults.sizeInput);
@@ -371,7 +375,9 @@ export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, asse
           </p>
         </section>
 
-        {paperMode ? <PaperGo paper={paper} /> : <LiveGo live={live} sizeValid={sizeUsd !== null} />}
+        {tokens.length > 1 && <CompareHint rwaId={rwaId} mint={mint} side={side} sizeUsd={sizeUsd} />}
+
+        {paperMode ? <PaperGo paper={paper} /> : <LiveGo live={live} sizeValid={sizeUsd !== null} eligibility={eligibility} />}
 
         <PaperLedger paper={paper} shown={paperMode} />
       </section>

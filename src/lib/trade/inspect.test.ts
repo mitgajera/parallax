@@ -241,6 +241,14 @@ describe("inspectOrderTransaction with crafted transactions", () => {
     expect(check(withSwap([createAtaIx(attacker, ata(user, outputMint), user, outputMint)]))).toMatchObject({ ok: false });
   });
 
+  it("tags an account the taker owns but another wallet funds, so the refusal can be explained", () => {
+    expect(check(withSwap([createAtaIx(attacker, ata(user, outputMint), user, outputMint)]))).toEqual({
+      ok: false,
+      reason: "token account creation paid for or owned by another wallet",
+      code: "sponsored_account",
+    });
+  });
+
   it(`rejects more than ${MAX_ATA_CREATES} account creations`, () => {
     const creates = Array.from({ length: MAX_ATA_CREATES + 1 }, () => createAtaIx(user, ata(user, outputMint), user, outputMint));
     expect(check(withSwap(creates))).toEqual({ ok: false, reason: "too many token account creations" });

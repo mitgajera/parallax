@@ -6,9 +6,13 @@ import { Roll } from "@/components/app/roll";
 import { Glyph } from "@/components/asset/glyphs";
 import { openWallet } from "@/components/app/stores";
 import { shortMint } from "@/lib/format";
+import type { Eligibility } from "@/lib/geo";
+import { recordLiveTrade } from "@/lib/journal/journal";
 import type { QuoteRequest, QuoteResponse, TradeSide } from "@/lib/trade/types";
 import { quoteMatchesRequest, requestExecute, requestQuote } from "./api";
 import { type ReceiptLine, receiptLines } from "./receipt";
+import { EligibilityConfirm, RegionNotice, useEligibilityConfirmed } from "./eligibility";
+import { journalEntry } from "./journal-entry";
 import { executeOutcome, formatCountdown, isUserRejection, localDeadline } from "./ticket-model";
 import { decodeOrderTransaction, encodeSignedTransaction, transactionSignature } from "./tx";
 
@@ -127,7 +131,11 @@ export function useLiveTrade({ mint, side, sizeUsd, now, onClockSync }: LiveTrad
       const localSignature = transactionSignature(signed);
       const result = await requestExecute(review.quote.order.requestId, encodeSignedTransaction(signed));
       setReviewState({ status: "idle" });
-      setExec(executeOutcome(result, localSignature));
+      const outcome = executeOutcome(result, localSignature);
+      setExec(outcome);
+      if (outcome.status === "success" && outcome.signature) {
+        recordLiveTrade(journalEntry(review.quote, review.request.taker, outcome.signature, Date.now(), result.ok ? result.data : null));
+      }
     } finally {
       inFlight.current = false;
     }
@@ -161,8 +169,21 @@ export function useLiveTrade({ mint, side, sizeUsd, now, onClockSync }: LiveTrad
 
 export const openWalletConnect = openWallet;
 
-export function LiveGo({ live, sizeValid }: { live: LiveTrade; sizeValid: boolean }) {
+export function LiveGo({ live, sizeValid, eligibility }: { live: LiveTrade; sizeValid: boolean; eligibility: Eligibility }) {
   const { taker, reviewState, review, stale, expired, remainingMs, exec, pending, unresolved, lines } = live;
+  const confirmed = useEligibilityConfirmed();
+
+  if (eligibility.status === "restricted") {
+    return (
+      <div className="go">
+        <button type="button" className="btn pri" disabled aria-describedby="modeHelp">
+          <Glyph name="shield" />
+          Sign and send
+        </button>
+        <RegionNotice eligibility={eligibility} id="modeHelp" />
+      </div>
+    );
+  }
 
   if (!taker) {
     return (
@@ -182,11 +203,12 @@ export function LiveGo({ live, sizeValid }: { live: LiveTrade; sizeValid: boolea
   const loading = reviewState.status === "loading";
   return (
     <div className="go">
+      {!confirmed && <EligibilityConfirm />}
       <button
         type="button"
         className={review && !expired ? "btn" : "btn pri"}
         onClick={live.startReview}
-        disabled={!sizeValid || loading || pending || unresolved}
+        disabled={!confirmed || !sizeValid || loading || pending || unresolved}
         aria-busy={loading}
       >
         {loading ? "Preparing transaction" : review ? "Review again" : "Review transaction"}
@@ -204,7 +226,7 @@ export function LiveGo({ live, sizeValid }: { live: LiveTrade; sizeValid: boolea
           <div className="rc rc-inline">
             <ReceiptList lines={lines} remainingMs={remainingMs} expired={expired} />
           </div>
-          <button type="button" className="btn pri" onClick={live.signAndSend} disabled={expired || pending} aria-busy={pending}>
+          <button type="button" className="btn pri" onClick={live.signAndSend} disabled={!confirmed || expired || pending} aria-busy={pending}>
             <Glyph name="shield" />
             {exec.status === "signing" ? "Approve in your wallet" : exec.status === "sending" ? "Sending" : "Sign and send"}
           </button>

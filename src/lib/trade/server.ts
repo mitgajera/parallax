@@ -5,6 +5,7 @@ import type { Asset, AssetClass, ExecutionQuote, MarketHoliday, TokenListing } f
 import { sessionFor } from "@/lib/session";
 import { activeMultiplier, rawToUiAmount } from "@/lib/pricing/units";
 import { serverEnv } from "@/lib/env";
+import { eligibilityFromHeaders } from "@/lib/geo";
 import { HttpError } from "@/lib/sources/http";
 import {
   createJupiterClient,
@@ -24,7 +25,7 @@ import {
 import { createRateLimiter, QueueFullError } from "@/lib/sources/rate-limit";
 import { createMintDecimalsReader, MintAccountError } from "@/lib/sources/solana/mint";
 import { VersionedTransaction } from "@solana/web3.js";
-import { type ExpectedSwap, inspectOrderTransaction } from "./inspect";
+import { type ExpectedSwap, type Inspection, inspectOrderTransaction } from "./inspect";
 import { clientIp, createIpRateLimiter, type IpRateLimiter } from "./rate-limit";
 import type { ExecuteResponse, QuoteRequest, QuoteResponse, TradeError, TradeLeg } from "./types";
 import { BodyError, executeRequestSchema, firstIssue, quoteRequestSchema, readJsonBody } from "./validate";
@@ -38,7 +39,7 @@ export const UPSTREAM_MAX_WAIT_MS = 5_000;
 const XSTOCKS_ISSUER = "xStocks";
 
 export interface TradeDeps {
-  jupiter: Pick<JupiterClient, "getPrices" | "getExecutionQuote" | "getOrder" | "execute">;
+  jupiter: Pick<JupiterClient, "getPrices" | "getExecutionQuote" | "getOrder" | "execute" | "getHoldings">;
   registry: Asset[];
   getReference(symbol: string): Promise<{ price: number; observedAt: number } | null>;
   mintDecimals(mint: string): Promise<number>;
@@ -90,6 +91,12 @@ function json<T>(body: T, status = 200): Response {
 
 function fail(status: number, error: string): Response {
   return json<TradeError>({ error }, status);
+}
+
+export const REGION_RESTRICTED_MESSAGE = "Live trading is not available in your region. Paper mode is still available.";
+
+function liveTradingRefused(headers: Headers): Response | null {
+  return eligibilityFromHeaders(headers).status === "restricted" ? fail(451, REGION_RESTRICTED_MESSAGE) : null;
 }
 
 const indexes = new WeakMap<Asset[], Map<string, Listing>>();
@@ -170,17 +177,30 @@ function leg(mint: string, symbol: string, decimals: number, amountRaw: string, 
   return { mint, symbol, decimals, amountRaw, amountUi: rawToUiAmount(amountRaw, decimals, multiplier), usd };
 }
 
-function orderTransactionIsSafe(base64: string, taker: string, expected: ExpectedSwap): boolean {
+function inspectOrder(base64: string, taker: string, expected: ExpectedSwap): Inspection {
   let transaction: VersionedTransaction;
   try {
     transaction = VersionedTransaction.deserialize(Buffer.from(base64, "base64"));
   } catch {
     console.error("trade quote: order transaction could not be decoded");
-    return false;
+    return { ok: false, reason: "undecodable" };
   }
   const inspection = inspectOrderTransaction(transaction, taker, expected);
   if (!inspection.ok) console.error("trade quote: order transaction rejected:", { reason: inspection.reason });
-  return inspection.ok;
+  return inspection;
+}
+
+export const LOW_SOL_MESSAGE = "Not enough SOL in this wallet to open a token account for this swap. Add a little SOL and try again.";
+
+// Jupiter still returns an order for an unfunded wallet, sponsoring account rent from its own payer. The inspection
+// refuses that transaction; this only turns the refusal into a clear message when the wallet is the likely cause.
+async function rejectedOrder(deps: TradeDeps, taker: string, base: ExecutionQuoteRequest, inputSymbol: string, inspection: Inspection): Promise<Response> {
+  const holdings = await deps.jupiter.getHoldings(taker).catch(() => null);
+  if (holdings && (holdings.get(base.inputMint)?.amountRaw ?? 0n) < BigInt(base.amountRaw)) {
+    return fail(422, `Not enough ${inputSymbol} in this wallet for this size`);
+  }
+  if (!inspection.ok && inspection.code === "sponsored_account") return fail(422, LOW_SOL_MESSAGE);
+  return fail(502, "Jupiter returned an unexpected transaction");
 }
 
 export async function handleQuote(request: Request, deps: TradeDeps = defaultTradeDeps()): Promise<Response> {
@@ -191,6 +211,11 @@ export async function handleQuote(request: Request, deps: TradeDeps = defaultTra
   if (!parsed.success) return fail(400, firstIssue(parsed.error));
   const input: QuoteRequest = parsed.data;
 
+  if (input.taker) {
+    const refused = liveTradingRefused(request.headers);
+    if (refused) return refused;
+  }
+
   const listing = listingFor(deps.registry, input.mint);
   if (!listing) return fail(404, "Unknown or unverified token mint");
   const now = deps.now();
@@ -199,6 +224,7 @@ export async function handleQuote(request: Request, deps: TradeDeps = defaultTra
   let order: Order | null = null;
   let tokenDecimals: number;
   let tokenMultiplier: number;
+  let midPricePerShareUsd: number;
   try {
     const [price, chainDecimals] = await Promise.all([
       deps.priceCache.get(input.mint, now, async () => (await deps.jupiter.getPrices([input.mint], now)).get(input.mint)),
@@ -218,6 +244,7 @@ export async function handleQuote(request: Request, deps: TradeDeps = defaultTra
     }
     tokenDecimals = price.token.decimals;
     tokenMultiplier = activeMultiplier(price.token.multiplier, now);
+    midPricePerShareUsd = price.token.pricePerShareUsd;
     const base: ExecutionQuoteRequest =
       input.side === "buy"
         ? {
@@ -244,9 +271,8 @@ export async function handleQuote(request: Request, deps: TradeDeps = defaultTra
           };
     if (input.taker) {
       order = await deps.jupiter.getOrder({ ...base, taker: input.taker });
-      if (!orderTransactionIsSafe(order.transaction, input.taker, { inputMint: base.inputMint, outputMint: base.outputMint })) {
-        return fail(502, "Jupiter returned an unexpected transaction");
-      }
+      const inspection = inspectOrder(order.transaction, input.taker, { inputMint: base.inputMint, outputMint: base.outputMint });
+      if (!inspection.ok) return await rejectedOrder(deps, input.taker, base, input.side === "buy" ? "USDC" : listing.token.symbol, inspection);
       quote = order;
     } else {
       quote = await deps.jupiter.getExecutionQuote(base);
@@ -292,6 +318,7 @@ export async function handleQuote(request: Request, deps: TradeDeps = defaultTra
     referenceObservedAt: usableReference?.observedAt ?? null,
     referenceSessionOpen,
     vsReferencePct: usableReference === null ? null : (quote.effectivePricePerShareUsd / usableReference.price - 1) * 100,
+    midGapPct: usableReference === null ? null : (midPricePerShareUsd / usableReference.price - 1) * 100,
     feeBps: quote.feeBps,
     router: quote.router,
     observedAt,
@@ -302,6 +329,8 @@ export async function handleQuote(request: Request, deps: TradeDeps = defaultTra
 
 export async function handleExecute(request: Request, deps: TradeDeps = defaultTradeDeps()): Promise<Response> {
   if (!deps.executeLimiter.take(clientIp(request.headers))) return fail(429, "Too many execute requests, slow down");
+  const refused = liveTradingRefused(request.headers);
+  if (refused) return refused;
   const parsedBody = await parseBody(request);
   if ("response" in parsedBody) return parsedBody.response;
   const parsed = executeRequestSchema.safeParse(parsedBody.body);
@@ -313,6 +342,8 @@ export async function handleExecute(request: Request, deps: TradeDeps = defaultT
       status: result.status,
       signature: result.signature,
       error: result.status === "Success" ? null : executeFailureMessage(result.code),
+      inputAmountRaw: result.status === "Success" ? (result.inputAmountRaw ?? null) : null,
+      outputAmountRaw: result.status === "Success" ? (result.outputAmountRaw ?? null) : null,
     });
   } catch (error) {
     console.error("trade execute failed:", { name: error instanceof Error ? error.name : "unknown", status: error instanceof HttpError ? error.status : null });

@@ -63,6 +63,7 @@ export interface QuoteResponse {
   referenceObservedAt: number | null;
   referenceSessionOpen: boolean | null;
   vsReferencePct: number | null;
+  midGapPct?: number | null;
   feeBps: number;
   router: string;
   observedAt: number;
@@ -79,6 +80,8 @@ export interface ExecuteResponse {
   status: "Success" | "Failed";
   signature: string | null;
   error: string | null;
+  inputAmountRaw?: string | null;
+  outputAmountRaw?: string | null;
 }
 
 export interface TradeError {

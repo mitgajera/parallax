@@ -1,0 +1,83 @@
+.pp .bi { border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair); min-width: 0; padding: 16px 0 8px; }
+.pp .bi .bi-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 0 16px; flex-wrap: wrap; }
+.pp .bi h2 { font-size: 15px; font-weight: 600; text-transform: none; }
+.pp .bi h2::first-letter { text-transform: uppercase; }
+.pp .bi h2 .mono { color: var(--tok); }
+.pp .bi .bi-h p { font-size: 12px; color: var(--dim); margin-top: 2px; }
+.pp .bi .bi-c { display: flex; align-items: center; gap: 8px; }
+.pp .bi .bi-side { display: flex; padding: 3px; border-radius: 10px; background: var(--f1); box-shadow: inset 0 0 0 1px var(--hair); }
+.pp .bi .bi-side button { height: 30px; padding: 0 14px; border-radius: 7px; color: var(--muted); font-weight: 500; font-size: 13px; }
+.pp .bi .bi-side button:hover { color: var(--text); }
+.pp .bi .bi-side button[aria-pressed="true"] { color: var(--text); background: var(--f3); box-shadow: inset 0 0 0 1px var(--hair2); }
+.pp .bi .bi-amt { display: flex; align-items: center; height: 36px; width: 120px; padding: 0 10px; border-radius: 10px; background: var(--f1); box-shadow: inset 0 0 0 1px var(--hair2); cursor: text; }
+.pp .bi .bi-amt:focus-within { box-shadow: inset 0 0 0 1.5px var(--tok); }
+.pp .bi .bi-amt.bad { box-shadow: inset 0 0 0 1.5px var(--down); }
+.pp .bi .bi-amt span { font: 500 14px var(--font-geist-mono), ui-monospace, monospace; color: var(--dim); }
+.pp .bi .bi-amt input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: 500 14px var(--font-geist-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; padding: 0 4px; }
+.pp .bi .bi-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 16px 0; }
+.pp .bi .bi-chips button { height: 28px; min-width: 56px; padding: 0 10px; border-radius: 8px; font: 500 12px var(--font-geist-mono), ui-monospace, monospace; color: var(--muted); box-shadow: inset 0 0 0 1px var(--hair2); }
+.pp .bi .bi-chips button:hover { color: var(--text); background: var(--f1); }
+.pp .bi .bi-chips button[aria-pressed="true"] { color: var(--text); background: var(--tok-bg); box-shadow: inset 0 0 0 1px var(--tok); }
+.pp .bi .bi-err { font-size: 12px; color: var(--down); }
+.pp .bi .bi-ref { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; min-height: 40px; padding: 8px 16px; font-size: 12px; color: var(--muted); }
+.pp .bi .bi-ref b { font-weight: 500; color: var(--text); }
+.pp .bi .bi-live { color: var(--text); }
+.pp .bi .bi-drift { color: var(--muted); }
+.pp .bi .bi-at { color: var(--dim); margin-left: auto; }
+.pp .bi .bi-r { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 100px 80px minmax(0, .8fr) 84px; align-items: center; gap: 12px; padding: 10px 16px; }
+.pp .bi .bi-th { padding-top: 6px; padding-bottom: 6px; font-size: 11px; color: var(--dim); border-top: 1px solid var(--hair); }
+.pp .bi .r { text-align: right; justify-self: end; }
+.pp .bi .bi-rows { list-style: none; margin: 0; padding: 0; transition: opacity 150ms; }
+.pp .bi .bi-rows.dim { opacity: .6; }
+.pp .bi .bi-rows > li { border-top: 1px solid var(--hair); }
+.pp .bi .bi-rows > li.best { background: var(--tok-bg); box-shadow: inset 2px 0 0 var(--tok); }
+.pp .bi .bi-i { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pp .bi .bi-n { width: 14px; flex: none; font-size: 12px; color: var(--dim); }
+.pp .bi .bi-t { display: flex; flex-direction: column; min-width: 0; }
+.pp .bi .bi-t b { font-weight: 500; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp .bi .bi-t small { font-size: 11px; color: var(--dim); }
+.pp .bi .bi-p { font-size: 14px; font-weight: 500; }
+.pp .bi .bi-g .gp { width: auto; height: 24px; font-size: 12px; }
+.pp .bi .bi-b { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pp .bi .bi-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font: 600 11px var(--font-geist), system-ui, sans-serif; color: var(--tok); box-shadow: inset 0 0 0 1px var(--tok); }
+.pp .bi .bi-x { grid-column: span 3; font-size: 12px; color: var(--dim); text-align: right; }
+.pp .bi .bi-l { font-size: 12px; }
+.pp .bi .bi-go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--f2); box-shadow: inset 0 0 0 1px var(--hair2); white-space: nowrap; }
+.pp .bi .bi-go:hover { background: var(--f3); }
+.pp .bi .bi-go.pri { background: var(--cta); color: var(--cta-fg); box-shadow: none; }
+.pp .bi .bi-go.pri:hover { background: var(--cta-h); }
+.pp .bi .bi-go svg { width: 13px; height: 13px; }
+.pp .bi .bi-e { display: flex; align-items: center; gap: 8px; padding: 12px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--hair); }
+.pp .bi .bi-e svg { width: 14px; height: 14px; flex: none; color: var(--tok); }
+.pp .bi .bi-e button { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 8px; color: var(--text); font-weight: 500; box-shadow: inset 0 0 0 1px var(--hair2); }
+.pp .bi .bi-e button:hover { background: var(--f2); }
+.pp .bi .bi-e button:disabled { opacity: .5; }
+.pp .bi .bi-sk { min-height: 52px; }
+.pp .bi .sk { display: block; height: 14px; width: 70%; justify-self: end; border-radius: 6px; background: var(--f2); position: relative; overflow: hidden; }
+.pp .bi .bi-sk .sk:first-child { justify-self: start; }
+.pp .bi .sk.w2 { width: 50%; }
+.pp .bi .sk.w3 { width: 80%; }
+@media (prefers-reduced-motion: no-preference) {
+  .pp .bi .sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: var(--f2); animation: pp-bi-shim 1.6s var(--ease) infinite; }
+}
+@keyframes pp-bi-shim { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .pp .bi .bi-rows { transition: none; }
+}
+@media (max-width: 760px) {
+  .pp .bi .bi-th { display: none; }
+  .pp .bi .bi-r { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "i p p" "g b a"; gap: 8px 10px; }
+  .pp .bi .bi-i { grid-area: i; }
+  .pp .bi .bi-p { grid-area: p; }
+  .pp .bi .bi-g { grid-area: g; justify-self: start; }
+  .pp .bi .bi-b { grid-area: b; }
+  .pp .bi .bi-a { grid-area: a; }
+  .pp .bi .bi-x { grid-area: p; grid-column: auto; }
+  .pp .bi .c-liq { display: none; }
+  .pp .bi .bi-sk { grid-template-areas: none; grid-template-columns: 1fr 1fr; }
+  .pp .bi .bi-at { margin-left: 0; }
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .pp .bi .bi-side button, .pp .bi .bi-chips button, .pp .bi .bi-go, .pp .bi .bi-e button { height: 40px; }
+  .pp .bi .bi-amt { height: 44px; }
+}

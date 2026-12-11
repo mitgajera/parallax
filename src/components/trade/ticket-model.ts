@@ -31,10 +31,14 @@ function firstValue(value: string | string[] | undefined): string | undefined {
 
 export function parseTicketParams(params: Record<string, string | string[] | undefined>): TicketDefaults {
   const side = firstValue(params.side) === "sell" ? "sell" : "buy";
-  const size = firstValue(params.size);
-  const parsed = size === undefined ? null : parseSizeInput(size);
-  return { side, sizeInput: parsed?.ok ? String(parsed.value) : String(DEFAULT_SIZE_USD) };
+  const size = firstValue(params.size)?.trim();
+  if (size === undefined || !DECIMAL_PATTERN.test(size)) return { side, sizeInput: String(DEFAULT_SIZE_USD) };
+  const value = Number(size);
+  if (!Number.isFinite(value)) return { side, sizeInput: String(DEFAULT_SIZE_USD) };
+  return { side, sizeInput: String(Math.min(TRADE_MAX_USD, Math.max(TRADE_MIN_USD, value))) };
 }
+
+const REGION_MESSAGE = "Live trading is not available in your region. Paper mode still works.";
 
 export function quoteErrorMessage(status: number, serverMessage: string | null): string {
   switch (status) {
@@ -43,9 +47,11 @@ export function quoteErrorMessage(status: number, serverMessage: string | null):
     case 404:
       return "This token is not in the verified registry.";
     case 422:
-      return "No route right now for this token at this size. Liquidity may be thin; try a smaller size.";
+      return serverMessage ?? "No route right now for this token at this size. Liquidity may be thin; try a smaller size.";
     case 429:
       return "Too many quote requests. Wait a few seconds, then try again.";
+    case 451:
+      return REGION_MESSAGE;
     case 502:
     case 503:
     case 504:
@@ -57,6 +63,7 @@ export function quoteErrorMessage(status: number, serverMessage: string | null):
 
 export function executeErrorMessage(status: number, serverMessage: string | null): string {
   if (status === 429) return "Too many requests. Wait a few seconds, then review again.";
+  if (status === 451) return REGION_MESSAGE;
   if (status >= 500) return "The swap service did not respond. Your transaction may not have been sent; check your wallet before retrying.";
   return serverMessage ? `The swap was rejected: ${serverMessage}` : "The swap was rejected. Review again.";
 }
