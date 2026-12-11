@@ -5,6 +5,7 @@ import { sql } from "@/lib/db/client";
 import { setState } from "@/lib/db/repo";
 import { alertsConfig } from "@/lib/alerts/config";
 import { runAlerts, subjectIndex } from "@/lib/alerts/run";
+import { defaultWalletReader } from "@/lib/alerts/wallet";
 import { createTelegramClient } from "@/lib/sources/telegram";
 import type { Asset } from "@/lib/domain/types";
 import { isAuthorizedCron } from "@/lib/recorder/auth";
@@ -24,7 +25,10 @@ async function alertOnce(): Promise<void> {
   const config = alertsConfig();
   if (!config) return;
   try {
-    const result = await runAlerts({ db: sql(), telegram: createTelegramClient(config.botToken), subjects, siteUrl: config.siteUrl }, Date.now());
+    const result = await runAlerts(
+      { db: sql(), telegram: createTelegramClient(config.botToken), subjects, siteUrl: config.siteUrl, wallets: defaultWalletReader() },
+      Date.now(),
+    );
     if (result.fired > 0 || result.expiredPending > 0) console.info("alerts run:", result);
   } catch (error) {
     console.error("alerts run failed:", { name: error instanceof Error ? error.name : "unknown" });

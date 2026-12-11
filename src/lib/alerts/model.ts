@@ -5,6 +5,9 @@ export const MIN_THRESHOLD_PCT = 0.1;
 export const MAX_THRESHOLD_PCT = 20;
 export const MAX_MIN_SIZE_USD = 50_000;
 export const MAX_ACTIVE_ALERTS_PER_CHAT = 10;
+export const MAX_FOLLOWS = 25;
+export const MIN_THRESHOLD_BPS = 10;
+export const MAX_THRESHOLD_BPS = 2000;
 
 export type AlertDirection = "discount" | "premium";
 
@@ -14,6 +17,7 @@ export interface AlertRule {
   direction: AlertDirection;
   thresholdPct: number;
   minSizeUsd: number;
+  tradeSizeUsd: number | null;
   armed: boolean;
   lastFiredAt: number | null;
 }
@@ -98,10 +102,11 @@ function wholeUsd(value: number): string {
   return `$${Math.round(value).toLocaleString("en-US")}`;
 }
 
-export function describeRule(rule: Pick<AlertRule, "direction" | "thresholdPct" | "minSizeUsd">, subject: AlertSubject): string {
+export function describeRule(rule: Pick<AlertRule, "direction" | "thresholdPct" | "minSizeUsd" | "tradeSizeUsd">, subject: AlertSubject): string {
   const relation = rule.direction === "discount" ? "below" : "above";
   const size = rule.minSizeUsd > 0 ? `, if at least ${wholeUsd(rule.minSizeUsd)} can be filled net of costs` : "";
-  return `${subject.tokenSymbol} (${subject.issuerName}) at least ${rule.thresholdPct}% ${relation} real ${subject.ticker}, while the market is open${size}`;
+  const order = rule.tradeSizeUsd ? `${rule.direction === "discount" ? "Buy" : "Sell"} ${wholeUsd(rule.tradeSizeUsd)} of ` : "";
+  return `${order}${subject.tokenSymbol} (${subject.issuerName}) at least ${rule.thresholdPct}% ${relation} real ${subject.ticker}, while the market is open${size}`;
 }
 
 export function alertMessage(fired: AlertFire, subject: AlertSubject, tradeUrl: string): string {
@@ -116,6 +121,16 @@ export function alertMessage(fired: AlertFire, subject: AlertSubject, tradeUrl: 
       : `Token ${usd(snapshot.tokenPriceUsd)} per share. Market open.`,
   ];
   if (fillableUsd !== null && fillableUsd > 0) lines.push(`Positive after costs up to about ${wholeUsd(fillableUsd)}.`);
-  lines.push(`Review the trade: ${tradeUrl}`, `Not financial advice. Reply /stop ${rule.id} to turn this alert off.`);
+  if (rule.tradeSizeUsd) {
+    const buy = rule.direction === "discount";
+    lines.push(
+      `Your ${buy ? "buy" : "sell"} order: ${wholeUsd(rule.tradeSizeUsd)} of ${subject.tokenSymbol}.`,
+      `Tap to review and sign in your wallet. Nothing is ${buy ? "bought" : "sold"} automatically.`,
+      tradeUrl,
+    );
+  } else {
+    lines.push(`Review the trade: ${tradeUrl}`);
+  }
+  lines.push(`Not financial advice. Reply /stop ${rule.id} to turn this alert off.`);
   return lines.join("\n");
 }

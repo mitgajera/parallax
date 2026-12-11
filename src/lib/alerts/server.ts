@@ -5,6 +5,7 @@ import { sql, type Sql } from "@/lib/db/client";
 import type { Asset } from "@/lib/domain/types";
 import { clientIp, createIpRateLimiter, type IpRateLimiter } from "@/lib/trade/rate-limit";
 import { BodyError, firstIssue, readJsonBody } from "@/lib/trade/validate";
+import { TRADE_MAX_USD, TRADE_MIN_USD } from "@/lib/trade/types";
 import { alertsConfig, type AlertsConfig } from "./config";
 import { describeRule, MAX_MIN_SIZE_USD, MAX_THRESHOLD_PCT, MIN_THRESHOLD_PCT, type AlertSubject } from "./model";
 import { countPending, createPendingAlert, deleteExpiredPending, PENDING_TTL_MS } from "./repo";
@@ -26,6 +27,13 @@ export const createAlertSchema = z.strictObject({
     .number()
     .refine(Number.isFinite, "minSizeUsd must be finite")
     .refine((value) => value >= 0 && value <= MAX_MIN_SIZE_USD, `minSizeUsd must be between 0 and ${MAX_MIN_SIZE_USD}`),
+  tradeSizeUsd: z
+    .number()
+    .int("tradeSizeUsd must be whole dollars")
+    .min(TRADE_MIN_USD, `tradeSizeUsd must be at least $${TRADE_MIN_USD}`)
+    .max(TRADE_MAX_USD, `tradeSizeUsd must be at most $${TRADE_MAX_USD.toLocaleString("en-US")}`)
+    .nullable()
+    .optional(),
 });
 
 export interface CreateAlertResponse {
@@ -67,6 +75,7 @@ export async function handleCreateAlert(request: Request, deps: CreateAlertDeps 
     ...parsed.data,
     thresholdPct: Math.round(parsed.data.thresholdPct * 100) / 100,
     minSizeUsd: Math.round(parsed.data.minSizeUsd),
+    tradeSizeUsd: parsed.data.tradeSizeUsd ?? null,
   };
   const now = deps.now();
   const token = deps.token();

@@ -3,29 +3,14 @@
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { compactUsd, pct, isUp } from "@/components/app/fmt";
+import { compactUsd } from "@/components/app/fmt";
 import { IssuerLogo, Logo } from "@/components/app/logo";
 import { usePageShortcuts } from "@/components/app/page-keys";
 import { Roll } from "@/components/app/roll";
 import { MAX_ACTIVE_ALERTS_PER_CHAT, MAX_MIN_SIZE_USD, MAX_THRESHOLD_PCT, MIN_THRESHOLD_PCT } from "@/lib/alerts/model";
-
-export interface AlertToken {
-  mint: string;
-  symbol: string;
-  issuer: string;
-  gapPct: number | null;
-  tradable: boolean;
-}
-
-export interface AlertCompany {
-  rwaId: string;
-  ticker: string;
-  name: string;
-  image: string | null;
-  liq: number;
-  issuers: string[];
-  tokens: AlertToken[];
-}
+import { TRADE_MAX_USD, TRADE_MIN_USD } from "@/lib/trade/types";
+import { type AlertCompany, Gap, logoSrc, Picker, Quick } from "./parts";
+import { PersonalSetup } from "./personal-setup";
 
 type Direction = "discount" | "premium";
 type State =
@@ -39,12 +24,11 @@ const errorSchema = z.object({ error: z.string() });
 
 const MIN_BPS = Math.round(MIN_THRESHOLD_PCT * 100);
 const MAX_BPS = Math.round(MAX_THRESHOLD_PCT * 100);
-const LIQUID = 25_000;
-const MAX_MATCHES = 8;
 const BPS_CHIPS = [25, 50, 100, 200];
 const SIZE_CHIPS = [0, 1000, 5000, 20000];
+const ORDER_CHIPS = [100, 500, 1000, 5000];
 
-async function createAlert(body: { mint: string; direction: Direction; thresholdPct: number; minSizeUsd: number }): Promise<State> {
+async function createAlert(body: { mint: string; direction: Direction; thresholdPct: number; minSizeUsd: number; tradeSizeUsd: number | null }): Promise<State> {
   let response: Response;
   try {
     response = await fetch("/api/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -60,137 +44,6 @@ async function createAlert(body: { mint: string; direction: Direction; threshold
   return parsed.success ? { status: "ready", ...parsed.data } : { status: "error", message: "Unexpected response. Try again in a minute." };
 }
 
-function matches(companies: AlertCompany[], query: string): AlertCompany[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return companies.filter((c) => c.liq >= LIQUID).slice(0, MAX_MATCHES);
-  return companies
-    .map((c) => {
-      const t = c.ticker.toLowerCase();
-      const n = c.name.toLowerCase();
-      const rank =
-        t === q ? 0 : t.startsWith(q) ? 1 : n.startsWith(q) ? 2 : n.includes(q) || c.tokens.some((k) => k.symbol.toLowerCase().startsWith(q)) ? 3 : -1;
-      return { c, rank };
-    })
-    .filter((x) => x.rank >= 0)
-    .sort((a, b) => a.rank - b.rank || b.c.liq - a.c.liq)
-    .slice(0, MAX_MATCHES)
-    .map((x) => x.c);
-}
-
-const logoSrc = (c: AlertCompany) => c.image ?? (c.tokens[0] ? `/api/logo/${encodeURIComponent(c.tokens[0].mint)}` : null);
-
-function Gap({ gap, tradable, className }: { gap: number; tradable: boolean; className?: string }) {
-  const up = isUp(gap);
-  return (
-    <span className={`gp ${up ? "up" : "down"}${tradable ? "" : " drift"}${className ? ` ${className}` : ""}`}>
-      <span aria-hidden>{up ? "▲" : "▼"}</span> <Roll value={pct(gap)} />
-      <span className="sr">{tradable ? ", tradable" : ", drift while the market is closed"}</span>
-    </span>
-  );
-}
-
-function Picker({ companies, onPick, error, errorId, inputRef }: { companies: AlertCompany[]; onPick(c: AlertCompany): void; error: string; errorId: string; inputRef: React.RefObject<HTMLInputElement | null> }) {
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const list = useMemo(() => matches(companies, query), [companies, query]);
-  const lb = useId();
-  const at = Math.min(active, list.length - 1);
-
-  return (
-    <div className={`cb${open ? " open" : ""}`}>
-      <svg className="ico" viewBox="0 0 16 16" aria-hidden>
-        <circle cx="7" cy="7" r="4.6" />
-        <path d="M10.5 10.5 14 14" />
-      </svg>
-      <input
-        ref={inputRef}
-        className="inp"
-        id="alert-company"
-        type="text"
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={open}
-        aria-controls={lb}
-        aria-activedescendant={open && at >= 0 ? `${lb}-${at}` : undefined}
-        aria-describedby={errorId}
-        aria-invalid={error ? true : undefined}
-        autoComplete="off"
-        placeholder="Search a ticker or name"
-        value={query}
-        onFocus={() => {
-          setActive(-1);
-          setOpen(true);
-        }}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setActive(0);
-          setOpen(true);
-        }}
-        onBlur={() => setOpen(false)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            e.preventDefault();
-            setOpen(true);
-            const next = Math.max(0, Math.min(list.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)));
-            setActive(next);
-            document.getElementById(`${lb}-${next}`)?.scrollIntoView({ block: "nearest" });
-          } else if (e.key === "Enter") {
-            e.preventDefault();
-            if (list[at]) onPick(list[at]);
-          } else if (e.key === "Escape" && open) {
-            e.stopPropagation();
-            setOpen(false);
-          }
-        }}
-      />
-      <kbd aria-hidden>/</kbd>
-      <ul className="lb" id={lb} role="listbox" aria-label="Companies">
-        {list.length ? (
-          list.map((c, i) => (
-            <li
-              key={c.rwaId}
-              id={`${lb}-${i}`}
-              role="option"
-              aria-selected={i === at}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onPick(c);
-              }}
-            >
-              <Logo ticker={c.ticker} image={logoSrc(c)} size={26} />
-              <span className="nm">
-                <b>{c.name}</b>
-                <em>{c.ticker}</em>
-              </span>
-              <span className="iss">
-                {c.issuers.slice(0, 3).map((name) => (
-                  <IssuerLogo key={name} name={name} size={16} />
-                ))}
-              </span>
-            </li>
-          ))
-        ) : (
-          <li className="none" role="option" aria-disabled="true" aria-selected={false}>
-            No verified token matches
-          </li>
-        )}
-      </ul>
-    </div>
-  );
-}
-
-function Quick({ values, current, label, format, onPick }: { values: number[]; current: string; label: string; format(v: number): React.ReactNode; onPick(v: number): void }) {
-  return (
-    <div className="quick" role="group" aria-label={label}>
-      {values.map((v) => (
-        <button key={v} type="button" aria-pressed={String(v) === current} onClick={() => onPick(v)}>
-          {format(v)}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function AlertsView({ companies }: { companies: AlertCompany[] }) {
   const params = useSearchParams();
@@ -204,14 +57,28 @@ export function AlertsView({ companies }: { companies: AlertCompany[] }) {
   const [direction, setDirection] = useState<Direction>(params.get("side") === "premium" ? "premium" : "discount");
   const [bps, setBps] = useState("100");
   const [size, setSize] = useState("0");
+  const [ordering, setOrdering] = useState(false);
+  const [order, setOrder] = useState("500");
   const [touched, setTouched] = useState(false);
   const [companyError, setCompanyError] = useState("");
   const [state, setState] = useState<State>({ status: "idle" });
   const search = useRef<HTMLInputElement>(null);
   const bpsInput = useRef<HTMLInputElement>(null);
   const sizeInput = useRef<HTMLInputElement>(null);
+  const orderInput = useRef<HTMLInputElement>(null);
   const tokensRef = useRef<HTMLDivElement>(null);
-  const ids = { company: useId(), bps: useId(), bpsHelp: useId(), bpsErr: useId(), size: useId(), sizeHelp: useId(), sizeErr: useId() };
+  const ids = {
+    company: useId(),
+    bps: useId(),
+    bpsHelp: useId(),
+    bpsErr: useId(),
+    size: useId(),
+    sizeHelp: useId(),
+    sizeErr: useId(),
+    order: useId(),
+    orderHelp: useId(),
+    orderErr: useId(),
+  };
 
   usePageShortcuts([["/", "Search a company"]]);
 
@@ -231,7 +98,13 @@ export function AlertsView({ companies }: { companies: AlertCompany[] }) {
   const sizeValue = size.trim() === "" ? 0 : Number(size);
   const bpsProblem = Number.isInteger(bpsValue) && bpsValue >= MIN_BPS && bpsValue <= MAX_BPS ? "" : `Whole basis points from ${MIN_BPS} to ${MAX_BPS}.`;
   const sizeProblem = Number.isFinite(sizeValue) && sizeValue >= 0 && sizeValue <= MAX_MIN_SIZE_USD ? "" : `From $0 to ${compactUsd(MAX_MIN_SIZE_USD)}.`;
+  const orderValue = order.trim() === "" ? NaN : Number(order);
+  const orderProblem =
+    !ordering || (Number.isInteger(orderValue) && orderValue >= TRADE_MIN_USD && orderValue <= TRADE_MAX_USD)
+      ? ""
+      : `Whole dollars from $${TRADE_MIN_USD} to ${compactUsd(TRADE_MAX_USD)}.`;
   const token = company?.tokens.find((t) => t.mint === mint) ?? null;
+  const buy = direction === "discount";
 
   const pick = (c: AlertCompany) => {
     setCompany(c);
@@ -251,16 +124,20 @@ export function AlertsView({ companies }: { companies: AlertCompany[] }) {
     }
     if (bpsProblem) return bpsInput.current?.focus();
     if (sizeProblem) return sizeInput.current?.focus();
+    if (orderProblem) return orderInput.current?.focus();
     setState({ status: "loading" });
-    setState(await createAlert({ mint: token.mint, direction, thresholdPct: bpsValue / 100, minSizeUsd: sizeValue }));
+    setState(
+      await createAlert({ mint: token.mint, direction, thresholdPct: bpsValue / 100, minSizeUsd: sizeValue, tradeSizeUsd: ordering ? orderValue : null }),
+    );
   }
 
   const amount = Number.isFinite(bpsValue) && bpsValue > 0 ? `${(bpsValue / 100).toFixed(2)}%` : null;
 
   return (
     <div className="wrap">
+      <PersonalSetup companies={companies} />
       <form className="card" noValidate aria-labelledby="alert-form-h" onSubmit={submit}>
-        <h2 id="alert-form-h">New alert</h2>
+        <h2 id="alert-form-h">Token alert</h2>
 
         <div className="fld">
           <label className="lbl" htmlFor="alert-company">
@@ -290,7 +167,7 @@ export function AlertsView({ companies }: { companies: AlertCompany[] }) {
               </button>
             </div>
           ) : (
-            <Picker companies={companies} onPick={pick} error={companyError} errorId={ids.company} inputRef={search} />
+            <Picker id="alert-company" companies={companies} onPick={pick} error={companyError} errorId={ids.company} inputRef={search} />
           )}
           <span className="err" id={ids.company}>
             {companyError}
@@ -433,6 +310,57 @@ export function AlertsView({ companies }: { companies: AlertCompany[] }) {
         </div>
 
         <fieldset className="fld">
+          <legend>When it triggers</legend>
+          <div className={`seg2${ordering ? " r" : ""}`}>
+            <span className="ind" aria-hidden />
+            <label>
+              <input className="vh" type="radio" name="action" value="alert" checked={!ordering} onChange={() => setOrdering(false)} />
+              Alert only
+            </label>
+            <label>
+              <input className="vh" type="radio" name="action" value="order" checked={ordering} onChange={() => setOrdering(true)} />
+              <span className={buy ? "down" : "up"} aria-hidden>
+                {buy ? "▼" : "▲"}
+              </span>
+              {buy ? "Buy below real price" : "Sell above real price"}
+            </label>
+          </div>
+          {ordering && (
+            <div className="fld ord">
+              <label className="lbl" htmlFor={ids.order}>
+                {buy ? "Buy" : "Sell"} size
+              </label>
+              <div className="unit pre">
+                <input
+                  ref={orderInput}
+                  className="inp mono"
+                  id={ids.order}
+                  name="orderSize"
+                  type="number"
+                  inputMode="numeric"
+                  min={TRADE_MIN_USD}
+                  max={TRADE_MAX_USD}
+                  step={50}
+                  value={order}
+                  aria-describedby={`${ids.orderHelp} ${ids.orderErr}`}
+                  aria-invalid={touched && orderProblem ? true : undefined}
+                  onChange={(e) => setOrder(e.target.value)}
+                  onBlur={() => setTouched(true)}
+                />
+                <em>$</em>
+              </div>
+              <Quick values={ORDER_CHIPS} current={order} label={`Quick ${buy ? "buy" : "sell"} size`} onPick={(v) => setOrder(String(v))} format={(v) => compactUsd(v)} />
+              <span className="help" id={ids.orderHelp}>
+                The message opens a prefilled trade ticket. You review and sign in your wallet; nothing trades on its own.
+              </span>
+              <span className="err" id={ids.orderErr}>
+                {touched ? orderProblem : ""}
+              </span>
+            </div>
+          )}
+        </fieldset>
+
+        <fieldset className="fld">
           <legend>Delivery</legend>
           <label className="opt">
             <input className="vh" type="radio" name="delivery" value="telegram" defaultChecked />
@@ -472,6 +400,15 @@ export function AlertsView({ companies }: { companies: AlertCompany[] }) {
                     <Roll value={compactUsd(sizeValue)} />
                   </b>{" "}
                   is fillable with a positive net edge
+                </>
+              )}
+              {ordering && !orderProblem && (
+                <>
+                  , with a{" "}
+                  <b className="mono">
+                    <Roll value={compactUsd(orderValue)} />
+                  </b>{" "}
+                  {buy ? "buy" : "sell"} ticket ready for me to sign
                 </>
               )}
               .
@@ -531,15 +468,31 @@ export function AlertsView({ companies }: { companies: AlertCompany[] }) {
           <p>They live in your Telegram chat.</p>
           <div className="cmds">
             <div>
-              <code>/alerts</code>
-              <span>List active</span>
+              <code>/list</code>
+              <span>Rules and follows</span>
+            </div>
+            <div>
+              <code>/follow NVDA</code>
+              <span>Follow a company</span>
+            </div>
+            <div>
+              <code>/threshold 50</code>
+              <span>Trigger in bps</span>
+            </div>
+            <div>
+              <code>/quiet 22-7</code>
+              <span>Quiet hours, ET</span>
             </div>
             <div>
               <code>/stop &lt;id&gt;</code>
               <span>Turn one off</span>
             </div>
             <div>
-              <span>Limit</span>
+              <code>/stop</code>
+              <span>Delete everything</span>
+            </div>
+            <div>
+              <span>Token alerts</span>
               <span>
                 <span className="mono">{MAX_ACTIVE_ALERTS_PER_CHAT}</span> per chat
               </span>

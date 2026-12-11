@@ -68,6 +68,8 @@ describe.runIf(db)("alerts end to end (requires local Postgres: pnpm db:up)", ()
     db: conn,
     telegram,
     subjects,
+    assets: registry,
+    wallets: null,
     webhookSecret: SECRET,
     siteUrl: SITE,
     chatLimiter,
@@ -82,7 +84,7 @@ describe.runIf(db)("alerts end to end (requires local Postgres: pnpm db:up)", ()
   afterAll(() => conn.end({ timeout: 5 }));
 
   async function activeAlert(n = 1, overrides: { thresholdPct?: number; minSizeUsd?: number; chatId?: number } = {}): Promise<number> {
-    await createPendingAlert(conn, { mint: NVDAX, direction: "discount", thresholdPct: overrides.thresholdPct ?? 1, minSizeUsd: overrides.minSizeUsd ?? 0 }, token(n), NOW);
+    await createPendingAlert(conn, { mint: NVDAX, direction: "discount", thresholdPct: overrides.thresholdPct ?? 1, minSizeUsd: overrides.minSizeUsd ?? 0, tradeSizeUsd: null }, token(n), NOW);
     const text = await respond(bot(), overrides.chatId ?? CHAT, `/start ${token(n)}`);
     const id = Number(/#(\d+)/.exec(text)?.[1]);
     expect(id).toBeGreaterThan(0);
@@ -90,12 +92,12 @@ describe.runIf(db)("alerts end to end (requires local Postgres: pnpm db:up)", ()
   }
 
   it("activates from the Telegram link once, describes the rule, and expires stale links", async () => {
-    await createPendingAlert(conn, { mint: NVDAX, direction: "discount", thresholdPct: 1, minSizeUsd: 5000 }, token(1), NOW);
+    await createPendingAlert(conn, { mint: NVDAX, direction: "discount", thresholdPct: 1, minSizeUsd: 5000, tradeSizeUsd: null }, token(1), NOW);
     const first = await respond(bot(), CHAT, `/start ${token(1)}`);
     expect(first).toContain("NVDAx (xStocks) at least 1% below real NVDA, while the market is open, if at least $5,000 can be filled net of costs");
     expect(await respond(bot(), OTHER_CHAT, `/start ${token(1)}`)).toMatch(/expired or was already used/);
 
-    await createPendingAlert(conn, { mint: NVDAX, direction: "discount", thresholdPct: 1, minSizeUsd: 0 }, token(2), NOW - PENDING_TTL_MS - 1);
+    await createPendingAlert(conn, { mint: NVDAX, direction: "discount", thresholdPct: 1, minSizeUsd: 0, tradeSizeUsd: null }, token(2), NOW - PENDING_TTL_MS - 1);
     expect(await respond(bot(), CHAT, `/start ${token(2)}`)).toMatch(/expired/);
     expect(await respond(bot(), CHAT, "/start not-a-token")).toMatch(/not valid/);
   });
@@ -113,7 +115,7 @@ describe.runIf(db)("alerts end to end (requires local Postgres: pnpm db:up)", ()
 
   it("caps active alerts per chat", async () => {
     for (let i = 0; i < MAX_ACTIVE_ALERTS_PER_CHAT; i++) await activeAlert(i + 1);
-    await createPendingAlert(conn, { mint: NVDAX, direction: "discount", thresholdPct: 1, minSizeUsd: 0 }, token(99), NOW);
+    await createPendingAlert(conn, { mint: NVDAX, direction: "discount", thresholdPct: 1, minSizeUsd: 0, tradeSizeUsd: null }, token(99), NOW);
     expect(await respond(bot(), CHAT, `/start ${token(99)}`)).toMatch(/already have 10 active alerts/);
   });
 
@@ -178,7 +180,7 @@ describe.runIf(db)("alerts end to end (requires local Postgres: pnpm db:up)", ()
   });
 
   it("deletes expired pending alerts", async () => {
-    await createPendingAlert(conn, { mint: NVDAX, direction: "premium", thresholdPct: 1, minSizeUsd: 0 }, token(5), NOW - PENDING_TTL_MS - 1);
+    await createPendingAlert(conn, { mint: NVDAX, direction: "premium", thresholdPct: 1, minSizeUsd: 0, tradeSizeUsd: null }, token(5), NOW - PENDING_TTL_MS - 1);
     expect(await runAlerts({ db: conn, telegram, subjects, siteUrl: SITE }, NOW)).toMatchObject({ expiredPending: 1, active: 0 });
   });
 
@@ -208,7 +210,7 @@ describe.runIf(db)("alerts end to end (requires local Postgres: pnpm db:up)", ()
     it("replies to commands in private chats", async () => {
       const response = await handleTelegramWebhook(update("/alerts"), bot());
       expect(response.status).toBe(200);
-      expect(telegram.sent).toEqual([{ chatId: CHAT, text: `You have no active alerts. Create one at ${SITE}/alerts` }]);
+      expect(telegram.sent).toEqual([{ chatId: CHAT, text: `You have no active alerts. Create one at ${SITE}/alerts or send /follow NVDA.` }]);
     });
   });
 

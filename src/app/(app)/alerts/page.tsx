@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
-import { type AlertCompany, AlertsView } from "@/components/alerts/alerts-view";
+import { AlertsView } from "@/components/alerts/alerts-view";
+import type { AlertCompany } from "@/components/alerts/parts";
 import registry from "@/data/registry.json";
 import { PENDING_TTL_MS } from "@/lib/alerts/repo";
 import type { Asset } from "@/lib/domain/types";
@@ -23,6 +24,12 @@ const INFO = (
         Open the link in Telegram within {Math.round(PENDING_TTL_MS / 60_000)} minutes and tap <b>Start</b>. No account or wallet.
       </li>
       <li>You get one message with prices and a trade link, only while the US market is open and the gap is tradable. It re-arms once the gap closes.</li>
+      <li>
+        <b>Personal</b> covers your watchlist and a wallet you hold, with one trigger. A wallet is read only; <code>/stop</code> or Delete everything removes it.
+      </li>
+      <li>
+        <b>Buy below real price</b> is non-custodial: the message opens a prefilled ticket and your funds never leave your wallet until you sign.
+      </li>
     </ul>
   </>
 );

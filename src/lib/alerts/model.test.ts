@@ -15,7 +15,7 @@ const NOW = Date.parse("2026-12-09T16:00:00Z");
 const MINT = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh";
 
 function rule(overrides: Partial<AlertRule> = {}): AlertRule {
-  return { id: 7, mint: MINT, direction: "discount", thresholdPct: 1, minSizeUsd: 0, armed: true, lastFiredAt: null, ...overrides };
+  return { id: 7, mint: MINT, direction: "discount", thresholdPct: 1, minSizeUsd: 0, tradeSizeUsd: null, armed: true, lastFiredAt: null, ...overrides };
 }
 
 function snap(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
@@ -112,5 +112,24 @@ describe("alert text", () => {
         "Not financial advice. Reply /stop 7 to turn this alert off.",
       ].join("\n"),
     );
+  });
+
+  it("turns a sized rule into a buy-below or sell-above order the wallet still has to sign", () => {
+    expect(describeRule(rule({ tradeSizeUsd: 500 }), subject)).toBe("Buy $500 of NVDAx (xStocks) at least 1% below real NVDA, while the market is open");
+    expect(describeRule(rule({ direction: "premium", tradeSizeUsd: 250 }), subject)).toMatch(/^Sell \$250 of NVDAx/);
+
+    const [fired] = run([rule({ tradeSizeUsd: 500 })], snap()).fire;
+    const text = alertMessage(fired, subject, "https://p.test/trade/X?side=buy&size=500");
+    expect(text).toContain("Your buy order: $500 of NVDAx.");
+    expect(text).toContain("Tap to review and sign in your wallet. Nothing is bought automatically.\nhttps://p.test/trade/X?side=buy&size=500");
+    expect(text).not.toContain("Review the trade");
+
+    const [sell] = run([rule({ direction: "premium", tradeSizeUsd: 250 })], snap({ gapPct: 1.5 })).fire;
+    expect(alertMessage(sell, subject, "u")).toContain("Nothing is sold automatically.");
+  });
+
+  it("never fires a sized order on drift", () => {
+    expect(run([rule({ tradeSizeUsd: 500 })], snap({ verdict: "drift", marketOpen: false })).fire).toEqual([]);
+    expect(run([rule({ tradeSizeUsd: 500 })], snap({ verdict: "drift" })).fire).toEqual([]);
   });
 });
