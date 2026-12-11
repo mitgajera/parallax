@@ -7,10 +7,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-geist);
-  --font-heading: var(--font-geist);
+  --font-display: var(--font-inter);
+  --font-heading: var(--font-inter);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -75,7 +75,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "ss01";
+    font-optical-sizing: auto;
     -webkit-tap-highlight-color: transparent;
   }
   html {
@@ -88,15 +88,19 @@
 }
 
 @utility font-display-wide {
-  font-family: var(--font-geist);
+  font-family: var(--font-inter);
   font-weight: 600;
   letter-spacing: -0.035em;
 }
 
 @utility num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@utility mono {
   font-family: var(--font-geist-mono);
   font-variant-numeric: tabular-nums slashed-zero;
-  letter-spacing: -0.01em;
 }
 
 /* Hatch means "not tradable": market closed, drift, or stale data. One visual language for all three. */

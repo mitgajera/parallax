@@ -232,7 +232,7 @@ export async function WeekendProof() {
             </div>
             <div className="flex flex-col gap-1 border-b border-dashed pb-3">
               <dt className="text-muted-foreground">sha256 committed onchain</dt>
-              <dd className="text-xs break-all">{commit.sha256}</dd>
+              <dd className="mono text-xs break-all">{commit.sha256}</dd>
             </div>
             {commit.signature && (
               <div className="flex justify-between gap-4">

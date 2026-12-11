@@ -40,14 +40,14 @@
   border-radius: calc(var(--radius) * 1.4);
   background: var(--card);
   color: var(--card-foreground);
-  font-family: var(--font-geist), system-ui, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
 }
 
 .wallet-adapter-modal-title {
   margin: 0;
   padding: 56px 32px 24px;
-  font-family: var(--font-geist), system-ui, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
   font-stretch: 125%;
   font-size: 18px;
   font-weight: 600;

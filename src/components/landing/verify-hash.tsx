@@ -60,7 +60,7 @@ export function VerifyHash({ path, expected }: { path: string; expected: string 
         )}
         {state.status === "error" && <span className="text-xs text-muted-foreground">Could not fetch the payload. Try again.</span>}
       </div>
-      <p className="num min-h-4 text-[11px] break-all text-muted-foreground" aria-live="polite">
+      <p className="mono min-h-4 text-[11px] break-all text-muted-foreground" aria-live="polite">
         {shown && (
           <>
             Your browser computed sha256: <span className="text-foreground">{shown}</span>
