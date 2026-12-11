@@ -498,3 +498,5 @@ html[data-pp-side="min"] .pp .app .wallet { font-size: 0; gap: 0; }
 .pp .table { display: block; }
 .pp .gp > span[aria-hidden] { font-size: .78em; }
 .pp .live.stale .ldot { background: var(--dim); animation: none; box-shadow: none; }
+.pp .ah-r .btn.blink { height: 36px; padding: 0 12px; font-size: 13px; }
+@media (max-width: 640px) { .pp .ah-r .btn.blink { display: none; } }

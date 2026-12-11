@@ -3,6 +3,7 @@ import { IssuerLogo, Logo } from "@/components/app/logo";
 import { Glyph } from "@/components/asset/glyphs";
 import { shortMint } from "@/lib/format";
 import { imageForAsset } from "@/lib/token-images";
+import { BlinkButton } from "@/components/share/blink-button";
 import type { TradeListing } from "./registry-lookup";
 
 export function TradeHeader({ listing, preIpo }: { listing: TradeListing; preIpo: boolean }) {
@@ -29,6 +30,7 @@ export function TradeHeader({ listing, preIpo }: { listing: TradeListing; preIpo
         </div>
       </div>
       <div className="ah-r">
+        {!preIpo && <BlinkButton mint={token.mint} symbol={token.symbol} className="btn blink" />}
         <Link className="lk" href={`/asset/${encodeURIComponent(listing.rwaId)}`} aria-label={overview}>
           <Glyph name="hist" />
           <span className="t">{overview}</span>
