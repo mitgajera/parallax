@@ -3,12 +3,14 @@ import { Suspense } from "react";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
 import { WeekendBody, WeekendSkeleton } from "@/components/weekend/weekend-section";
 import { WEEKEND_LIQUID_USD } from "@/lib/weekend/model";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./weekend.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Weekend Signal",
   description: "Tokenized stocks trade on Solana while Wall Street is closed. Their weekend move implies Monday's open, and we score it.",
-};
+  path: "/weekend",
+});
 
 export default function WeekendPage() {
   return (

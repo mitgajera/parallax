@@ -12,11 +12,14 @@ import { LandingNav } from "@/components/lp/landing-nav";
 import { LandingRoot } from "@/components/lp/market-root";
 import { WeekGrid } from "@/components/lp/week-grid";
 import { loadLanding } from "@/lib/queries/load-landing";
+import { pageMetadata } from "@/lib/share/metadata";
 
-export const metadata: Metadata = {
-  title: { absolute: "Parallax · Every stock, seen twice" },
-  description: "Tokenized stocks on Solana priced against the real share, market-session aware and netted for costs.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Parallax · Every stock, seen twice",
+  absoluteTitle: true,
+  description: "Every tokenized stock on Solana, priced against the real share. Market-session aware and netted for costs.",
+  path: "/",
+});
 
 async function Landing() {
   await connection();

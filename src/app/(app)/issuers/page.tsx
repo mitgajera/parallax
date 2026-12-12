@@ -8,12 +8,14 @@ import { IssuersSkeleton } from "@/components/issuers/issuers-skeleton";
 import { COST_PROBE_SIZE_USD, ISSUER_WINDOW_DAYS, MIN_TRACKING_LIQUIDITY_USD, MIN_TRACKING_SAMPLES } from "@/lib/issuers/model";
 import { loadIssuerTracking } from "@/lib/queries/load-issuers";
 import { imageForAsset } from "@/lib/token-images";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./issuers.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Issuer Tracking Score",
   description: "Which tokenized stock issuers track the real price best on Solana, scored from our own open-market snapshots.",
-};
+  path: "/issuers",
+});
 
 const INFO = (
   <>

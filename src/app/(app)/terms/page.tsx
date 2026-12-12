@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
 import { TERMS_VERSION } from "@/lib/terms";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./terms.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Terms and risks",
   description: "What Parallax is, what it is not, and the risks of trading tokenized stocks on Solana.",
-};
+  path: "/terms",
+});
 
 
 const SECTIONS: { title: string; points: string[] }[] = [

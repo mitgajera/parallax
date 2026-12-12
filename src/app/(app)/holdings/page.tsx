@@ -3,12 +3,14 @@ import { Suspense } from "react";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
 import { HoldingsIdeas, HoldingsIdeasSkeleton } from "@/components/holdings/holdings-ideas";
 import { HoldingsView } from "@/components/holdings/holdings-view";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./holdings.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Holdings",
   description: "See any Solana wallet's tokenized stocks at token price and at the real price, and catch lookalike impostor tokens.",
-};
+  path: "/holdings",
+});
 
 const INFO = (
   <>

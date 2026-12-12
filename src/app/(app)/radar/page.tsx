@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
 import { RadarBody, RadarSkeleton } from "@/components/radar/radar-section";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./radar.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Liquidation Radar",
   description: "Which loans backed by tokenized stocks on Kamino get liquidated if Wall Street opens lower, read live from Solana.",
-};
+  path: "/radar",
+});
 
 export default function RadarPage() {
   return (

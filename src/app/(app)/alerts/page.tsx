@@ -10,12 +10,14 @@ import { PENDING_TTL_MS } from "@/lib/alerts/repo";
 import type { Asset } from "@/lib/domain/types";
 import { type BoardLoad, loadBoard } from "@/lib/queries/load-board";
 import { loadMarketSessions } from "@/lib/queries/session";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./alerts.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Alerts",
   description: "Personal Telegram alerts when a company you follow or hold trades away from its real price while the market is open.",
-};
+  path: "/alerts",
+});
 
 const INFO = (
   <>

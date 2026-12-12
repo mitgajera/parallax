@@ -10,6 +10,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
+  openGraph: { type: "website", siteName: "Parallax" },
   twitter: { card: "summary_large_image" },
   title: { default: "Parallax", template: "%s · Parallax" },
   description: "See the gap between tokenized and real. Every tokenized stock on Solana, priced against the real market, honest about when the gap is tradable.",

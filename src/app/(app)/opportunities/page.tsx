@@ -3,12 +3,14 @@ import { Suspense } from "react";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
 import { OpportunitiesBody, OpportunitiesSkeleton } from "@/components/opportunities/opportunities-section";
 import { MIN_ACTIONABLE_NET_PCT } from "@/lib/trade/types";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./opportunities.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Opportunities",
   description: "Tokenized stocks on Solana trading away from the real price, netted for fees and slippage from live Jupiter quotes.",
-};
+  path: "/opportunities",
+});
 
 export default function OpportunitiesPage() {
   return (

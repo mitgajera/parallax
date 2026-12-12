@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
 import { ProfileView } from "@/components/profile/profile-view";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./profile.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Profile",
   description: "Your connected wallet, portfolio snapshot, alerts, watchlist and the data Parallax keeps on this device.",
-};
+  path: "/profile",
+});
 
 const INFO = (
   <>

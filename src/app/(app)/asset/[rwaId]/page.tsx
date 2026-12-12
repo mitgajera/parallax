@@ -8,6 +8,7 @@ import { AssetLoadError } from "@/components/asset/asset-load-error";
 import { AssetSkeleton } from "@/components/asset/asset-skeleton";
 import { AssetView } from "@/components/asset/asset-view";
 import { loadAssetPage } from "@/lib/queries/load-asset";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./asset.css";
 
 const CRUMBS = [["Markets", "/markets"]] as const;
@@ -19,10 +20,11 @@ export async function generateMetadata({ params }: PageProps<"/asset/[rwaId]">):
   if (result.status === "not_found") return { title: "Asset not found" };
   if (result.status === "error") return { title: "Asset" };
   const { ticker, name } = result.data.asset;
-  return {
+  return pageMetadata({
     title: `${ticker} ${name}`,
-    description: `${name} (${ticker}) tokenized on Solana, priced against the real market: gap, drift and every issuer side by side.`,
-  };
+    description: `${name} (${ticker}) tokenized on Solana, priced against the real share: gap, drift and every issuer side by side.`,
+    path: `/asset/${encodeURIComponent(rwaId)}`,
+  });
 }
 
 async function AssetContent({ params }: { params: PageProps<"/asset/[rwaId]">["params"] }) {

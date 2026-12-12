@@ -32,11 +32,22 @@ const MARKS: Record<string, Mark> = {
   CRCL: { bg: "#ffffff", src: "https://cdn.prod.website-files.com/668c08d1b8a9330bd1d786ad/669a20df8ac2810a6dd50e67_favicon-256.svg", fit: 0.74 },
 };
 
-export function Logo({ ticker, image, size = 28, className }: { ticker: string; image?: string | null; size?: number; className?: string }) {
+export interface LogoMark {
+  src: string | null;
+  bg: string;
+  fit: number;
+}
+
+export function logoMark(ticker: string, image?: string | null): LogoMark {
   const mark = MARKS[ticker];
-  const src = mark ? (mark.icon ? `https://cdn.simpleicons.org/${mark.icon}/${mark.color ?? "ffffff"}` : mark.src) : image;
-  const fit = mark ? (mark.icon ? 0.54 : (mark.fit ?? 1)) : 1;
-  const style = { "--s": `${size}px`, "--bg": mark ? mark.bg : "#24242c", "--fit": fit } as CSSProperties;
+  if (!mark) return { src: image ?? null, bg: "#24242c", fit: 1 };
+  if (mark.icon) return { src: `https://cdn.simpleicons.org/${mark.icon}/${mark.color ?? "ffffff"}`, bg: mark.bg, fit: 0.54 };
+  return { src: mark.src ?? null, bg: mark.bg, fit: mark.fit ?? 1 };
+}
+
+export function Logo({ ticker, image, size = 28, className }: { ticker: string; image?: string | null; size?: number; className?: string }) {
+  const { src, bg, fit } = logoMark(ticker, image);
+  const style = { "--s": `${size}px`, "--bg": bg, "--fit": fit } as CSSProperties;
   return (
     <span className={cn("logo", className)} style={style}>
       {src ? (

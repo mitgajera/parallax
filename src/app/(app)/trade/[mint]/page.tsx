@@ -18,6 +18,7 @@ import type { Asset } from "@/lib/domain/types";
 import { eligibilityFromHeaders } from "@/lib/geo";
 import type { GapPoint } from "@/lib/queries/asset";
 import { loadAssetPage } from "@/lib/queries/load-asset";
+import { pageMetadata } from "@/lib/share/metadata";
 import "./trade.css";
 
 const ASSETS = registry as Asset[];
@@ -36,10 +37,11 @@ export async function generateMetadata({ params }: PageProps<"/trade/[mint]">): 
   const { mint } = await params;
   const listing = findTradeListing(ASSETS, mint);
   if (!listing) return { title: "Token not found" };
-  return {
+  return pageMetadata({
     title: `Trade ${listing.token.symbol}`,
     description: `Quote and swap ${listing.token.symbol} (${listing.assetName}, ${listing.token.issuerName}) on Solana, with paper mode and a clear receipt before you sign.`,
-  };
+    path: `/trade/${encodeURIComponent(listing.token.mint)}`,
+  });
 }
 
 async function TradeContent({ params, searchParams }: Pick<PageProps<"/trade/[mint]">, "params" | "searchParams">) {

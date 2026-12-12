@@ -19,6 +19,19 @@ function copy(text: string, done: string) {
   );
 }
 
+function pageShareUrl(href: string): string {
+  const url = new URL(href);
+  url.hash = "";
+  url.search = "";
+  return url.toString();
+}
+
+function postOnX(label: string) {
+  const text = `${label} on Solana, priced against the real share on Parallax`;
+  const url = pageShareUrl(window.location.href);
+  window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank", "noopener,noreferrer");
+}
+
 export function ShareMenu({ symbol, mint, label }: ShareMenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -75,26 +88,15 @@ export function ShareMenu({ symbol, mint, label }: ShareMenuProps) {
                   <em>Buy {symbol} from any Blink-ready app</em>
                 </span>
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() =>
-                  run(() => {
-                    const u = urls();
-                    if (!u) return;
-                    const text = `${label} on Solana, priced against the real share on Parallax`;
-                    window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(u.blink)}`, "_blank", "noopener,noreferrer");
-                  })
-                }
-              >
-                <Icon name="xlogo" />
-                <span>
-                  <b>Post on X</b>
-                  <em>Shares a buy Blink</em>
-                </span>
-              </button>
             </>
           )}
+          <button type="button" role="menuitem" onClick={() => run(() => postOnX(label))}>
+            <Icon name="xlogo" />
+            <span>
+              <b>Post on X</b>
+              <em>Shares this page with its live card</em>
+            </span>
+          </button>
         </div>
       )}
     </div>
