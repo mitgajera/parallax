@@ -1,4 +1,6 @@
 import { connection } from "next/server";
+import type { ReactNode } from "react";
+import { IssuerLogo, Logo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
 import { pct, isUp } from "@/components/app/fmt";
 import { sql } from "@/lib/db/client";
@@ -11,7 +13,6 @@ import { groupByAsset, LIQUID_GROUP_USD, paramsFromRecord, parseFilters } from "
 import { packHourly } from "./gap-chart-geometry";
 import { type GapSeries, MarketExplorer } from "./market-explorer";
 import { type ClassTab, toCompany } from "./markets-model";
-import { LiveRefresh } from "./live-refresh";
 import { MarketsRetry } from "./markets-retry";
 
 type SearchParamsRecord = Record<string, string | string[] | undefined>;
@@ -45,12 +46,48 @@ async function loadGapSeries(mints: string[], now: number): Promise<GapSeries | 
 
 const SESSION_COPY: Record<SessionState["session"], string> = { open: "Market open", pre: "Pre-market", post: "After hours", closed: "Market closed" };
 
-function Kpi({ label, value, sub, tone }: { label: string; value: string | null; sub: string; tone?: "up" | "down" }) {
+function Kpi({ label, value, sub, tone, viz }: { label: string; value: string | null; sub: string; tone?: "up" | "down"; viz?: ReactNode }) {
   return (
-    <div className={`kpi${tone ? ` ${tone}` : ""}`}>
+    <div className={`kpi${tone ? ` ${tone}` : ""}${viz ? " has-viz" : ""}`}>
       <small>{label}</small>
       <b>{value === null ? "–" : <Roll value={value} />}</b>
       <span>{sub}</span>
+      {viz && <div className="kviz">{viz}</div>}
+    </div>
+  );
+}
+
+function SplitBar({ up, down, drift }: { up: number; down: number; drift: boolean }) {
+  const total = up + down;
+  if (total === 0) return null;
+  return (
+    <div className="ksplit" aria-label={`${up} above real, ${down} below real`}>
+      <div className="ksplit-bar">
+        <i className="up" style={{ width: `${(up / total) * 100}%` }} />
+        <i className="down" style={{ width: `${(down / total) * 100}%` }} />
+      </div>
+      <div className="ksplit-l mono">
+        <span className="up">▲ {up}</span>
+        {drift && <span className="dim">drift</span>}
+        <span className="down">▼ {down}</span>
+      </div>
+    </div>
+  );
+}
+
+function VersusBars({ signal, baseline }: { signal: number; baseline: number | null }) {
+  return (
+    <div className="kvs">
+      <div>
+        <span>Signal</span>
+        <i style={{ width: `${signal}%` }} className="tok" />
+      </div>
+      {baseline !== null && (
+        <div>
+          <span>Up</span>
+          <i style={{ width: `${baseline}%` }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -58,25 +95,49 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string | null;
 function Kpis({ rows, equities, weekend }: { rows: BoardRow[]; equities: SessionState | null; weekend: WeekendLoad }) {
   const companies = groupByAsset(rows).map(toCompany);
   const tradable = companies.filter((company) => company.tradable).length;
-  const widest = companies
-    .filter((company) => company.liquidityUsd >= LIQUID_GROUP_USD && company.gap !== null)
-    .sort((a, b) => Math.abs(b.gap ?? 0) - Math.abs(a.gap ?? 0))[0];
-  const issuers = new Set(rows.map((row) => row.issuerName)).size;
+  const liquid = companies.filter((company) => company.liquidityUsd >= LIQUID_GROUP_USD && company.gap !== null);
+  const widest = [...liquid].sort((a, b) => Math.abs(b.gap ?? 0) - Math.abs(a.gap ?? 0))[0];
+  const above = liquid.filter((company) => isUp(company.gap ?? 0) && Math.abs(company.gap ?? 0) >= 0.005).length;
+  const below = liquid.filter((company) => !isUp(company.gap ?? 0) && Math.abs(company.gap ?? 0) >= 0.005).length;
+  const issuerNames = [...new Set(rows.map((row) => row.issuerName))];
   const scored = weekend.status === "ok" ? weekend.weekends.find((w) => w.phase === "scored" && w.summary.scored > 0 && w.summary.directionHitPct !== null) : undefined;
   return (
     <section className="kpis" aria-label="Market summary">
-      <Kpi label="Tradable now" value={String(tradable)} sub={equities ? SESSION_COPY[equities.session] : "Market status unavailable"} />
+      <Kpi
+        label="Tradable now"
+        value={String(tradable)}
+        sub={equities ? equities.session === "open" ? "Market open · liquid tokens vs real" : `${SESSION_COPY[equities.session]} · not tradable` : "Market status unavailable"}
+        viz={<SplitBar up={above} down={below} drift={equities?.session !== "open"} />}
+      />
       {widest && widest.gap !== null ? (
-        <Kpi label={`Widest gap · ${widest.ticker}`} value={pct(widest.gap)} sub={widest.tradable ? widest.name : `${widest.name} · drift, not tradable`} tone={isUp(widest.gap) ? "up" : "down"} />
+        <Kpi
+          label={`Widest gap · ${widest.ticker}`}
+          value={pct(widest.gap)}
+          sub={widest.tradable ? "Tradable now" : "Drift, not tradable"}
+          tone={isUp(widest.gap) ? "up" : "down"}
+          viz={<span className="kco"><Logo ticker={widest.ticker} image={widest.image} size={22} /><span>{widest.name}</span></span>}
+        />
       ) : (
         <Kpi label="Widest gap" value={null} sub="No liquid company has a reference price" />
       )}
-      <Kpi label="Companies" value={String(companies.length)} sub={`${rows.length} tokens · ${issuers} issuers`} />
+      <Kpi
+        label="Companies"
+        value={String(companies.length)}
+        sub={`${rows.length} tokens · ${issuerNames.length} issuers`}
+        viz={
+          <span className="kstack">
+            {issuerNames.slice(0, 5).map((name) => (
+              <IssuerLogo key={name} name={name} size={22} />
+            ))}
+          </span>
+        }
+      />
       {scored && scored.summary.directionHitPct !== null && (
         <Kpi
           label="Weekend Signal"
           value={`${Math.round(scored.summary.directionHitPct)}%`}
           sub={scored.summary.alwaysUpHitPct === null ? `${scored.summary.scored} scored` : `vs ${Math.round(scored.summary.alwaysUpHitPct)}% guessing up`}
+          viz={<VersusBars signal={scored.summary.directionHitPct} baseline={scored.summary.alwaysUpHitPct} />}
         />
       )}
     </section>
@@ -122,7 +183,6 @@ export async function MarketsBody({ searchParams }: { searchParams: Promise<Sear
     <>
       <Kpis rows={board.rows} equities={sessions?.equities ?? null} weekend={weekend} />
       <MarketExplorer rows={board.rows} series={series} now={board.now} initialTab={start.tab} initialQuery={start.query} initialIssuer={start.issuer} />
-      <LiveRefresh />
     </>
   );
 }
