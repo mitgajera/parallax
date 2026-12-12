@@ -555,3 +555,10 @@ html[data-pp-side="min"] .pp .app .wallet { font-size: 0; gap: 0; }
 .pp .live.stale .ldot { background: var(--dim); animation: none; }
 @keyframes pp-livefade { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .pp .live .ldot { animation: none; } }
+@media (min-width: 900px) and (min-height: 600px) {
+  .pp .main:has(> .kpis):has(> .table) { overflow: hidden; }
+  .pp .main:has(> .kpis):has(> .table) > * { flex: none; }
+  .pp .main:has(> .kpis):has(> .table) > .bar { position: relative; top: 0; }
+  .pp .main:has(> .kpis):has(> .table) > .table, .pp .main:has(> .kpis):has(> .table) > #table { flex: 1 1 auto; min-height: 160px; margin-bottom: 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  .pp .main:has(> .kpis):has(> .table) > .table .th { position: sticky; top: 0; z-index: 2; }
+}
