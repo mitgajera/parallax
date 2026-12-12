@@ -14,20 +14,20 @@ export function TradeSkeleton() {
         </div>
       </div>
       <div className="wrap" aria-hidden>
-        <div className="grid2">
-          <div className="panel tkt">
-            <span className="sk" style={{ height: 56 }} />
-            <span className="sk" style={{ height: 42 }} />
-            <span className="sk" style={{ height: 56 }} />
-            <span className="sk" style={{ height: 160 }} />
+        <div className="tg">
+          <div className="panel sw">
+            <span className="sk" style={{ height: 38 }} />
+            <span className="sk" style={{ height: 132 }} />
+            <span className="sk" style={{ height: 112 }} />
+            <span className="sk" style={{ height: 64 }} />
             <span className="sk" style={{ height: 48 }} />
           </div>
-          <div className="side2">
-            <div className="panel cx2">
-              <span className="sk" style={{ height: 220 }} />
+          <div className="tg-side">
+            <div className="panel ghero">
+              <span className="sk" style={{ height: 120 }} />
             </div>
-            <div className="panel cx2">
-              <span className="sk" style={{ height: 260 }} />
+            <div className="panel st">
+              <span className="sk" style={{ height: 140 }} />
             </div>
           </div>
         </div>

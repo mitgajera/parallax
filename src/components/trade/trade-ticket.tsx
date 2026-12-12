@@ -1,9 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { compactUsd, usd } from "@/components/app/fmt";
-import { IssuerLogo } from "@/components/app/logo";
 import { usePageShortcuts } from "@/components/app/page-keys";
 import { Roll } from "@/components/app/roll";
 import { toast } from "@/components/app/toast";
@@ -12,9 +12,10 @@ import { LADDER_SIZES_USD, TRADE_MAX_USD, TRADE_MIN_USD, type QuoteRequest, type
 import type { Eligibility } from "@/lib/geo";
 import { quoteMatchesRequest, requestQuote } from "./api";
 import { CompareHint } from "./compare-hint";
-import { LiveGo, PendingReceipt, ReceiptList, useLiveTrade } from "./live-panel";
+import { GapHero, type MarketInfo } from "./drift-note";
+import { LiveGo, ReceiptList, SignSteps, useLiveTrade } from "./live-panel";
 import { PaperGo, PaperLedger, usePaper } from "./paper-panel";
-import { QuoteComparison, QuoteGrid } from "./quote-summary";
+import { Countdown, QuoteDetails, QuoteLine } from "./quote-summary";
 import { formatTokenAmount, localDeadline, nextRefreshDelay, parseSizeInput, PREVIEW_DEBOUNCE_MS, type TicketDefaults } from "./ticket-model";
 import { TokenPicker } from "./token-picker";
 import { TradeContext } from "./trade-context";
@@ -23,6 +24,7 @@ import type { TradeToken } from "./trade-data";
 interface PreviewData {
   quote: QuoteResponse;
   deadline: number;
+  issuedAt: number;
   request: QuoteRequest;
 }
 
@@ -40,6 +42,7 @@ interface TradeTicketProps {
   preIpo: boolean;
   rwaId: string;
   eligibility: Eligibility;
+  market: MarketInfo;
 }
 
 function sameRequest(a: QuoteRequest, b: QuoteRequest): boolean {
@@ -51,7 +54,7 @@ const SHORTCUTS = [
   ["S", "Sell side"],
 ] as const;
 
-export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, assetName, preIpo, rwaId, eligibility }: TradeTicketProps) {
+export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, assetName, preIpo, rwaId, eligibility, market }: TradeTicketProps) {
   const router = useRouter();
   const [side, setSide] = useState<TradeSide>(defaults.side);
   const [sizeInput, setSizeInput] = useState(defaults.sizeInput);
@@ -125,7 +128,7 @@ export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, asse
       }
       const deadline = localDeadline({ expiresAt: result.data.expiresAt, observedAt: result.data.observedAt, serverNow: result.serverNow, receivedAt });
       setNow(receivedAt);
-      setPreview({ status: "ok", data: { quote: result.data, deadline, request } });
+      setPreview({ status: "ok", data: { quote: result.data, deadline, issuedAt: receivedAt, request } });
       scheduleRefresh(nextRefreshDelay(deadline, receivedAt));
     }, delay);
 
@@ -199,110 +202,122 @@ export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, asse
     toast(`Switched to ${token.issuerName} ${token.symbol}`);
   }
 
+
   const stateLabel = currentRequest === null ? "Needs a valid size" : errorForCurrent ? "No quote" : loading ? (shown ? "Updating" : "Waiting for Jupiter") : shown ? "Jupiter quote" : "Waiting for Jupiter";
-  const legs = [
-    { symbol: "USDC", coin: <span className="coin" aria-hidden="true">$</span>, tok: false },
-    { symbol: tokenSymbol, coin: <IssuerLogo name={current.issuerName} size={24} />, tok: true },
-  ];
-  if (side === "sell") legs.reverse();
+  const picker = <TokenPicker tokens={tokens} current={current} assetName={assetName} preIpo={preIpo} onPick={pick} />;
+  const usdc = (
+    <span className="coinchip">
+      <Image src="/coins/usdc.png" alt="" width={22} height={22} />
+      <b className="mono">USDC</b>
+    </span>
+  );
+  const quote = shown?.quote ?? null;
+  const waiting = currentRequest !== null && !errorForCurrent;
 
   return (
-    <div className="grid2">
-      <section className={`panel tkt${paperMode ? " paper" : ""}`} aria-label="Trade ticket">
-        <div className="fl">
-          <span className="lb" id="pickLbl">
-            Token<em>Verified mints</em>
-          </span>
-          <TokenPicker tokens={tokens} current={current} assetName={assetName} preIpo={preIpo} onPick={pick} />
-        </div>
-
-        <div className="row2">
-          <div className="fl">
-            <span className="lb" id="sideLbl">
-              Side
-            </span>
-            <div className="seg" ref={seg} role="group" aria-labelledby="sideLbl">
-              <span className="ind" ref={ind} />
-              {(["buy", "sell"] as const).map((option) => (
-                <button key={option} type="button" aria-pressed={side === option} onClick={() => setSide(option)}>
-                  {option === "buy" ? "Buy" : "Sell"} <span className="mono">{tokenSymbol}</span>
-                </button>
-              ))}
-            </div>
+    <div className="tg">
+      <section className={`panel sw${paperMode ? " paper" : ""}`} aria-label="Trade ticket">
+        <div className="sw-top">
+          <div className="seg sides" ref={seg} role="group" aria-label="Side">
+            <span className="ind" ref={ind} />
+            {(["buy", "sell"] as const).map((option) => (
+              <button key={option} type="button" aria-pressed={side === option} onClick={() => setSide(option)}>
+                {option === "buy" ? "Buy" : "Sell"}
+              </button>
+            ))}
           </div>
-          <div className="fl">
-            <span className="lb" id="modeLbl">
-              Mode
-            </span>
-            <button type="button" className="tog" aria-pressed={paperMode} aria-describedby="modeHelp" onClick={togglePaper} disabled={live.pending}>
-              <span className="sw" />
-              Paper trade
-            </button>
-          </div>
-        </div>
-
-        <div className="fl">
-          <label htmlFor={sizeId}>
-            Size<em>{side === "buy" ? "You pay USDC" : "You receive USDC"}</em>
-          </label>
-          <div className={`amt${showSizeError ? " bad" : ""}`} onClick={(event) => event.target !== sizeRef.current && sizeRef.current?.focus()}>
-            <span aria-hidden="true">$</span>
-            <input
-              ref={sizeRef}
-              id={sizeId}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              spellCheck={false}
-              value={sizeInput}
-              onChange={(event) => setSizeInput(event.target.value)}
-              onBlur={() => setSizeTouched(true)}
-              aria-invalid={showSizeError}
-              aria-describedby={showSizeError ? sizeErrorId : sizeHelpId}
-            />
-            <em aria-hidden="true">USDC</em>
-          </div>
-          {showSizeError && !parsedSize.ok ? (
-            <p className="err" id={sizeErrorId} role="alert">
-              {parsedSize.error}
-            </p>
-          ) : (
-            <p className="help" id={sizeHelpId}>
-              {usd(TRADE_MIN_USD).replace(".00", "")} to {compactUsd(TRADE_MAX_USD)}
-            </p>
-          )}
-          <div className="chips" role="group" aria-label="Quick sizes">
-            {LADDER_SIZES_USD.map((preset) => (
+          <div className="mode" role="group" aria-label="Mode" aria-describedby="modeHelp">
+            {([true, false] as const).map((option) => (
               <button
-                key={preset}
+                key={String(option)}
                 type="button"
-                aria-pressed={sizeUsd === preset}
-                onClick={() => {
-                  setSizeInput(String(preset));
-                  setSizeTouched(true);
-                }}
+                aria-pressed={paperMode === option}
+                disabled={live.pending}
+                onClick={() => paperMode !== option && togglePaper()}
               >
-                {compactUsd(preset)}
+                {option ? "Paper" : "Live"}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="route" aria-label="Swap route">
-          <div className="leg2">
-            {legs[0].coin}
-            <span>
-              <small>You pay</small>
-              <b className={legs[0].tok ? "tokc" : undefined}>
-                {sizeUsd !== null && <Roll value={usd(sizeUsd)} />}
-                {sizeUsd !== null && side === "sell" && <span className="say tbd2">of</span>}
-                {legs[0].symbol}
-              </b>
-            </span>
+        <div className="legs">
+          <div
+            className={`tleg pay${showSizeError ? " bad" : ""}`}
+            onClick={(event) => !(event.target as HTMLElement).closest("button, input, a, [role=listbox]") && sizeRef.current?.focus()}
+          >
+            <div className="leg-h">
+              <label htmlFor={sizeId}>You pay</label>
+              <span id={sizeHelpId}>
+                {side === "buy" ? "USDC" : `USD value of ${tokenSymbol}`} · {usd(TRADE_MIN_USD).replace(".00", "")} to {compactUsd(TRADE_MAX_USD)}
+              </span>
+            </div>
+            <div className="leg-r">
+              <span className="cur" aria-hidden="true">
+                $
+              </span>
+              <input
+                ref={sizeRef}
+                id={sizeId}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                value={sizeInput}
+                onChange={(event) => setSizeInput(event.target.value)}
+                onBlur={() => setSizeTouched(true)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  setSizeTouched(true);
+                  if (parsedSize.ok) retry();
+                }}
+                aria-invalid={showSizeError}
+                aria-describedby={showSizeError ? sizeErrorId : sizeHelpId}
+              />
+              {side === "buy" ? usdc : picker}
+            </div>
+            <div className="leg-f">
+              {showSizeError && !parsedSize.ok ? (
+                <p className="err" id={sizeErrorId} role="alert">
+                  {parsedSize.error}
+                </p>
+              ) : (
+                <span className="sub">
+                  {quote ? (
+                    <>
+                      Exactly <Roll className={`mono${side === "sell" ? " tokc" : ""}`} value={formatTokenAmount(quote.input.amountUi, quote.input.decimals)} /> {quote.input.symbol}
+                      {side === "sell" && <> · ≈ <Roll className="mono" value={usd(quote.input.usd)} /></>}
+                    </>
+                  ) : side === "sell" ? (
+                    "Token amount set by the quote"
+                  ) : (
+                    "From your wallet"
+                  )}
+                </span>
+              )}
+              <div className="sizes" role="group" aria-label="Quick sizes">
+                {LADDER_SIZES_USD.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    aria-pressed={sizeUsd === preset}
+                    onClick={() => {
+                      setSizeInput(String(preset));
+                      setSizeTouched(true);
+                    }}
+                  >
+                    {compactUsd(preset)}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
+
           <button
             type="button"
-            className={`swap${flipped ? " spin" : ""}`}
+            className={`flip${flipped ? " spin" : ""}`}
             aria-label={`Switch to ${side === "buy" ? "sell" : "buy"}`}
             onClick={() => {
               setSide(side === "buy" ? "sell" : "buy");
@@ -311,59 +326,55 @@ export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, asse
           >
             <Glyph name="swap" />
           </button>
-          <div className="leg2">
-            {legs[1].coin}
-            <span>
-              <small>You receive</small>
-              <b className={legs[1].tok ? "tokc" : undefined}>
-                {shown ? (
+
+          <div className="tleg get">
+            <div className="leg-h">
+              <span>You receive</span>
+              <span className="stt">
+                {(loading || (currentRequest !== null && !shown && !errorForCurrent)) && <i aria-hidden />}
+                {stateLabel}
+              </span>
+            </div>
+            <div className="leg-r">
+              <output className={`qty mono${side === "buy" ? " tokc" : ""}${loading && shown ? " dimq" : ""}`} aria-label="Quoted amount you receive">
+                {quote ? <Roll value={formatTokenAmount(quote.output.amountUi, quote.output.decimals)} /> : waiting ? <span className="sk" style={{ width: 140, height: 30 }} /> : <span className="none">–</span>}
+              </output>
+              {side === "buy" ? picker : usdc}
+            </div>
+            <div className="leg-f">
+              <span className="sub">
+                {quote ? (
                   <>
-                    <Roll value={formatTokenAmount(shown.quote.output.amountUi, shown.quote.output.decimals)} /> {legs[1].symbol}
-                    <span className="tbd2">· quoted</span>
+                    ≈ <Roll className="mono" value={usd(quote.output.usd)} />
                   </>
                 ) : (
-                  <>
-                    {legs[1].symbol}
-                    <span className="tbd2">· quoted</span>
-                  </>
+                  "Quoted by Jupiter"
                 )}
-              </b>
-            </span>
+              </span>
+            </div>
           </div>
         </div>
 
-        <section className="q" aria-labelledby="qh" aria-busy={loading}>
-          <div className="q-h">
-            <h2 id="qh">Live preview</h2>
-            <span className="stt" aria-hidden>
-              {(loading || (currentRequest !== null && !shown && !errorForCurrent)) && <i />}
-              <span className="say">{stateLabel}</span>
-            </span>
+        <section className={`qt${loading && shown ? " dimq" : ""}`} aria-labelledby="qh" aria-busy={loading}>
+          <h2 id="qh" className="sr">
+            Quote
+          </h2>
+          <div className="qt-h" hidden={!quote && !waiting}>
+            <QuoteLine quote={quote} tokenSymbol={tokenSymbol} />
+            {shown && <Countdown remainingMs={remainingMs} totalMs={shown.deadline - shown.issuedAt} />}
           </div>
-          <div className={loading && shown ? "q-dim" : undefined}>
-            <QuoteGrid quote={shown?.quote ?? null} remainingMs={remainingMs} />
-          </div>
-          <div className="q-m">
-            {errorForCurrent ? (
-              <>
-                <Glyph name="warn" />
-                <span className="down" role="alert">
-                  {errorForCurrent}
-                </span>
-                <button type="button" className="rt" onClick={retry} disabled={loading}>
-                  <Glyph name="retry" />
-                  Try again
-                </button>
-              </>
-            ) : shown ? (
-              <QuoteComparison quote={shown.quote} />
-            ) : (
-              <>
-                <Glyph name="info" />
-                <span>{currentRequest === null ? "Enter a valid size" : "Getting a quote from Jupiter"}</span>
-              </>
-            )}
-          </div>
+          {errorForCurrent && (
+            <div className="qt-err">
+              <Glyph name="warn" />
+              <span role="alert">{errorForCurrent}</span>
+              <button type="button" className="rt" onClick={retry} disabled={loading}>
+                <Glyph name="retry" />
+                Try again
+              </button>
+            </div>
+          )}
+          {!errorForCurrent && currentRequest === null && <p className="qt-note">Enter a valid size to get a quote.</p>}
+          <QuoteDetails quote={quote} remainingMs={remainingMs} />
           <p className="sr" role="status" aria-live="polite">
             {loading
               ? "Getting a quote"
@@ -375,56 +386,59 @@ export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, asse
           </p>
         </section>
 
-        {tokens.length > 1 && <CompareHint rwaId={rwaId} mint={mint} side={side} sizeUsd={sizeUsd} />}
-
         {paperMode ? <PaperGo paper={paper} /> : <LiveGo live={live} sizeValid={sizeUsd !== null} eligibility={eligibility} />}
-
-        <PaperLedger paper={paper} shown={paperMode} />
       </section>
 
-      <div className="side2">
+      <aside className="tg-side" aria-label="Market context">
+        <GapHero latest={current.latest} preIpo={preIpo} market={market} />
         <TradeContext token={current} />
-        <section className={`panel cx2 sign${liveReview ? " has-review" : ""}`} aria-labelledby="signH">
+        {tokens.length > 1 && <CompareHint rwaId={rwaId} mint={mint} side={side} sizeUsd={sizeUsd} />}
+        <section className={`panel sign${liveReview ? " has-review" : ""}`} aria-labelledby="signH">
           <h2 id="signH">
             <Glyph name="shield" />
-            What you will sign
+            {liveReview ? "What you will sign" : paperMode ? "Paper mode: nothing is signed" : "How a live trade works"}
           </h2>
-          <p>{paperMode ? "Paper mode: nothing is signed" : liveReview ? "From the Jupiter order. Match it in your wallet." : "Filled from the Jupiter order on review"}</p>
-          <div className="rc">
-            {liveReview ? (
-              <ReceiptList lines={live.lines} remainingMs={live.remainingMs} expired={live.expired} />
-            ) : (
-              <PendingReceipt side={side} tokenSymbol={tokenSymbol} taker={live.taker} paper={paperMode} />
-            )}
-          </div>
-          <ul className="rules">
-            <li>
-              <Glyph name="check" />
-              <span>
-                <b>Never signed for you.</b> You approve in your own wallet.
-              </span>
-            </li>
-            <li>
-              <Glyph name="check" />
-              <span>
-                <b>Checked first.</b> Only USDC and this verified mint, from your wallet.
-              </span>
-            </li>
-            <li>
-              <Glyph name="check" />
-              <span>
-                <b>Match the receipt.</b> If your wallet&apos;s simulation differs, reject.
-              </span>
-            </li>
-            <li>
-              <Glyph name="check" />
-              <span>
-                <b>Expired quotes are never sent.</b>
-              </span>
-            </li>
-          </ul>
+          {liveReview ? (
+            <>
+              <p>From the Jupiter order. Match it in your wallet.</p>
+              <div className="rc">
+                <ReceiptList lines={live.lines} remainingMs={live.remainingMs} expired={live.expired} />
+              </div>
+            </>
+          ) : (
+            <SignSteps paper={paperMode} taker={live.taker} quoted={shown !== null} />
+          )}
+          {!paperMode && (
+            <ul className="rules">
+              <li>
+                <Glyph name="check" />
+                <span>
+                  <b>Never signed for you.</b> You approve in your own wallet.
+                </span>
+              </li>
+              <li>
+                <Glyph name="check" />
+                <span>
+                  <b>Checked first.</b> Only USDC and this verified mint, from your wallet.
+                </span>
+              </li>
+              <li>
+                <Glyph name="check" />
+                <span>
+                  <b>Match the receipt.</b> If your wallet&apos;s simulation differs, reject.
+                </span>
+              </li>
+              <li>
+                <Glyph name="check" />
+                <span>
+                  <b>Expired quotes are never sent.</b>
+                </span>
+              </li>
+            </ul>
+          )}
         </section>
-      </div>
+        {paperMode && <PaperLedger paper={paper} />}
+      </aside>
     </div>
   );
 }

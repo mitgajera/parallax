@@ -1,11 +1,10 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
-import { Fragment, type ReactNode, useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Roll } from "@/components/app/roll";
 import { Glyph } from "@/components/asset/glyphs";
 import { openWallet } from "@/components/app/stores";
-import { shortMint } from "@/lib/format";
 import type { Eligibility } from "@/lib/geo";
 import { recordLiveTrade } from "@/lib/journal/journal";
 import type { QuoteRequest, QuoteResponse, TradeSide } from "@/lib/trade/types";
@@ -169,6 +168,14 @@ export function useLiveTrade({ mint, side, sizeUsd, now, onClockSync }: LiveTrad
 
 export const openWalletConnect = openWallet;
 
+function reviewHint(message: string): { title: string; hint: string } {
+  if (/\bsol\b/i.test(message)) return { title: "Not enough SOL for fees", hint: "Add a little SOL to this wallet, then review again." };
+  if (/\bbalance\b|\binsufficient\b|\bfunds?\b/i.test(message)) return { title: "Not enough balance", hint: "Lower the size or add funds to this wallet, then review again." };
+  if (/\btoken account\b/i.test(message)) return { title: "Token account missing", hint: "Try a smaller size or another issuer's token." };
+  if (/\bminimum\b/i.test(message)) return { title: "Size too small", hint: "Raise the size, then review again." };
+  return { title: "Couldn't prepare this trade", hint: "Nothing was signed. Try again in a moment." };
+}
+
 export function LiveGo({ live, sizeValid, eligibility }: { live: LiveTrade; sizeValid: boolean; eligibility: Eligibility }) {
   const { taker, reviewState, review, stale, expired, remainingMs, exec, pending, unresolved, lines } = live;
   const confirmed = useEligibilityConfirmed();
@@ -215,9 +222,14 @@ export function LiveGo({ live, sizeValid, eligibility }: { live: LiveTrade; size
       </button>
       <div aria-live="polite" className="go-msg">
         {reviewState.status === "error" && (
-          <p role="alert" className="err">
-            {reviewState.message}
-          </p>
+          <div role="alert" className="tk-err">
+            <Glyph name="warn" />
+            <div>
+              <b>{reviewHint(reviewState.message).title}</b>
+              <span>{reviewState.message}</span>
+              <small>{reviewHint(reviewState.message).hint}</small>
+            </div>
+          </div>
         )}
         {stale && <p className="help">Your inputs or wallet changed. Review again before signing.</p>}
       </div>
@@ -305,31 +317,45 @@ export function ReceiptList({ lines, remainingMs, expired }: { lines: ReceiptLin
   );
 }
 
-export function PendingReceipt({ side, tokenSymbol, taker, paper }: { side: TradeSide; tokenSymbol: string; taker: string | null; paper: boolean }) {
-  const later = <span className="tbd">after review</span>;
-  const mainnet = <span className="say">Solana mainnet</span>;
-  const pay = side === "buy" ? "USDC" : tokenSymbol;
-  const get = side === "buy" ? tokenSymbol : "USDC";
-  const rows: [string, ReactNode][] = [
-    ["From wallet", paper ? <span className="tbd">none, paper mode</span> : taker ? shortMint(taker) : <span className="tbd">connect a wallet</span>],
-    ["You pay", <>{pay}<small className="say">amount after review</small></>],
-    ["You receive (quoted)", <>{get}<small className="say">amount after review</small></>],
-    ["You receive at least", <>{later}<small className="say">after max slippage</small></>],
-    ["Price per share", later],
-    ["Router", later],
-    ["Fee", later],
-    ["Request", later],
-    ["Network", mainnet],
-    ["Expires", later],
-  ];
+const STEPS = [
+  ["Quote", "Jupiter prices your size and refreshes it before it expires."],
+  ["Review", "We prepare the order for your wallet and list exactly what you will sign."],
+  ["Confirm in your wallet", "Match the simulated balance changes, then approve."],
+] as const;
+
+export function SignSteps({ paper, taker, quoted }: { paper: boolean; taker: string | null; quoted: boolean }) {
+  if (paper) {
+    return (
+      <ol className="steps">
+        <li className={quoted ? "done" : "now"}>
+          <i>{quoted ? <Glyph name="check" /> : 1}</i>
+          <span>
+            <b>Quote</b>
+            <small>The fill uses the live Jupiter quote.</small>
+          </span>
+        </li>
+        <li className={quoted ? "now" : undefined}>
+          <i>2</i>
+          <span>
+            <b>Simulate fill</b>
+            <small>Recorded in this browser. No wallet, nothing signed.</small>
+          </span>
+        </li>
+      </ol>
+    );
+  }
+  const current = quoted ? 1 : 0;
   return (
-    <dl className="kv">
-      {rows.map(([label, value]) => (
-        <Fragment key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </Fragment>
+    <ol className="steps">
+      {STEPS.map(([title, detail], index) => (
+        <li key={title} className={index < current ? "done" : index === current ? "now" : undefined}>
+          <i>{index < current ? <Glyph name="check" /> : index + 1}</i>
+          <span>
+            <b>{title}</b>
+            <small>{index === 1 && !taker ? "Connect a wallet first. " : ""}{detail}</small>
+          </span>
+        </li>
       ))}
-    </dl>
+    </ol>
   );
 }

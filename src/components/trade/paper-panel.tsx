@@ -64,13 +64,21 @@ export function PaperGo({ paper }: { paper: Paper }) {
   );
 }
 
-export function PaperLedger({ paper, shown }: { paper: Paper; shown: boolean }) {
+const PAPER_PREVIEW = 3;
+
+export function PaperLedger({ paper }: { paper: Paper }) {
   const { mine, mark } = paper;
+  const [all, setAll] = useState(false);
+  const shown = all ? mine : mine.slice(0, PAPER_PREVIEW);
+  const total = mine.reduce((sum, trade) => { const pnl = paperPnl(trade, mark); return pnl === null || sum === null ? null : sum + pnl.pnlUsd; }, 0 as number | null);
   return (
-    <div className="ledger" aria-labelledby="ledH" inert={!shown}>
+    <section className="panel ledger" aria-labelledby="ledH">
       <div>
         <div className="led-h">
-          <h3 id="ledH">Paper trades · {paper.tokenSymbol}</h3>
+          <h2 id="ledH">
+            Paper trades · {paper.tokenSymbol}
+            {mine.length > 0 && <span className="led-n">{mine.length}</span>}
+          </h2>
           {mine.length > 0 && (
             <button type="button" className="clr" onClick={paper.clear}>
               Clear
@@ -81,8 +89,14 @@ export function PaperLedger({ paper, shown }: { paper: Paper; shown: boolean }) 
           <p>No paper trades yet. They stay in this browser only.</p>
         ) : (
           <>
-            <ul className="pl">
-              {mine.map((trade) => {
+            {total !== null && (
+              <div className="led-sum">
+                <span>Unrealized</span>
+                <b className={`mono ${total >= 0 ? "up" : "down"}`}>{`${total >= 0 ? "+" : "−"}${usd(Math.abs(total))}`}</b>
+              </div>
+            )}
+            <ul className={`pl${all ? " all" : ""}`}>
+              {shown.map((trade) => {
                 const pnl = paperPnl(trade, mark);
                 return (
                   <li key={trade.id}>
@@ -93,17 +107,22 @@ export function PaperLedger({ paper, shown }: { paper: Paper; shown: boolean }) 
                       {pnl === null ? "–" : <Roll value={`${pnl.pnlUsd >= 0 ? "+" : "−"}${usd(Math.abs(pnl.pnlUsd))}`} />}
                     </span>
                     <small className="mono">
-                      Entry {usd(trade.entryPricePerShareUsd)} · now {usd(mark)} · {etTime(trade.at, { month: "short", day: "numeric" })} ET
+                      Entry {usd(trade.entryPricePerShareUsd)} · {etTime(trade.at, { month: "short", day: "numeric" })}
                     </small>
                     <small className="mono r">{pnl === null ? "" : pct(pnl.pnlPct)}</small>
                   </li>
                 );
               })}
             </ul>
+            {mine.length > PAPER_PREVIEW && (
+              <button type="button" className="led-more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+                {all ? "Show less" : `Show all ${mine.length}`}
+              </button>
+            )}
             <p>Unrealized, marked at the current preview price per share, before exit costs. Stored in this browser only.</p>
           </>
         )}
       </div>
-    </div>
+    </section>
   );
 }

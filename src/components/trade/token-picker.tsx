@@ -77,7 +77,7 @@ export function TokenPicker({ tokens, current, assetName, preIpo, onPick }: Toke
         className="pick-b"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-labelledby="pickLbl pickCur"
+        aria-label={`Token ${current.symbol} by ${current.issuerName}. Change issuer`}
         onClick={() => setOpen((value) => !value)}
         onKeyDown={(event) => {
           if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !open) {
@@ -86,15 +86,8 @@ export function TokenPicker({ tokens, current, assetName, preIpo, onPick }: Toke
           } else if (event.key === "Escape" && open) close(true);
         }}
       >
-        <IssuerLogo name={current.issuerName} size={32} />
-        <span className="pi" id="pickCur">
-          <b>{current.issuerName}</b>
-          <em>
-            {current.symbol}
-            <Liquidity token={current} />
-          </em>
-        </span>
-        <Pill token={current} preIpo={preIpo} />
+        <IssuerLogo name={current.issuerName} size={22} />
+        <b className="mono">{current.symbol}</b>
         <Glyph name="chev" />
       </button>
       <div className="pick-m" role="listbox" aria-label={`${assetName} tokens`} onKeyDown={onMenuKey} inert={!open}>

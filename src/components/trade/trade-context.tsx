@@ -3,8 +3,7 @@
 import { compactUsd, etTime, usd } from "@/components/app/fmt";
 import { Roll } from "@/components/app/roll";
 import { toast } from "@/components/app/toast";
-import { GapRollPill } from "@/components/asset/asset-actions";
-import { briefVerdict, formatMultiplier, referenceSourceLabel } from "@/components/asset/asset-logic";
+import { formatMultiplier, referenceSourceLabel } from "@/components/asset/asset-logic";
 import { Glyph } from "@/components/asset/glyphs";
 import { formatEtStamp } from "@/components/asset/history-logic";
 import { shortMint } from "@/lib/format";
@@ -12,8 +11,9 @@ import type { TradeToken } from "./trade-data";
 
 export function TradeContext({ token }: { token: TradeToken }) {
   const latest = token.latest;
-  const view = briefVerdict(latest);
   const na = <span className="na">–</span>;
+  const reference = latest?.referencePrice ?? null;
+  const closed = latest !== null && latest.session !== "open";
 
   function copy() {
     if (!navigator.clipboard) return toast("Copy is blocked in this browser");
@@ -24,45 +24,63 @@ export function TradeContext({ token }: { token: TradeToken }) {
   }
 
   return (
-    <section className="panel cx2" aria-labelledby="ctxH">
-      <h2 id="ctxH">What you are trading</h2>
-      <dl className="kv">
-        <dt>Real share</dt>
-        <dd>
-          {latest?.referencePrice == null ? na : <Roll value={usd(latest.referencePrice)} />}
-          <small>
-            {latest?.referenceObservedAt != null ? (
-              <>
-                <span className="say">{referenceSourceLabel(latest.referenceSource)}</span> · <Roll value={formatEtStamp(latest.referenceObservedAt)} />
-              </>
+    <section className="panel st" aria-label="What you are trading">
+      <dl className="stg">
+        <div>
+          <dt>Real share</dt>
+          <dd className="mono">{reference === null ? na : <Roll value={usd(reference)} />}</dd>
+          <dd className="cap">
+            {reference === null ? (
+              "Unavailable"
             ) : (
-              <span className="say">No reference</span>
+              <>
+                {closed ? "Last close" : referenceSourceLabel(latest?.referenceSource ?? null)}
+                {latest?.referenceObservedAt != null && (
+                  <>
+                    {" · "}
+                    <Roll value={formatEtStamp(latest.referenceObservedAt)} />
+                  </>
+                )}
+              </>
             )}
-          </small>
-        </dd>
-        <dt>{latest?.gapPct == null ? "Token price" : "Token per share"}</dt>
-        <dd className="tokc">
-          {latest ? <Roll value={usd(latest.tokenPriceUsd)} /> : na}
-          <small>{latest ? <Roll value={`${etTime(latest.observedAt)} ET`} /> : <span className="say">Not recorded</span>}</small>
-        </dd>
-        <dt>Gap</dt>
-        <dd>
-          {latest?.gapPct == null ? na : <GapRollPill gap={latest.gapPct} tradable={view.tradable} />}
-          <small className="say">{view.tradable ? `${view.label}, tradable now` : `${view.label}, not tradable`}</small>
-        </dd>
-        <dt>Multiplier</dt>
-        <dd>{latest?.multiplier == null ? na : <Roll value={formatMultiplier(latest.multiplier)} />}</dd>
-        <dt>Liquidity</dt>
-        <dd>{latest?.liquidityUsd == null ? na : <Roll value={compactUsd(latest.liquidityUsd)} />}</dd>
-        <dt>Mint</dt>
-        <dd>
-          <span title={token.mint}>{shortMint(token.mint)}</span>
-          <button type="button" aria-label="Copy mint address" onClick={copy}>
-            <Glyph name="copy" />
-          </button>
-          <small className="say">Verified</small>
-        </dd>
+          </dd>
+        </div>
+        <div>
+          <dt>{latest?.gapPct == null ? "Token price" : "Token per share"}</dt>
+          <dd className="mono tokc">{latest ? <Roll value={usd(latest.tokenPriceUsd)} /> : na}</dd>
+          <dd className="cap">{latest ? <Roll value={`${etTime(latest.observedAt)} ET`} /> : "Not recorded"}</dd>
+        </div>
+        <div>
+          <dt>Liquidity</dt>
+          <dd className="mono">{latest?.liquidityUsd == null ? na : <Roll value={compactUsd(latest.liquidityUsd)} />}</dd>
+          <dd className="cap">Onchain pools</dd>
+        </div>
+        <div>
+          <dt>Multiplier</dt>
+          <dd className="mono">{latest?.multiplier == null ? na : <Roll value={formatMultiplier(latest.multiplier)} />}</dd>
+          <dd className="cap">{latest?.multiplier == null ? "Not reported" : "Active"}</dd>
+        </div>
       </dl>
+      <div className="mint">
+        <span className="mint-l">
+          <Glyph name="check" />
+          Verified mint
+        </span>
+        <span className="mono" title={token.mint}>
+          {shortMint(token.mint)}
+        </span>
+        <button type="button" aria-label="Copy mint address" onClick={copy}>
+          <Glyph name="copy" />
+        </button>
+        <a
+          href={`https://solscan.io/token/${encodeURIComponent(token.mint)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Mint on Solscan (opens in a new tab)"
+        >
+          <Glyph name="ext" />
+        </a>
+      </div>
     </section>
   );
 }

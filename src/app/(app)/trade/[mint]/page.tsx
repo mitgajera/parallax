@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
 import { isPreIpo } from "@/components/asset/asset-logic";
-import { DriftNote } from "@/components/trade/drift-note";
+import type { SparkPoint } from "@/components/trade/drift-note";
 import { findTradeListing } from "@/components/trade/registry-lookup";
 import { tradeTokens } from "@/components/trade/trade-data";
 import { TRADE_INFO } from "@/components/trade/trade-info";
@@ -16,10 +16,22 @@ import { parseTicketParams } from "@/components/trade/ticket-model";
 import registry from "@/data/registry.json";
 import type { Asset } from "@/lib/domain/types";
 import { eligibilityFromHeaders } from "@/lib/geo";
+import type { GapPoint } from "@/lib/queries/asset";
 import { loadAssetPage } from "@/lib/queries/load-asset";
 import "./trade.css";
 
 const ASSETS = registry as Asset[];
+const SPARK_BUCKET_MS = 20 * 60_000;
+
+function sparkFor(history: GapPoint[], mint: string): SparkPoint[] {
+  const buckets = new Map<number, SparkPoint>();
+  for (const point of history) {
+    if (point.mint !== mint) continue;
+    buckets.set(Math.floor(point.t / SPARK_BUCKET_MS), { t: point.t, gap: point.gapPct, open: point.session === "open" });
+  }
+  return [...buckets.values()];
+}
+
 export async function generateMetadata({ params }: PageProps<"/trade/[mint]">): Promise<Metadata> {
   const { mint } = await params;
   const listing = findTradeListing(ASSETS, mint);
@@ -63,14 +75,6 @@ async function TradeContent({ params, searchParams }: Pick<PageProps<"/trade/[mi
       <div className="td">
         <TradeHeader listing={listing} preIpo={preIpo} />
         <div className="wrap">
-          <DriftNote
-            latest={current.latest}
-            available={data !== null}
-            preIpo={preIpo}
-            session={data?.session ?? null}
-            now={data?.now ?? 0}
-            marketName={listing.assetClass === "commodity" ? "Market" : "NYSE"}
-          />
           <TradeTicket
             key={listing.token.mint}
             mint={listing.token.mint}
@@ -82,6 +86,13 @@ async function TradeContent({ params, searchParams }: Pick<PageProps<"/trade/[mi
             preIpo={preIpo}
             rwaId={listing.rwaId}
             eligibility={eligibility}
+            market={{
+              available: data !== null,
+              session: data?.session ?? null,
+              now: data?.now ?? 0,
+              marketName: listing.assetClass === "commodity" ? "Market" : "NYSE",
+              spark: data ? sparkFor(data.history, listing.token.mint) : [],
+            }}
           />
         </div>
       </div>
