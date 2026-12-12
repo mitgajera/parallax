@@ -81,7 +81,7 @@ export function CompanyRow(props: CompanyRowProps) {
       <div className="row" onClick={props.onOpen} onContextMenu={props.onMenu} onMouseMove={props.onHover} onMouseLeave={props.onLeave}>
         <button
           type="button"
-          className={`star${starred ? " on" : ""}${props.popStar ? " pop" : ""}`}
+          className={`star${starred ? " on" : ""}${props.popStar ? " bump" : ""}`}
           aria-label={starred ? `Remove ${company.name} from watchlist` : `Add ${company.name} to watchlist`}
           aria-pressed={starred}
           onClick={(event) => {

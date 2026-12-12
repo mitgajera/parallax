@@ -57,7 +57,7 @@ export function AssetHeader({ asset, tokenCount, blink }: { asset: AssetSummary;
         </button>
         <button
           type="button"
-          className={`ib star${starred ? " on" : ""}${pops > 0 ? " pop" : ""}`}
+          className={`ib star${starred ? " on" : ""}${pops > 0 ? " bump" : ""}`}
           aria-label={`Star ${asset.name}`}
           aria-pressed={starred}
           onClick={star}
