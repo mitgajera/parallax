@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 import { cardFonts, hasMonoFont, resolveLogo, siteHost, withTimeout, type ResolvedLogo } from "./assets";
-import { BRAND_HEADLINE, type CardContent, type CardRow, type CardSpark, type CardTone, type CardValue, type GapValue, type StripItem } from "./content";
+import { type CardContent, type CardRow, type CardSpark, type CardTone, type CardValue } from "./content";
 
 export const CARD_SIZE = { width: 1200, height: 630 };
 export const CARD_CONTENT_TYPE = "image/png";
@@ -220,69 +220,6 @@ function Bullets({ bullets }: { bullets: string[] }) {
   );
 }
 
-function GapLine({ gap, size }: { gap: GapValue; size: number }) {
-  const color = toneColor(gap.tone);
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      {gap.arrow && <Arrow direction={gap.arrow} size={size * 0.62} color={color} />}
-      <div style={{ display: "flex", fontFamily: MONO, fontSize: size, fontWeight: 500, color }}>{gap.text}</div>
-    </div>
-  );
-}
-
-function StripCard({ item, logo }: { item: StripItem; logo: ResolvedLogo }) {
-  const line = (label: string, value: string, color: string) => (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-      <div style={{ display: "flex", fontSize: 18, color: C.dim }}>{label}</div>
-      <div style={{ display: "flex", fontFamily: MONO, fontSize: 22, color }}>{value}</div>
-    </div>
-  );
-  return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 10, padding: "16px 20px", background: C.panel, border: `1px solid ${C.hair}`, borderRadius: 18 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <LogoDisc logo={logo} size={36} />
-        <div style={{ display: "flex", fontSize: 24, fontWeight: 600, color: C.text }}>{item.ticker}</div>
-      </div>
-      {line("Token", item.token, C.tok)}
-      {line("Real", item.real, C.text)}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 10, borderTop: `1px solid ${C.hair}` }}>
-        <div style={{ display: "flex", fontSize: 18, color: C.dim }}>Gap</div>
-        <GapLine gap={item.gap} size={22} />
-      </div>
-    </div>
-  );
-}
-
-function BrandBody({ content, logos }: { content: CardContent; logos: ResolvedLogo[] }) {
-  if (!content.strip) {
-    return (
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between", paddingTop: 44 }}>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <Headline text={content.title} size={64} maxWidth={1072} highlight="tokenized stock" />
-          <div style={{ display: "flex", fontSize: 26, color: C.muted, marginTop: 22, maxWidth: 1072 }}>{content.subtitle}</div>
-        </div>
-        {content.bullets && <Bullets bullets={content.bullets} />}
-      </div>
-    );
-  }
-  return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between", paddingTop: 34 }}>
-      <Headline text={content.title} size={56} maxWidth={1000} highlight="tokenized stock" />
-      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 20, color: C.muted }}>
-          <span>{content.strip.caption}</span>
-          <span>Token vs real share</span>
-        </div>
-        <div style={{ display: "flex", gap: 16 }}>
-          {content.strip.items.map((item, index) => (
-            <StripCard key={item.ticker} item={item} logo={logos[index]} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function CompanyHeader({ content, logo }: { content: CardContent; logo: ResolvedLogo }) {
   const company = content.company!;
   return (
@@ -397,14 +334,13 @@ function Frame({ content, children }: { content: CardContent; children: ReactNod
 }
 
 function Body({ content, logos }: { content: CardContent; logos: ResolvedLogo[] }) {
-  if (content.title === BRAND_HEADLINE) return <BrandBody content={content} logos={logos} />;
   if (content.company) return <CompanyBody content={content} logo={logos[0]} />;
   if (content.value) return <StatBody content={content} />;
   return <FeatureBody content={content} />;
 }
 
 export async function renderCard(content: CardContent): Promise<ImageResponse> {
-  const wanted = content.company ? [content.company.logo] : (content.strip?.items.map((item) => item.logo) ?? []);
+  const wanted = content.company ? [content.company.logo] : [];
   const [fonts, logos] = await Promise.all([cardFonts(), Promise.all(wanted.map(resolveLogo))]);
   MONO = hasMonoFont(fonts) ? "Geist Mono" : SANS;
   return new ImageResponse(

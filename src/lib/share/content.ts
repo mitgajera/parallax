@@ -35,14 +35,6 @@ export interface CardValue {
   caption?: string;
 }
 
-export interface StripItem {
-  logo: CardLogo;
-  ticker: string;
-  token: string;
-  real: string;
-  gap: GapValue;
-}
-
 export interface CardSpark {
   points: number[];
   caption: string;
@@ -58,14 +50,12 @@ export interface CardContent {
   rows: CardRow[];
   bullets?: string[];
   spark?: CardSpark;
-  strip?: { caption: string; items: StripItem[] };
   cta?: string;
   stamp: string;
   source?: string;
 }
 
 export const COINGECKO_SOURCE = "Data by CoinGecko · Reference prices by Finnhub";
-export const BRAND_HEADLINE = "Every tokenized stock on Solana, priced against the real share";
 
 export function money(value: number): string {
   return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -128,36 +118,6 @@ export function rowGap(row: Pick<LandingRow, "gapPct" | "tradable">, marketOpen:
   const gap = gapValue({ gapPct: row.gapPct, verdict: row.tradable ? "premium" : "drift", driftReason: "market_closed" });
   if (gap && !row.tradable && marketOpen) return { ...gap, state: "Drift, not tradable" };
   return gap;
-}
-
-function marketState(open: boolean): string {
-  return open ? "US market open" : "US market closed, gaps are drift";
-}
-
-export function brandCard(input: { rows: LandingRow[]; marketOpen: boolean; companies: number; recordedAt: number | null } | null, now: number): CardContent {
-  const base: CardContent = {
-    kicker: "Tokenized stocks on Solana",
-    title: BRAND_HEADLINE,
-    subtitle: "Market-session aware, netted for costs, honest about when a gap is tradable",
-    rows: [],
-    bullets: ["Token vs real share", "Market-session aware", "Every issuer side by side"],
-    stamp: "",
-  };
-  if (!input) return base;
-  const items = input.rows.slice(0, 4).flatMap((row): StripItem[] => {
-    const gap = rowGap(row, input.marketOpen);
-    if (!gap) return [];
-    return [{ logo: { ticker: row.ticker, image: row.image }, ticker: row.ticker, token: money(row.tokenPrice), real: money(row.realPrice), gap }];
-  });
-  if (items.length === 0) return base;
-  return {
-    ...base,
-    subtitle: `${input.companies} companies tracked against the real share, live from our snapshots.`,
-    bullets: undefined,
-    strip: { caption: marketState(input.marketOpen), items },
-    stamp: nyStamp(input.recordedAt ?? now),
-    source: COINGECKO_SOURCE,
-  };
 }
 
 const SPARK_HOURS = 24;

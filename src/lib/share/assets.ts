@@ -18,7 +18,7 @@ const MAX_LOGO_BYTES = 512 * 1024;
 const LOGO_TTL_MS = 6 * 60 * 60 * 1000;
 const LOGO_CACHE_LIMIT = 300;
 const LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/svg+xml", "image/gif"]);
-const GOOGLE_FONTS_CSS = "https://fonts.googleapis.com/css2?family=Geist:wght@500;600&family=Geist+Mono:wght@400;500";
+const GOOGLE_FONTS_CSS = "https://fonts.googleapis.com/css2?family=Geist:wght@500;600&family=Geist+Mono:wght@400;500&family=Caveat:wght@600&family=Bricolage+Grotesque:wght@700&family=Instrument+Serif:ital@1";
 
 export async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -76,14 +76,15 @@ export function hasMonoFont(fonts: readonly CardFont[]): boolean {
   return fonts.some((font) => font.name === "Geist Mono");
 }
 
-const LOCAL_LOGO = /^\/logos\/[a-z0-9-]+\.(svg|png)$/;
+const LOCAL_LOGO = /^\/logos\/(?:issuers\/)?[a-z0-9-]+\.(svg|png|jpg)$/;
+const LOCAL_TYPES: Record<string, string> = { svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg" };
 
 async function localImage(src: string): Promise<string | null> {
   const match = LOCAL_LOGO.exec(src);
   if (!match) return null;
   const bytes = await readFile(join(process.cwd(), "public", src));
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_LOGO_BYTES) return null;
-  return `data:${match[1] === "svg" ? "image/svg+xml" : "image/png"};base64,${bytes.toString("base64")}`;
+  return `data:${LOCAL_TYPES[match[1]]};base64,${bytes.toString("base64")}`;
 }
 
 async function fetchImage(src: string): Promise<string | null> {
@@ -113,6 +114,10 @@ function cachedImage(src: string): Promise<string | null> {
     if (value === null) logoCache.delete(src);
   });
   return data;
+}
+
+export function loadImage(src: string): Promise<string | null> {
+  return cachedImage(src);
 }
 
 export interface ResolvedLogo {

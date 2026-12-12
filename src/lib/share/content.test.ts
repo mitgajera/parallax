@@ -6,7 +6,6 @@ import type { WeekendResult } from "@/lib/queries/weekend";
 import type { Opportunity } from "@/lib/trade/types";
 import {
   assetCard,
-  brandCard,
   driftState,
   FEATURES,
   featureCard,
@@ -142,30 +141,6 @@ describe("tradeCard", () => {
     expect(card.value).toMatchObject({ text: "n/a", label: "Gap unavailable right now" });
     expect(card.rows).toEqual([]);
     expect(card.source).toBeUndefined();
-  });
-});
-
-describe("brandCard", () => {
-  it("falls back to a brand card with no numbers", () => {
-    const card = brandCard(null, NOW);
-    expect(card.strip).toBeUndefined();
-    expect(card.rows).toEqual([]);
-    expect(card.stamp).toBe("");
-    expect(brandCard({ rows: [], marketOpen: true, companies: 0, recordedAt: null }, NOW).strip).toBeUndefined();
-  });
-
-  it("shows up to four live companies with token, real and gap", () => {
-    const rows = ["A", "B", "C", "D", "E"].map((ticker, index) => landing(ticker, index - 2, true));
-    const card = brandCard({ rows, marketOpen: true, companies: 40, recordedAt: NOW }, NOW);
-    expect(card.strip?.items.map((item) => item.ticker)).toEqual(["A", "B", "C", "D"]);
-    expect(card.strip?.items[0]).toMatchObject({ token: "$98.00", real: "$100.00", gap: { text: "−2.00%", tone: "down" } });
-    expect(card.strip?.caption).toBe("US market open");
-  });
-
-  it("marks every gap as drift while the market is closed", () => {
-    const card = brandCard({ rows: [landing("A", 1, false)], marketOpen: false, companies: 1, recordedAt: NOW }, NOW);
-    expect(card.strip?.items[0].gap).toMatchObject({ tone: "drift", state: "Drift, market closed" });
-    expect(card.strip?.caption).toBe("US market closed, gaps are drift");
   });
 });
 
