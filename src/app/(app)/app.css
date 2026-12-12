@@ -1,7 +1,7 @@
 /* App styles, ported from the design preview. Everything is scoped to .pp. */
 .pp, .pp[data-theme="dark"] {
   --f1: rgba(255,255,255,.04); --f2: rgba(255,255,255,.08); --f3: rgba(255,255,255,.13); --f4: rgba(255,255,255,.12); --sunk: rgba(0,0,0,.18);
-  --glass: rgba(0,0,0,.72); --glass2: rgba(14,14,14,.68); --pop: rgba(20,20,20,.58); --gloss: rgba(255,255,255,.07); --cta: #fff; --cta-fg: #000; --cta-h: #e6e6e6; --shadow: rgba(0,0,0,.7); --star: #f5c451; color-scheme: dark;
+  --glass: rgba(0,0,0,.72); --glass2: rgba(14,14,14,.68); --pop: rgba(18,18,18,.9); --gloss: rgba(255,255,255,.07); --cta: #fff; --cta-fg: #000; --cta-h: #e6e6e6; --shadow: rgba(0,0,0,.7); --star: #f5c451; color-scheme: dark;
   --bg: #000; --side: #000; --panel: #000; --panel2: #0a0a0a; --raise: #161616; --hair: var(--f2); --hair2: var(--f3);
   --text: #ededf2; --muted: #9a9aa8; --dim: #868696; --tok: #9a8aff; --tok-bg: rgba(139,120,255,.14);
   --up: #2fbf7f; --down: #f2555f; --up-bg: rgba(47,191,127,.13); --down-bg: rgba(242,85,95,.13);
@@ -15,7 +15,7 @@
   --text: #0e0e12; --muted: #5c5c69; --dim: #6e6e7a; --tok: #5b3df5; --tok-bg: rgba(91,61,245,.08);
   --up: #087f5b; --down: #cf3339; --up-bg: rgba(8,127,91,.09); --down-bg: rgba(207,51,57,.08);
   --f1: rgba(12,12,24,.03); --f2: rgba(12,12,24,.05); --f3: rgba(12,12,24,.08); --f4: rgba(12,12,24,.12); --sunk: rgba(12,12,24,.025);
-  --glass: rgba(247,247,248,.74); --glass2: rgba(255,255,255,.7); --pop: rgba(255,255,255,.66); --gloss: rgba(255,255,255,.7); --cta: #0e0e12; --cta-fg: #fff; --cta-h: #2a2a33; --shadow: rgba(20,20,40,.18); --star: #b57d00; color-scheme: light;
+  --glass: rgba(247,247,248,.74); --glass2: rgba(255,255,255,.7); --pop: rgba(255,255,255,.9); --gloss: rgba(255,255,255,.7); --cta: #0e0e12; --cta-fg: #fff; --cta-h: #2a2a33; --shadow: rgba(20,20,40,.18); --star: #b57d00; color-scheme: light;
 }
 .pp, .pp * { box-sizing: border-box; margin: 0; }
 .pp { position: fixed; inset: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--font-geist), system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
