@@ -1,5 +1,6 @@
 "use client";
 
+import { CONNECT_LABEL } from "@/components/wallet/privy-store";
 import { useEffect, useState } from "react";
 import { useAccount } from "@/components/app/account";
 import { WalletAvatar } from "@/components/app/avatar";
@@ -40,17 +41,17 @@ export function AccountCard() {
             <Icon name="user" />
           </span>
           <div className="pf-id-t">
-            <h2 id="pf-acct-h">{account.connecting ? "Connecting your wallet" : "No wallet connected"}</h2>
+            <h2 id="pf-acct-h">{account.connecting ? "Connecting your wallet" : "Not signed in"}</h2>
             {hydrated && <StatusPill state={account.connecting ? "busy" : "off"} />}
           </div>
         </div>
         <p className="pf-why">
-          Connect to see your positions here, trade live from your own wallet and link alerts to what you hold. Parallax reads your address, never your keys.
+          Sign in or connect a wallet to see your positions here, trade live from your own wallet and link alerts to what you hold. Parallax reads your address, never your keys.
         </p>
         <div className="pf-btns">
           <button type="button" className="btn pri" onClick={openWallet} disabled={account.connecting} aria-busy={account.connecting}>
             <Icon name="wallet" />
-            {account.connecting ? "Connecting" : "Connect wallet"}
+            {account.connecting ? "Connecting" : CONNECT_LABEL}
           </button>
         </div>
       </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CONNECT_LABEL } from "@/components/wallet/privy-store";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Fragment, useRef, useState } from "react";
 import { Roll } from "@/components/app/roll";
@@ -197,7 +198,7 @@ export function LiveGo({ live, sizeValid, eligibility }: { live: LiveTrade; size
       <div className="go">
         <button type="button" className="btn pri" onClick={openWalletConnect} aria-describedby="modeHelp">
           <Glyph name="wallet" />
-          Connect wallet to trade
+          {CONNECT_LABEL} to trade
         </button>
         <p className="warn" id="modeHelp">
           <Glyph name="warn" />

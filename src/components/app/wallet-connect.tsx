@@ -5,7 +5,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import { type CSSProperties, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { usePrivyBridge } from "@/components/wallet/privy-store";
+import { CONNECT_LABEL, usePrivyBridge } from "@/components/wallet/privy-store";
 import "@/components/wallet/wallet-connect.css";
 import { shortMint } from "@/lib/format";
 import { useAccount } from "./account";
@@ -155,13 +155,13 @@ export function WalletConnect() {
         ) : (
           <Icon name="wallet" />
         )}
-        <span className="wallet-t">{connecting ? "Connecting" : account.address ? shortMint(account.address) : "Connect wallet"}</span>
+        <span className="wallet-t">{connecting ? "Connecting" : account.address ? shortMint(account.address) : CONNECT_LABEL}</span>
       </button>
       {host && createPortal(
       <div className={`wm${open ? " on" : ""}`} onClick={(e) => e.target === e.currentTarget && close()} onKeyDown={onKey} inert={!open}>
         <div ref={box} className="wm-box" role="dialog" aria-modal="true" aria-labelledby="wm-title">
           <div className="wm-h">
-            <b id="wm-title">{connected ? "Your wallet" : "Connect a wallet"}</b>
+            <b id="wm-title">{connected ? "Your wallet" : CONNECT_LABEL === "Sign in" ? "Sign in" : "Connect a wallet"}</b>
             <button type="button" className="x" aria-label="Close" onClick={close}>
               <Icon name="close" />
             </button>

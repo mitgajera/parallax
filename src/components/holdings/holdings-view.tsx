@@ -1,5 +1,6 @@
 "use client";
 
+import { CONNECT_LABEL } from "@/components/wallet/privy-store";
 import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -415,7 +416,7 @@ export function HoldingsView({ ideas }: { ideas: ReactNode }) {
           </button>
         </form>
         <button className="btn" type="button" onClick={() => (connectedAddress ? void load(connectedAddress) : openWallet())}>
-          {connectedAddress ? "My wallet" : "Connect wallet"}
+          {connectedAddress ? "My wallet" : CONNECT_LABEL}
         </button>
       </div>
       <p className="hint" id={hintId} aria-live="polite" hidden={state.status === "ready"}>

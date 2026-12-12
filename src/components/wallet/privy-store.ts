@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 export const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID || "";
+export const CONNECT_LABEL = PRIVY_APP_ID ? "Sign in" : "Connect wallet";
 
 export type PrivyBridge = {
   ready: boolean;
