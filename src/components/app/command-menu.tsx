@@ -5,7 +5,7 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 import { type PaletteAsset, searchPalette } from "@/lib/palette/search";
 import { Icon, type IconName } from "./icons";
 import { Logo } from "./logo";
-import { setTheme, usePageKeys, useTheme } from "./stores";
+import { usePageKeys } from "./stores";
 import { toast } from "./toast";
 
 export const SCREENS = [
@@ -33,7 +33,6 @@ const isTyping = (target: EventTarget | null) =>
 
 export function CommandMenu({ index, onToggleSide }: { index: PaletteAsset[]; onToggleSide: () => void }) {
   const router = useRouter();
-  const theme = useTheme();
   const pageKeys = usePageKeys();
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -47,7 +46,6 @@ export function CommandMenu({ index, onToggleSide }: { index: PaletteAsset[]; on
   const entries = useMemo<Entry[]>(() => {
     const go = (href: string) => () => router.push(href);
     const actions: Entry[] = [
-      { id: "theme", group: "Actions", label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme", hint: "theme appearance", lead: { icon: theme === "dark" ? "sun" : "moon" }, run: () => setTheme(theme === "dark" ? "light" : "dark") },
       { id: "side", group: "Actions", label: "Toggle sidebar", hint: "collapse expand", lead: { icon: "menu" }, keys: "[", run: onToggleSide },
       { id: "watch", group: "Actions", label: "Show watchlist", hint: "starred favourites", lead: { icon: "watchlist" }, run: go("/markets?view=watchlist") },
       { id: "copy", group: "Actions", label: "Copy link to this page", hint: "share url", lead: { icon: "arrow" }, run: () => { navigator.clipboard?.writeText(location.href); toast("Link copied"); } },
@@ -73,7 +71,7 @@ export function CommandMenu({ index, onToggleSide }: { index: PaletteAsset[]; on
       });
     const order: Entry["group"][] = ["Companies", "Trade", "Go to", "Actions"];
     return [...found, ...actions.filter(matchAction)].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
-  }, [query, index, tickers, theme, router, onToggleSide]);
+  }, [query, index, tickers, router, onToggleSide]);
 
   const active = Math.min(sel, Math.max(0, entries.length - 1));
 

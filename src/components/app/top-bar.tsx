@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStor
 import { createPortal } from "react-dom";
 import { etTime } from "./fmt";
 import { Icon } from "./icons";
-import { setTheme, toggleSide, useNow, usePricedAt, useTheme } from "./stores";
+import { toggleSide, useNow, usePricedAt } from "./stores";
 
 export interface TopBarProps {
   title: string;
@@ -104,7 +104,6 @@ function InfoPopover({ title, children }: { title: string; children: ReactNode }
 }
 
 export function TopBar({ title, crumbs = [], info }: TopBarProps) {
-  const theme = useTheme();
   return (
     <header className="top">
       <div className="crumb">
@@ -127,13 +126,6 @@ export function TopBar({ title, crumbs = [], info }: TopBarProps) {
       <div className="top-r">
         <EtClock />
         <Priced />
-        <div className="theme" role="radiogroup" aria-label="Theme">
-          {(["light", "dark"] as const).map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={theme === t} aria-label={t === "light" ? "Light" : "Dark"} onClick={() => setTheme(t)}>
-              <Icon name={t === "light" ? "sun" : "moon"} />
-            </button>
-          ))}
-        </div>
       </div>
     </header>
   );

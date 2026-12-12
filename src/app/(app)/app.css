@@ -10,13 +10,6 @@
   --sheet-shadow: inset 0 1px 0 var(--gloss), 0 0 0 1px var(--hair2), 0 30px 80px -20px var(--shadow);
   --blur: blur(28px) saturate(180%);
 }
-.pp[data-theme="light"], html[data-pp-theme="light"] .pp {
-  --bg: #f7f7f8; --side: #fbfbfc; --panel: #ffffff; --panel2: #fafafb; --raise: #eeeef2; --hair: rgba(12,12,24,.07); --hair2: rgba(12,12,24,.12);
-  --text: #0e0e12; --muted: #5c5c69; --dim: #6e6e7a; --tok: #5b3df5; --tok-bg: rgba(91,61,245,.08);
-  --up: #087f5b; --down: #cf3339; --up-bg: rgba(8,127,91,.09); --down-bg: rgba(207,51,57,.08);
-  --f1: rgba(12,12,24,.03); --f2: rgba(12,12,24,.05); --f3: rgba(12,12,24,.08); --f4: rgba(12,12,24,.12); --sunk: rgba(12,12,24,.025);
-  --glass: rgba(247,247,248,.74); --glass2: rgba(255,255,255,.7); --pop: rgba(255,255,255,.9); --gloss: rgba(255,255,255,.7); --cta: #0e0e12; --cta-fg: #fff; --cta-h: #2a2a33; --shadow: rgba(20,20,40,.18); --star: #b57d00; color-scheme: light;
-}
 .pp, .pp * { box-sizing: border-box; margin: 0; }
 .pp { position: fixed; inset: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--font-geist), system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
 .pp button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
@@ -302,12 +295,6 @@
 .pp .cr { color: var(--muted); font-weight: 500; }
 .pp .cr:hover { color: var(--text); }
 .pp .cs { color: var(--dim); margin: 0 2px; }
-.pp .theme { display: flex; padding: 2px; border-radius: 8px; background: var(--f1); box-shadow: inset 0 0 0 1px var(--hair); }
-.pp .theme button { width: 28px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: var(--dim); }
-.pp .theme button svg { width: 15px; height: 15px; }
-.pp .theme button:hover { color: var(--text); }
-.pp .theme button[aria-checked="true"] { color: var(--text); background: var(--panel); box-shadow: 0 0 0 1px var(--hair2), 0 1px 2px var(--shadow); }
-.pp.theming, .pp.theming * { transition: background-color 300ms, color 300ms, border-color 300ms, box-shadow 300ms !important; }
 @media (max-width: 860px) {
 .pp .live { display: none; }
 .pp .crumb { min-width: 0; gap: 8px; }

@@ -66,57 +66,10 @@ export function useNow(serverNow: number): number {
   return useSyncExternalStore(subscribeClock, () => now || serverNow, () => serverNow);
 }
 
-export type Theme = "dark" | "light";
-const THEME_KEY = "pp-theme";
-const themeListeners = new Set<() => void>();
-
-function readTheme(): Theme {
-  try {
-    return window.localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
-  } catch {
-    return "dark";
-  }
-}
-
-function subscribeTheme(listener: () => void) {
-  themeListeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === THEME_KEY) applyTheme(readTheme(), false);
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    themeListeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-function applyTheme(theme: Theme, persist: boolean) {
-  const root = document.querySelector<HTMLElement>(".pp");
-  if (root) {
-    root.classList.add("theming");
-    root.dataset.theme = theme;
-  }
-  document.documentElement.dataset.ppTheme = theme;
-  if (root) {
-    window.setTimeout(() => root.classList.remove("theming"), 400);
-  }
-  if (persist) {
-    try {
-      window.localStorage.setItem(THEME_KEY, theme);
-    } catch {}
-  }
-  themeListeners.forEach((fn) => fn());
-}
-
-export const setTheme = (theme: Theme) => applyTheme(theme, true);
 export const syncTheme = () => {
   const root = document.querySelector<HTMLElement>(".pp");
-  if (root) root.dataset.theme = readTheme();
+  if (root) root.dataset.theme = "dark";
 };
-export function useTheme(): Theme {
-  return useSyncExternalStore(subscribeTheme, readTheme, () => "dark");
-}
-
 
 const walletModal = createStore(false);
 export const setWalletModalOpen = walletModal.set;
