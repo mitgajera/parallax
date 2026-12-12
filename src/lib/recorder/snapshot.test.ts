@@ -106,6 +106,15 @@ describe("snapshotToken", () => {
     expect(snapshotToken(FIXTURES["pending multiplier after it takes effect"]).row.multiplier).toBe(1.0028);
   });
 
+  it("never makes a CoinGecko-priced token tradable, since its freshness cannot be confirmed", () => {
+    const fixture = FIXTURES["multiplier token, open market"];
+    const coingecko = { ...fixture, price: { ...fixture.price, token: { ...fixture.price.token, source: "coingecko" as const } } };
+    const result = snapshotToken(coingecko);
+    expect(result.actionable).toBe(false);
+    expect(result.row).toMatchObject({ verdict: "drift", driftReason: "stale_token", session: "open" });
+    expect(result.row.gapPct).toBe(snapshotToken(fixture).row.gapPct);
+  });
+
   it("is tradable only while the reference market is open and both prices are fresh", () => {
     const open = snapshotToken(FIXTURES["multiplier token, open market"]);
     expect(open.row).toMatchObject({ verdict: "premium", driftReason: null, session: "open" });

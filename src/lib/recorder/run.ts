@@ -13,11 +13,14 @@ import {
   type StoredReference,
 } from "@/lib/db/repo";
 import type { Asset, MarketHoliday, SessionState } from "@/lib/domain/types";
+import { solanaRpcUrl } from "@/lib/env";
 import { sessionFor } from "@/lib/session";
 import type { CoinGeckoClient } from "@/lib/sources/coingecko/client";
 import { metalReferences } from "@/lib/sources/coingecko/rates";
 import type { FinnhubClient } from "@/lib/sources/finnhub/client";
 import type { JupiterClient } from "@/lib/sources/jupiter/client";
+import { createMintScaleReader, type MintScaleReader } from "./mint-scale";
+import { fillFromCoinGecko } from "./onchain-fallback";
 import { isLiquid, needsRefresh, recentlyMissed, selectForRun, trackedTokens, type PriceChange } from "./plan";
 import { equityReferenceOf, metalReferenceOf, snapshotToken } from "./snapshot";
 
@@ -34,9 +37,11 @@ export interface RecorderDeps {
   registry: Asset[];
   jupiter: Pick<JupiterClient, "getPrices">;
   finnhub: Pick<FinnhubClient, "getQuote" | "getHolidays">;
-  coingecko: Pick<CoinGeckoClient, "getExchangeRates">;
+  coingecko: Pick<CoinGeckoClient, "getExchangeRates"> & Partial<Pick<CoinGeckoClient, "getOnchainTokenPrices">>;
+  mintScales?: MintScaleReader;
   holder: string;
   maxReferenceFetches?: number;
+  maxOnchainPriceRequests?: number;
 }
 
 export type RecorderResult =
@@ -46,6 +51,7 @@ export type RecorderResult =
       runIndex: number;
       selected: number;
       priced: number;
+      coingeckoPriced: number;
       snapshots: number;
       referencesFetched: number;
       referenceErrors: number;
@@ -55,6 +61,14 @@ export type RecorderResult =
 interface HolidayState {
   fetchedAt: number;
   holidays: MarketHoliday[];
+}
+
+let defaultMintScales: MintScaleReader | null = null;
+
+function mintScalesOf(deps: RecorderDeps): MintScaleReader {
+  if (deps.mintScales) return deps.mintScales;
+  defaultMintScales ??= createMintScaleReader({ rpcUrl: solanaRpcUrl() });
+  return defaultMintScales;
 }
 
 export function registryHash(registry: Asset[]): string {
@@ -96,6 +110,12 @@ export async function runRecorder(deps: RecorderDeps, now: number): Promise<Reco
       selected.map(({ token }) => token.mint),
       now,
     );
+    const coingeckoPriced = await fillFromCoinGecko(
+      { coingecko: deps.coingecko, mintScales: () => mintScalesOf(deps), maxRequests: deps.maxOnchainPriceRequests },
+      selected.map(({ token }) => token.mint),
+      prices,
+      now,
+    );
 
     const sessions = new Map<string, SessionState>();
     const sessionOf = (asset: Asset) => {
@@ -106,7 +126,10 @@ export async function runRecorder(deps: RecorderDeps, now: number): Promise<Reco
       return session;
     };
 
-    for (const { token } of selected) liquidity[token.mint] = prices.get(token.mint)?.token.liquidityUsd ?? 0;
+    for (const { token } of selected) {
+      const priced = prices.get(token.mint)?.token;
+      liquidity[token.mint] = priced?.source === "jupiter" ? (priced.liquidityUsd ?? 0) : 0;
+    }
 
     const priced = selected.filter(({ token }) => prices.has(token.mint));
     const equitySymbols = [...new Set(priced.map(({ asset }) => equityReferenceOf(asset)).filter((s): s is string => s !== null))];
@@ -176,6 +199,7 @@ export async function runRecorder(deps: RecorderDeps, now: number): Promise<Reco
       runIndex,
       selected: selected.length,
       priced: priced.length,
+      coingeckoPriced,
       snapshots,
       referencesFetched: fetched.length,
       referenceErrors,

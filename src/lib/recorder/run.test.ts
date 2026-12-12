@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { acquireLease, getState } from "@/lib/db/repo";
+import { acquireLease, getState, setState } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset, ReferenceQuote } from "@/lib/domain/types";
 import type { PriceResult } from "@/lib/sources/jupiter/client";
@@ -230,6 +230,76 @@ describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeou
     await expect(runRecorder(deps(), OPEN + 1_000)).resolves.toEqual({ status: "locked" });
     const [{ count }] = await conn`SELECT count(*)::int AS count FROM snapshots`;
     expect(count).toBe(0);
+  });
+
+  const ONE_SHARE = { current: 1, next: 1, nextEffectiveAt: 0 };
+  const allLiquid = () => setState(conn, "liquidity", { [NVDAX]: 2_000_000, [NVDAON]: 2_000_000, [GOLD]: 2_000_000 });
+  const onlyJupiter = (priced: Record<string, PriceResult["token"]["multiplier"]>) =>
+    vi.fn(async (mints: string[], now: number) => {
+      const prices = { [NVDAX]: 153.43, [NVDAON]: 157.1 } as Record<string, number>;
+      return new Map(
+        mints
+          .filter((m) => m in priced)
+          .map((m) => {
+            const result = priceResult(m, prices[m], 4_000, now);
+            return [m, { ...result, token: { ...result.token, multiplier: priced[m] } }] as const;
+          }),
+      );
+    });
+
+  it("fills a Jupiter-unpriced mint from CoinGecko onchain with the same gap math, never as tradable", async () => {
+    clock = OPEN;
+    await allLiquid();
+    const baseline = await runRecorder(deps({ jupiter: { getPrices: onlyJupiter({ [NVDAX]: null, [NVDAON]: ONE_SHARE }) } }), OPEN);
+    expect(baseline).toMatchObject({ status: "ok", coingeckoPriced: 0 });
+    const [viaJupiter] = await conn`SELECT token_price_usd, gap_pct, verdict, multiplier, liquidity_usd, reference_price FROM snapshots WHERE mint = ${NVDAON}`;
+    expect(viaJupiter.verdict).toBe("premium");
+
+    await resetTables(conn);
+    await allLiquid();
+    const getOnchainTokenPrices = vi.fn(async (mints: string[]) =>
+      new Map(mints.filter((m) => m === NVDAON).map((m) => [m, { priceUsd: 157.1, reserveUsd: 4_000 }])),
+    );
+    const mintScales = vi.fn(async (mints: string[]) => new Map(mints.map((m) => [m, { decimals: 8, multiplier: ONE_SHARE }])));
+    const d = deps({ jupiter: { getPrices: onlyJupiter({ [NVDAX]: null }) }, mintScales });
+    d.coingecko = { ...d.coingecko, getOnchainTokenPrices };
+    const result = await runRecorder(d, OPEN);
+    expect(result).toMatchObject({ status: "ok", coingeckoPriced: 1 });
+    expect(getOnchainTokenPrices).toHaveBeenCalledTimes(1);
+    expect(getOnchainTokenPrices.mock.calls[0][0].sort()).toEqual([GOLD, NVDAON].sort());
+    expect(mintScales).toHaveBeenCalledWith([NVDAON]);
+
+    const [nvdax] = await conn`SELECT token_price_usd FROM snapshots WHERE mint = ${NVDAX}`;
+    expect(nvdax.token_price_usd).toBe(153.43);
+    const [viaCoinGecko] = await conn`SELECT token_price_usd, gap_pct, verdict, drift_reason, multiplier, liquidity_usd, reference_price FROM snapshots WHERE mint = ${NVDAON}`;
+    expect(viaCoinGecko.gap_pct).toBeCloseTo((157.1 / 156.67 - 1) * 100, 9);
+    const jupiterMath = { ...viaJupiter };
+    delete jupiterMath.verdict;
+    const { verdict, drift_reason, ...coingeckoMath } = viaCoinGecko;
+    expect(coingeckoMath).toEqual(jupiterMath);
+    expect({ verdict, drift_reason }).toEqual({ verdict: "drift", drift_reason: "stale_token" });
+    expect((await getState<Record<string, number>>(conn, "liquidity"))?.[NVDAON]).toBe(0);
+    expect((await conn`SELECT count(*)::int AS count FROM snapshots WHERE mint = ${GOLD}`)[0].count).toBe(0);
+  });
+
+  it("leaves a mint unpriced when the CoinGecko fallback fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    clock = OPEN;
+    await allLiquid();
+    const mintScales = vi.fn(async () => new Map());
+    const d = deps({ jupiter: { getPrices: onlyJupiter({ [NVDAX]: null }) }, mintScales });
+    d.coingecko = {
+      ...d.coingecko,
+      getOnchainTokenPrices: vi.fn(async () => {
+        throw new Error("503");
+      }),
+    };
+    const result = await runRecorder(d, OPEN);
+    expect(result).toMatchObject({ status: "ok", coingeckoPriced: 0 });
+    expect(mintScales).not.toHaveBeenCalled();
+    expect((await conn`SELECT mint FROM snapshots`).map((r) => r.mint)).toEqual([NVDAX]);
+    expect(log).toHaveBeenCalledWith("coingecko onchain fallback failed:", { name: "Error" });
+    log.mockRestore();
   });
 
   it("syncs the registry only when it changes", async () => {

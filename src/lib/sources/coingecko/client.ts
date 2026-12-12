@@ -96,6 +96,30 @@ export type ExchangeRates = z.infer<typeof exchangeRatesSchema>;
 export const simplePriceSchema = z.record(z.string(), z.record(z.string(), z.number().nullable()));
 export type SimplePrice = z.infer<typeof simplePriceSchema>;
 
+export const ONCHAIN_PRICE_BATCH_SIZE = 100;
+const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const onchainValuesSchema = z.record(z.string(), z.string().nullable());
+
+export const onchainTokenPriceSchema = z.object({
+  data: z.object({
+    attributes: z.object({
+      token_prices: onchainValuesSchema,
+      total_reserve_in_usd: onchainValuesSchema.optional(),
+    }),
+  }),
+});
+
+export interface OnchainTokenPrice {
+  priceUsd: number;
+  reserveUsd: number;
+}
+
+function positiveDecimal(value: string | null | undefined): number | null {
+  if (typeof value !== "string" || !/^\d+(\.\d+)?(e[-+]?\d+)?$/i.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 export type ChartInterval = "hourly" | "daily";
 
 export interface CoinGeckoClient {
@@ -108,6 +132,7 @@ export interface CoinGeckoClient {
   getRwaMarketChart(rwaId: string, days: number, interval?: ChartInterval): Promise<RwaMarketChart>;
   getExchangeRates(): Promise<ExchangeRates>;
   getSimplePrice(ids: string[], vsCurrencies?: string[]): Promise<SimplePrice>;
+  getOnchainTokenPrices(mints: string[]): Promise<Map<string, OnchainTokenPrice>>;
 }
 
 export interface CoinGeckoClientOptions {
@@ -173,6 +198,26 @@ export function createCoinGeckoClient(options: CoinGeckoClientOptions): CoinGeck
         { ids: ids.join(","), vs_currencies: vsCurrencies.join(","), include_last_updated_at: "true" },
         simplePriceSchema,
       );
+    },
+    getOnchainTokenPrices: async (mints) => {
+      const unique = [...new Set(mints)];
+      if (unique.some((mint) => !SOLANA_ADDRESS.test(mint))) throw new Error("Invalid Solana token address");
+      const result = new Map<string, OnchainTokenPrice>();
+      for (let i = 0; i < unique.length; i += ONCHAIN_PRICE_BATCH_SIZE) {
+        const batch = unique.slice(i, i + ONCHAIN_PRICE_BATCH_SIZE);
+        const body = await get(
+          `/onchain/simple/networks/solana/token_price/${batch.join(",")}`,
+          { include_total_reserve_in_usd: "true" },
+          onchainTokenPriceSchema,
+        );
+        const { token_prices: prices, total_reserve_in_usd: reserves = {} } = body.data.attributes;
+        for (const mint of batch) {
+          const priceUsd = positiveDecimal(prices[mint]);
+          const reserveUsd = positiveDecimal(reserves[mint]);
+          if (priceUsd !== null && reserveUsd !== null) result.set(mint, { priceUsd, reserveUsd });
+        }
+      }
+      return result;
     },
   };
 }
