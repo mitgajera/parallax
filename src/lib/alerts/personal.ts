@@ -1,4 +1,4 @@
-import type { Asset, DriftReason, MarketHoliday } from "@/lib/domain/types";
+import type { Asset, AssetClass, DriftReason, MarketHoliday } from "@/lib/domain/types";
 import { usEquitySession } from "@/lib/session/us-equity";
 import { isWalletAddress } from "@/lib/trade/validate";
 import { ALERT_COOLDOWN_MS, ALERT_SNAPSHOT_MAX_AGE_MS, MAX_THRESHOLD_BPS, MIN_THRESHOLD_BPS } from "./model";
@@ -35,6 +35,8 @@ export interface CompanyToken {
   mint: string;
   rwaId: string;
   ticker: string;
+  name: string;
+  assetClass: AssetClass;
   tokenSymbol: string;
   issuerName: string;
   gapPct: number | null;
@@ -120,14 +122,53 @@ export function parseQuiet(args: string[]): Parsed<{ quiet: QuietHours; timeZone
   return { ok: true, value: { quiet: { start, end }, timeZone: args[1] ?? null } };
 }
 
-export function resolveCompany(arg: string | undefined, assets: Asset[]): Parsed<Asset> {
-  if (!arg || !/^[A-Za-z0-9.-]{1,15}$/.test(arg)) return { ok: false, error: "Send a ticker, for example /follow NVDA." };
-  const wanted = arg.toUpperCase();
+function withinOneEdit(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+function firstWord(name: string): string {
+  return name.toUpperCase().split(/[^A-Z0-9]+/).find(Boolean) ?? "";
+}
+
+function suggestions(wanted: string, eligible: Asset[]): string {
+  if (wanted.length < 2) return "";
+  const close = eligible.filter((asset) => {
+    const ticker = asset.ticker.toUpperCase();
+    return ticker.startsWith(wanted) || firstWord(asset.name).startsWith(wanted) || (wanted.length >= 3 && withinOneEdit(ticker, wanted));
+  });
+  const tickers = [...new Set(close.map((asset) => asset.ticker))].sort().slice(0, 3);
+  return tickers.length > 0 ? ` Did you mean ${tickers.join(", ")}?` : "";
+}
+
+export function resolveCompany(arg: string | undefined, assets: Asset[], command = "follow"): Parsed<Asset> {
+  const raw = arg?.replace(/^\$/, "");
+  if (!raw || !/^[A-Za-z0-9.-]{1,15}$/.test(raw)) return { ok: false, error: `Send a ticker, for example /${command} NVDA.` };
+  const wanted = raw.toUpperCase();
   const eligible = assets.filter((asset) => asset.referenceSymbol !== null && asset.tokens.length > 0);
   const byTicker = eligible.filter((asset) => asset.ticker.toUpperCase() === wanted);
-  const matches = byTicker.length > 0 ? byTicker : eligible.filter((asset) => asset.tokens.some((token) => token.symbol.toUpperCase() === wanted));
+  const bySymbol = eligible.filter((asset) => asset.tokens.some((token) => token.symbol.toUpperCase() === wanted));
+  const matches = byTicker.length > 0 ? byTicker : bySymbol.length > 0 ? bySymbol : eligible.filter((asset) => firstWord(asset.name) === wanted);
   if (matches.length === 1) return { ok: true, value: matches[0] };
-  return { ok: false, error: matches.length === 0 ? `${wanted} is not a verified company on Parallax.` : `${wanted} matches more than one company. Use the stock ticker.` };
+  if (matches.length > 1) return { ok: false, error: `${wanted} matches more than one company. Use the stock ticker.` };
+  return { ok: false, error: `${wanted} is not a verified company on Parallax.${suggestions(wanted, eligible)}` };
 }
 
 export function localHour(now: number, timeZone: string): number {
@@ -193,42 +234,15 @@ export function evaluateFollows(input: {
   return { fire, rearm };
 }
 
-function usd(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-export function signedPct(value: number): string {
-  return `${value >= 0 ? "▲ +" : "▼ -"}${Math.abs(value).toFixed(2)}%`;
-}
-
 export function describeDirection(direction: FollowDirection): string {
   return direction === "discount" ? "below" : direction === "premium" ? "above" : "above or below";
 }
 
-export function followAlertMessage(fires: FollowFire[], tradeUrl: (token: CompanyToken) => string): string {
-  const lines = [fires.length === 1 ? "Parallax: a company you follow has a tradable gap." : `Parallax: ${fires.length} companies you follow have a tradable gap.`];
-  for (const { token } of fires) {
-    const relation = token.gapPct! < 0 ? "below" : "above";
-    const prices = token.referencePrice ? ` Token ${usd(token.tokenPriceUsd)} vs real ${usd(token.referencePrice)}.` : "";
-    lines.push(`${token.ticker}: ${token.tokenSymbol} (${token.issuerName}) ${signedPct(token.gapPct!)}, ${relation} real ${token.ticker}. Market open.${prices}`, tradeUrl(token));
-  }
-  lines.push("Not financial advice. /list shows your follows, /threshold changes the trigger.");
-  return lines.join("\n");
-}
-
-export function digestLine(ticker: string, tokens: CompanyToken[], now: number): string {
+export function bestToken(tokens: CompanyToken[], now: number): CompanyToken | null {
   const usable = tokens
     .filter((token) => isFresh(token, now) && token.gapPct !== null && token.driftReason !== "implausible_gap")
     .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0));
-  const best = usable[0];
-  if (!best) return `${ticker}: – no fresh price`;
-  return `${ticker}: ${signedPct(best.gapPct!)} drift (${best.tokenSymbol}), not tradable until the open`;
-}
-
-export function digestMessage(openAt: number, lines: string[]): string {
-  const time = new Date(openAt).toLocaleTimeString("en-US", { timeZone: DEFAULT_TIME_ZONE, hour: "numeric", minute: "2-digit" });
-  const body = lines.length > 0 ? lines : ["You do not follow any company yet. /follow NVDA adds one."];
-  return [`NYSE opens in 15 min (${time} ET). Your companies, token vs last real price:`, ...body, "/digest off stops this message."].join("\n");
+  return usable[0] ?? null;
 }
 
 export function heldRwaIds(balances: { mint: string; amountRaw: bigint }[], rwaIdOf: (mint: string) => string | undefined): string[] {
@@ -252,25 +266,3 @@ export interface WeekendMove {
   actualMovePct?: number;
 }
 
-export function weekendLockedMessage(openAt: number, count: number, mine: WeekendMove[], url: string): string {
-  const day = new Date(openAt).toLocaleDateString("en-US", { timeZone: DEFAULT_TIME_ZONE, weekday: "long" });
-  const lines = [`Weekend Signal locked: ${count} forecast${count === 1 ? "" : "s"} for the ${day} open, committed on Solana before the bell.`];
-  if (mine.length > 0) {
-    lines.push("Your companies, implied move at the open:");
-    for (const move of mine) lines.push(`${move.ticker} (${move.tokenSymbol}): ${signedPct(move.impliedMovePct)}`);
-  }
-  lines.push(`Proof and method: ${url}`, "/weekend off stops these messages.");
-  return lines.join("\n");
-}
-
-export function weekendScoredMessage(summary: { scored: number; directionHits: number; medianAbsErrorPct: number | null }, mine: WeekendMove[], url: string): string {
-  const error = summary.medianAbsErrorPct === null ? "" : ` Median miss ${summary.medianAbsErrorPct.toFixed(2)}%.`;
-  const lines = [`Weekend Signal scored: direction right on ${summary.directionHits} of ${summary.scored} liquid tokens.${error}`];
-  const scored = mine.filter((move) => move.actualMovePct !== undefined);
-  if (scored.length > 0) {
-    lines.push("Your companies, implied vs actual open:");
-    for (const move of scored) lines.push(`${move.ticker} (${move.tokenSymbol}): ${signedPct(move.impliedMovePct)} vs ${signedPct(move.actualMovePct!)}`);
-  }
-  lines.push(`Full results: ${url}`, "/weekend off stops these messages.");
-  return lines.join("\n");
-}

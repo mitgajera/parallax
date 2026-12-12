@@ -8,17 +8,15 @@ import { nyWallTime } from "@/lib/session/ny-time";
 import { type MarketClosure, usEquitySession, weekendClosures } from "@/lib/session/us-equity";
 import { TelegramError, type TelegramClient } from "@/lib/sources/telegram";
 import { committedMoves, lockAtFor } from "@/lib/weekend/commit";
-import { ALERT_COOLDOWN_MS, ALERT_SNAPSHOT_MAX_AGE_MS, alertMessage, evaluateAlerts, type AlertFire, type AlertSubject } from "./model";
+import { alertMessage, digestMessage, followAlertMessage, weekendLockedMessage, weekendScoredMessage, type BotMessage, type CompanyEntry } from "./format";
+import { ALERT_COOLDOWN_MS, ALERT_SNAPSHOT_MAX_AGE_MS, evaluateAlerts, type AlertFire, type AlertSubject } from "./model";
 import {
-  digestLine,
-  digestMessage,
+  bestToken,
   digestOpenAt,
   evaluateFollows,
-  followAlertMessage,
   inQuietHours,
   MAX_FIRES_PER_MESSAGE,
-  weekendLockedMessage,
-  weekendScoredMessage,
+  type CompanyToken,
   type FollowFire,
   type WeekendMove,
 } from "./personal";
@@ -82,7 +80,12 @@ export interface AlertRunResult {
 
 export function subjectIndex(assets: Asset[]): Map<string, AlertSubject> {
   return new Map(
-    assets.flatMap((asset) => asset.tokens.map((token) => [token.mint, { tokenSymbol: token.symbol, issuerName: token.issuerName, ticker: asset.ticker }] as const)),
+    assets.flatMap((asset) =>
+      asset.tokens.map(
+        (token) =>
+          [token.mint, { rwaId: asset.rwaId, name: asset.name, assetClass: asset.assetClass, tokenSymbol: token.symbol, issuerName: token.issuerName, ticker: asset.ticker }] as const,
+      ),
+    ),
   );
 }
 
@@ -93,6 +96,14 @@ function eventOf(item: AlertFire, now: number) {
 export function tradeUrl(siteUrl: string, mint: string, direction: "discount" | "premium", sizeUsd: number | null = null): string {
   const size = sizeUsd ? `&size=${Math.round(sizeUsd)}` : "";
   return `${siteUrl}/trade/${encodeURIComponent(mint)}?side=${direction === "discount" ? "buy" : "sell"}${size}`;
+}
+
+export function chartUrl(siteUrl: string, rwaId: string): string {
+  return `${siteUrl}/asset/${encodeURIComponent(rwaId)}`;
+}
+
+export function boardUrl(siteUrl: string): string {
+  return `${siteUrl}/markets`;
 }
 
 type SendResult = "sent" | "blocked" | "failed" | "skipped";
@@ -115,11 +126,11 @@ class Sender {
     return !this.halted && this.sends < MAX_SENDS_PER_RUN && this.clock() - this.started <= SEND_BUDGET_MS && !this.blocked.has(chatId);
   }
 
-  async send(chatId: number, text: string): Promise<{ result: SendResult; status: number }> {
+  async send(chatId: number, message: BotMessage): Promise<{ result: SendResult; status: number }> {
     if (!this.canSend(chatId)) return { result: "skipped", status: 0 };
     this.sends++;
     try {
-      await this.telegram.sendMessage(chatId, text);
+      await this.telegram.sendMessage(chatId, message.text, message.keyboard);
       return { result: "sent", status: 200 };
     } catch (caught) {
       const status = caught instanceof TelegramError ? caught.status : 0;
@@ -143,6 +154,14 @@ function liveSessions(now: number, holidays: MarketHoliday[]): LiveSessions | nu
   }
 }
 
+export async function loadHolidays(db: Sql): Promise<MarketHoliday[]> {
+  return (await getState<{ holidays: MarketHoliday[] }>(db, "holidays"))?.holidays ?? [];
+}
+
+export async function currentSessions(db: Sql, now: number): Promise<LiveSessions | null> {
+  return liveSessions(now, await loadHolidays(db));
+}
+
 async function runTokenAlerts(deps: AlertRunDeps, sender: Sender, sessions: LiveSessions | null, now: number) {
   const { db, subjects, siteUrl } = deps;
   const rules = await loadActiveRules(db);
@@ -164,8 +183,8 @@ async function runTokenAlerts(deps: AlertRunDeps, sender: Sender, sessions: Live
     if (!subject || !sender.canSend(chatId)) continue;
     if (!(await claimFire(db, item.rule.id, now, ALERT_COOLDOWN_MS))) continue;
     fired++;
-    const url = tradeUrl(siteUrl, item.rule.mint, item.rule.direction, item.rule.tradeSizeUsd);
-    const { result, status } = await sender.send(chatId, alertMessage(item, subject, url));
+    const trade = tradeUrl(siteUrl, item.rule.mint, item.rule.direction, item.rule.tradeSizeUsd);
+    const { result, status } = await sender.send(chatId, alertMessage(item, subject, { trade, chart: chartUrl(siteUrl, subject.rwaId) }));
     if (result === "sent") {
       delivered++;
       await recordAlertEvent(db, { ...eventOf(item, now), delivered: true, error: null });
@@ -196,7 +215,8 @@ async function runFollowAlerts(deps: AlertRunDeps, sender: Sender, sessions: Liv
     }
     if (claimed.length === 0) continue;
     const direction = (gap: number) => (gap < 0 ? "discount" : "premium");
-    const { result } = await sender.send(chatId, followAlertMessage(claimed, (token) => tradeUrl(siteUrl, token.mint, direction(token.gapPct!))));
+    const links = (token: CompanyToken) => ({ trade: tradeUrl(siteUrl, token.mint, direction(token.gapPct!)), chart: chartUrl(siteUrl, token.rwaId) });
+    const { result } = await sender.send(chatId, followAlertMessage(claimed, links));
     if (result === "sent") sent += claimed.length;
     else if (result !== "blocked") for (const item of claimed) await releaseFollowFire(db, item.follow);
   }
@@ -218,7 +238,7 @@ async function awakeNoticeChats(db: Sql, column: Parameters<typeof noticeChats>[
   return awake.slice(0, MAX_SENDS_PER_RUN);
 }
 
-async function runDigests(db: Sql, sender: Sender, sessions: LiveSessions | null, holidays: MarketHoliday[], now: number): Promise<number> {
+async function runDigests(db: Sql, siteUrl: string, sender: Sender, sessions: LiveSessions | null, holidays: MarketHoliday[], now: number): Promise<number> {
   const openAt = digestOpenAt(now, holidays);
   if (openAt === null) return 0;
   const chats = await awakeNoticeChats(db, "last_digest_open_at", openAt, now);
@@ -229,8 +249,8 @@ async function runDigests(db: Sql, sender: Sender, sessions: LiveSessions | null
   for (const chat of chats) {
     if (!sender.canSend(chat.chatId)) continue;
     if (!(await claimNotice(db, "last_digest_open_at", chat.chatId, openAt))) continue;
-    const lines = chat.rwaIds.map((id) => digestLine(tickers.get(id) ?? id, tokens.get(id) ?? [], now));
-    const { result } = await sender.send(chat.chatId, digestMessage(openAt, lines));
+    const entries: CompanyEntry[] = chat.rwaIds.map((id) => ({ ticker: tickers.get(id) ?? id, token: bestToken(tokens.get(id) ?? [], now) }));
+    const { result } = await sender.send(chat.chatId, digestMessage(openAt, entries, boardUrl(siteUrl)));
     if (result === "sent") sent++;
     else if (result !== "blocked") await releaseNotice(db, "last_digest_open_at", chat.chatId, chat.previous);
   }
@@ -284,8 +304,8 @@ async function runWeekend(deps: AlertRunDeps, sender: Sender, holidays: MarketHo
     const followed = new Set(chat.rwaIds);
     const mine: WeekendMove[] = data.list.filter((entry) => followed.has(entry.rwaId)).map((entry) => entry.move);
     const url = `${siteUrl}/weekend`;
-    const text = data.summary ? weekendScoredMessage(data.summary, mine, url) : weekendLockedMessage(closure.openAt, data.count, mine, url);
-    const { result } = await sender.send(chat.chatId, text);
+    const message = data.summary ? weekendScoredMessage(data.summary, mine, url) : weekendLockedMessage(closure.openAt, data.count, mine, url);
+    const { result } = await sender.send(chat.chatId, message);
     if (result === "sent") sent++;
     else if (result !== "blocked") await releaseNotice(db, column, chat.chatId, chat.previous);
   }
@@ -307,13 +327,13 @@ async function refreshWallets(db: Sql, wallets: WalletReader, now: number): Prom
 export async function runAlerts(deps: AlertRunDeps, now: number): Promise<AlertRunResult> {
   const { db, telegram, clock = Date.now } = deps;
   const expiredPending = (await deleteExpiredPending(db, now)) + (await deleteExpiredSetups(db, now));
-  const holidays = (await getState<{ holidays: MarketHoliday[] }>(db, "holidays"))?.holidays ?? [];
+  const holidays = await loadHolidays(db);
   const sessions = liveSessions(now, holidays);
   const sender = new Sender(db, telegram, clock);
 
   const token = await runTokenAlerts(deps, sender, sessions, now);
   const followFired = await runFollowAlerts(deps, sender, sessions, now);
-  const digests = await runDigests(db, sender, sessions, holidays, now);
+  const digests = await runDigests(db, deps.siteUrl, sender, sessions, holidays, now);
   const weekendNotices = await runWeekend(deps, sender, holidays, now);
   const walletsRefreshed = deps.wallets ? await refreshWallets(db, deps.wallets, now) : 0;
   return { ...token, expiredPending, followFired, digests, weekendNotices, walletsRefreshed };

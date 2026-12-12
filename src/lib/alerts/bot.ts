@@ -2,13 +2,31 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { Sql } from "@/lib/db/client";
 import type { Asset } from "@/lib/domain/types";
-import type { TelegramClient } from "@/lib/sources/telegram";
+import type { InlineButton, TelegramBotClient } from "@/lib/sources/telegram";
 import type { IpRateLimiter } from "@/lib/trade/rate-limit";
+import { createIpRateLimiter } from "@/lib/trade/rate-limit";
 import { BodyError, readJsonBody } from "@/lib/trade/validate";
-import { describeRule, MAX_ACTIVE_ALERTS_PER_CHAT, MAX_FOLLOWS, type AlertSubject } from "./model";
 import {
+  bold,
+  esc,
+  followButton,
+  GAPS_BUTTON,
+  gapsMessage,
+  HELP_BUTTON,
+  keyboard,
+  links,
+  MUTE_BUTTON,
+  priceMessage,
+  STATUS_BUTTON,
+  timeEt,
+  type BotMessage,
+} from "./format";
+import { ALERT_COOLDOWN_MS, ALERT_SNAPSHOT_MAX_AGE_MS, describeRule, MAX_ACTIVE_ALERTS_PER_CHAT, MAX_FOLLOWS, type AlertSubject } from "./model";
+import {
+  bestToken,
   DEFAULT_TIME_ZONE,
   describeDirection,
+  isFresh,
   parseCommand,
   parseQuiet,
   parseThreshold,
@@ -17,28 +35,66 @@ import {
   resolveCompany,
   shortAddress,
 } from "./personal";
-import { activateSetup, deleteChat, followCompany, getChatPrefs, setWallet, syncHeld, unfollowCompany, updateChat } from "./prefs-repo";
+import {
+  activateSetup,
+  deleteChat,
+  followCompany,
+  getChatPrefs,
+  loadCompanyTokens,
+  muteChat,
+  setWallet,
+  syncHeld,
+  unfollowCompany,
+  updateChat,
+} from "./prefs-repo";
 import { activateAlert, listChatAlerts, stopAllChatAlerts, stopChatAlert } from "./repo";
-import { createIpRateLimiter } from "@/lib/trade/rate-limit";
+import { boardUrl, chartUrl, currentSessions, tradeUrl } from "./run";
 import type { WalletReader } from "./wallet";
 
 export const CHAT_MESSAGES_PER_MINUTE = 20;
+export const MARKET_READS_PER_MINUTE = 60;
 export const LINK_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const MIN_WEBHOOK_SECRET_LENGTH = 32;
 
+const chatSchema = z.object({ id: z.number().int(), type: z.string() });
+
 const updateSchema = z.object({
   update_id: z.number().int(),
-  message: z
+  message: z.object({ chat: chatSchema, text: z.string().max(4096).optional() }).optional(),
+  callback_query: z
     .object({
-      chat: z.object({ id: z.number().int(), type: z.string() }),
-      text: z.string().max(4096).optional(),
+      id: z.string().min(1).max(64),
+      from: z.object({ id: z.number().int() }),
+      message: z.object({ chat: chatSchema }).optional(),
+      data: z.string().max(64).optional(),
     })
     .optional(),
 });
 
+type CallbackQuery = NonNullable<z.infer<typeof updateSchema>["callback_query"]>;
+
+export type CallbackAction =
+  | { kind: "off"; id: number }
+  | { kind: "unfollow" | "follow"; ticker: string }
+  | { kind: "mute" | "help" | "status" | "gaps" };
+
+const callbackSchema = z
+  .string()
+  .max(64)
+  .regex(/^(?:off:\d{1,15}|(?:uf|fl):[A-Z0-9.-]{1,15}|mute|help|status|gaps)$/);
+
+export function parseCallback(data: string | undefined): CallbackAction | null {
+  const parsed = callbackSchema.safeParse(data);
+  if (!parsed.success) return null;
+  const [head, value] = parsed.data.split(":");
+  if (head === "off") return { kind: "off", id: Number(value) };
+  if (head === "uf" || head === "fl") return { kind: head === "uf" ? "unfollow" : "follow", ticker: value };
+  return { kind: head as "mute" | "help" | "status" | "gaps" };
+}
+
 export interface BotDeps {
   db: Sql;
-  telegram: TelegramClient;
+  telegram: TelegramBotClient;
   subjects: Map<string, AlertSubject>;
   assets: Asset[];
   wallets: WalletReader | null;
@@ -57,25 +113,66 @@ export function isAuthorizedWebhook(header: string | null, secret: string): bool
   return timingSafeEqual(digest(header), digest(secret));
 }
 
-function helpText(siteUrl: string): string {
-  return [
-    "Parallax tells you when a tokenized stock trades away from the real price while the market is open.",
-    `Set up on ${siteUrl}/alerts or here:`,
-    "/follow NVDA, /unfollow NVDA",
-    "/wallet <address> alerts on what you hold, /wallet off",
-    "/threshold 50 (bps), optionally below, above or both",
-    "/digest on|off before the NYSE open, /weekend on|off for the Weekend Signal",
-    "/quiet 22-7 quiet hours (ET, or add a time zone), /quiet off",
-    "/list shows everything. /stop deletes everything for this chat. /stop <id> turns one token alert off.",
-  ].join("\n");
+const plain = (text: string, kb?: BotMessage["keyboard"]): BotMessage => (kb ? { text, keyboard: kb } : { text });
+
+function alertsPage(deps: BotDeps) {
+  return links([{ label: "Open alerts page", url: `${deps.siteUrl}/alerts` }]);
+}
+
+function withPage(deps: BotDeps, lines: string[], ...rows: InlineButton[][]): BotMessage {
+  const page = alertsPage(deps);
+  return plain([...lines, ...page.lines].join("\n"), keyboard(...rows, page.row));
+}
+
+function helpMessage(deps: BotDeps): BotMessage {
+  return withPage(
+    deps,
+    [
+      bold("Parallax alerts"),
+      "A message when a tokenized stock trades away from its real price while the market is open.",
+      "",
+      bold("Watch"),
+      "/follow NVDA, /unfollow NVDA",
+      "/wallet ADDRESS alerts on what a wallet holds, read only. /wallet off",
+      "",
+      bold("Check now"),
+      "/gaps your companies now, tradable or drift",
+      "/price NVDA one company, token vs real",
+      "",
+      bold("Tune"),
+      "/threshold 50 trigger in bps, add below, above or both",
+      "/mute pauses gap alerts for 1 hour",
+      "/quiet 22-7 quiet hours (ET, or add a time zone). /quiet off",
+      "/digest on|off pre-open digest. /weekend on|off Weekend Signal",
+      "",
+      bold("Manage"),
+      "/status your settings. /stop 12 turns one token alert off. /stop deletes everything for this chat.",
+    ],
+    [STATUS_BUTTON, GAPS_BUTTON],
+  );
+}
+
+function onboarding(deps: BotDeps): BotMessage {
+  return withPage(
+    deps,
+    [
+      bold("Welcome to Parallax"),
+      "You get a message when a tokenized stock trades away from its real price while the market is open.",
+      "Start with /follow NVDA, or pick companies and a wallet on the alerts page.",
+      "Outside market hours a gap is drift, never a trade signal.",
+    ],
+    [HELP_BUTTON],
+  );
 }
 
 function tickers(rwaIds: string[], assets: Asset[]): string {
   const byId = new Map(assets.map((asset) => [asset.rwaId, asset.ticker]));
-  return rwaIds.map((id) => byId.get(id) ?? id).join(", ");
+  return esc(rwaIds.map((id) => byId.get(id) ?? id).join(", "));
 }
 
 const walletReads = createIpRateLimiter({ capacity: 30, refillPerMinute: 30 });
+const marketReads = createIpRateLimiter({ capacity: MARKET_READS_PER_MINUTE, refillPerMinute: MARKET_READS_PER_MINUTE });
+const BUSY = plain("Parallax is busy right now. Try again in a minute.");
 
 async function refreshWallet(deps: BotDeps, chatId: number, wallet: string): Promise<string[] | null> {
   if (!deps.wallets || !walletReads.take("wallet-reads")) return null;
@@ -89,130 +186,234 @@ async function refreshWallet(deps: BotDeps, chatId: number, wallet: string): Pro
 }
 
 function walletReply(deps: BotDeps, wallet: string, held: string[] | null): string {
-  const head = `Wallet ${shortAddress(wallet)} linked, read only.`;
+  const head = `Wallet ${esc(shortAddress(wallet))} linked, read only.`;
   if (held === null) return `${head} Could not read its holdings right now. Parallax retries within a few hours.`;
   if (held.length === 0) return `${head} It holds no verified tokenized stocks right now.`;
   return `${head} Alerts now cover what it holds: ${tickers(held, deps.assets)}.`;
 }
 
-async function listText(deps: BotDeps, chatId: number): Promise<string> {
+async function statusMessage(deps: BotDeps, chatId: number): Promise<BotMessage> {
   const [prefs, alerts] = await Promise.all([getChatPrefs(deps.db, chatId), listChatAlerts(deps.db, chatId)]);
   const lines: string[] = [];
   if (prefs) {
     lines.push(
       prefs.followed.length ? `Following (${prefs.followed.length}): ${tickers(prefs.followed, deps.assets)}` : "Following: none. /follow NVDA adds one.",
       prefs.wallet
-        ? `Wallet ${shortAddress(prefs.wallet)}: ${prefs.held.length ? `holds ${tickers(prefs.held, deps.assets)}` : "no verified holdings found yet"}`
+        ? `Wallet ${esc(shortAddress(prefs.wallet))}: ${prefs.held.length ? `holds ${tickers(prefs.held, deps.assets)}` : "no verified holdings found yet"}`
         : "Wallet: none",
       `Trigger: ${prefs.thresholdBps} bps (${(prefs.thresholdBps / 100).toFixed(2)}%) ${describeDirection(prefs.direction)} real, tradable gaps only`,
       `Open digest: ${prefs.digest ? "on" : "off"}. Weekend Signal: ${prefs.weekend ? "on" : "off"}.`,
-      `Quiet hours: ${prefs.quiet ? `${prefs.quiet.start}-${prefs.quiet.end} ${prefs.timeZone}` : "off"}`,
+      `Quiet hours: ${prefs.quiet ? `${prefs.quiet.start}-${prefs.quiet.end} ${esc(prefs.timeZone)}` : "off"}`,
     );
   }
   if (alerts.length) {
     lines.push("Token alerts:");
     for (const alert of alerts) {
       const subject = deps.subjects.get(alert.mint);
-      lines.push(`#${alert.id} ${subject ? describeRule(alert, subject) : alert.mint}`);
+      lines.push(`#${alert.id} ${esc(subject ? describeRule(alert, subject) : alert.mint)}`);
     }
   }
-  return lines.length ? lines.join("\n") : `You have no active alerts. Create one at ${deps.siteUrl}/alerts or send /follow NVDA.`;
+  if (lines.length === 0) return plain(`You have no active alerts. Create one at ${esc(deps.siteUrl)}/alerts or send /follow NVDA.`);
+  return withPage(deps, [bold("Your Parallax settings"), ...lines], [GAPS_BUTTON, MUTE_BUTTON]);
 }
 
-async function start(deps: BotDeps, chatId: number, arg: string | undefined): Promise<string> {
-  if (!arg) return helpText(deps.siteUrl);
-  if (!LINK_TOKEN_PATTERN.test(arg)) return "That link is not valid. Create a new one on Parallax.";
+async function start(deps: BotDeps, chatId: number, arg: string | undefined): Promise<BotMessage> {
+  if (!arg) return onboarding(deps);
+  if (!LINK_TOKEN_PATTERN.test(arg)) return withPage(deps, ["That link is not valid. Create a new one on Parallax."]);
   const result = await activateAlert(deps.db, arg, chatId, deps.now());
-  if (result.status === "limit") return `You already have ${MAX_ACTIVE_ALERTS_PER_CHAT} active alerts. Turn one off with /stop <id> first.`;
+  if (result.status === "limit") return plain(`You already have ${MAX_ACTIVE_ALERTS_PER_CHAT} active alerts. Turn one off with /stop &lt;id&gt; first.`, keyboard([STATUS_BUTTON]));
   if (result.status === "activated") {
     const subject = deps.subjects.get(result.alert.mint);
-    const text = subject ? describeRule(result.alert, subject) : result.alert.mint;
-    return `Alert #${result.alert.id} is on: ${text}.\nYou will get one message when it triggers. /stop ${result.alert.id} turns it off.`;
+    const text = esc(subject ? describeRule(result.alert, subject) : result.alert.mint);
+    return plain(
+      `Alert #${result.alert.id} is on: ${text}.\nYou will get one message when it triggers. /stop ${result.alert.id} turns it off.`,
+      keyboard([STATUS_BUTTON, HELP_BUTTON]),
+    );
   }
   const setup = await activateSetup(deps.db, arg, chatId, deps.now());
-  if (!setup) return "That link has expired or was already used. Create a new one on Parallax.";
+  if (!setup) return withPage(deps, ["That link has expired or was already used. Create a new one on Parallax."]);
   const lines = [
     "Personal alerts are on.",
     setup.rwaIds.length ? `Following: ${tickers(setup.rwaIds, deps.assets)}` : "",
     `Trigger: ${setup.thresholdBps} bps ${describeDirection(setup.direction)} real, while the market is open.`,
   ];
   if (setup.wallet) lines.push(walletReply(deps, setup.wallet, await refreshWallet(deps, chatId, setup.wallet)));
-  lines.push("/list shows your settings. /stop deletes everything.");
-  return lines.filter(Boolean).join("\n");
+  lines.push("/status shows your settings. /stop deletes everything.");
+  return plain(lines.filter(Boolean).join("\n"), keyboard([STATUS_BUTTON, GAPS_BUTTON], [HELP_BUTTON]));
 }
 
-export async function respond(deps: BotDeps, chatId: number, text: string): Promise<string> {
+async function gaps(deps: BotDeps, chatId: number): Promise<BotMessage> {
+  const prefs = await getChatPrefs(deps.db, chatId);
+  const ids = prefs ? [...new Set([...prefs.followed, ...prefs.held])] : [];
+  if (ids.length === 0) return plain("You do not follow any company yet. Send /follow NVDA, or /price NVDA for a one-off check.");
+  if (!marketReads.take("market")) return BUSY;
+  const now = deps.now();
+  const sessions = await currentSessions(deps.db, now);
+  const tokens = await loadCompanyTokens(deps.db, ids, now - ALERT_SNAPSHOT_MAX_AGE_MS, sessions, now);
+  const tickerOf = new Map(deps.assets.map((asset) => [asset.rwaId, asset.ticker]));
+  const entries = ids.map((id) => ({ ticker: tickerOf.get(id) ?? id, token: bestToken(tokens.get(id) ?? [], now) }));
+  return gapsMessage(entries, sessions?.equities.session ?? null, now, boardUrl(deps.siteUrl));
+}
+
+async function price(deps: BotDeps, args: string[]): Promise<BotMessage> {
+  const company = resolveCompany(args.length === 1 ? args[0] : undefined, deps.assets, "price");
+  if (!company.ok) return plain(esc(company.error));
+  if (!marketReads.take("market")) return BUSY;
+  const asset = company.value;
+  const now = deps.now();
+  const sessions = await currentSessions(deps.db, now);
+  const tokens = ((await loadCompanyTokens(deps.db, [asset.rwaId], now - ALERT_SNAPSHOT_MAX_AGE_MS, sessions, now)).get(asset.rwaId) ?? []).filter((token) =>
+    isFresh(token, now),
+  );
+  const session = sessions ? (asset.assetClass === "commodity" ? sessions.commodities : sessions.equities).session : null;
+  const urls = (token: { mint: string; gapPct: number | null }) => ({
+    trade: tradeUrl(deps.siteUrl, token.mint, (token.gapPct ?? 0) < 0 ? "discount" : "premium"),
+    chart: chartUrl(deps.siteUrl, asset.rwaId),
+  });
+  return priceMessage(asset, tokens, session, now, urls, followButton(asset.ticker));
+}
+
+async function mute(deps: BotDeps, chatId: number): Promise<string> {
+  const now = deps.now();
+  const muted = await muteChat(deps.db, chatId, now);
+  if (muted === 0) return "You have no gap alerts to mute. /follow NVDA adds one.";
+  return `Gap alerts paused until ${timeEt(now + ALERT_COOLDOWN_MS)}. Digest and Weekend Signal messages still arrive.`;
+}
+
+async function follow(deps: BotDeps, chatId: number, arg: string | undefined): Promise<string> {
+  const company = resolveCompany(arg, deps.assets, "follow");
+  if (!company.ok) return company.error;
+  const result = await followCompany(deps.db, chatId, company.value.rwaId);
+  if (result === "limit") return `You already follow ${MAX_FOLLOWS} companies. /unfollow one first.`;
+  return result === "already" ? `You already follow ${company.value.ticker}.` : `Following ${company.value.ticker} (${company.value.name}).`;
+}
+
+async function unfollow(deps: BotDeps, chatId: number, arg: string | undefined): Promise<string> {
+  const company = resolveCompany(arg, deps.assets, "unfollow");
+  if (!company.ok) return company.error;
+  const ticker = company.value.ticker;
+  if (await unfollowCompany(deps.db, chatId, company.value.rwaId)) return `Stopped following ${ticker}.`;
+  const prefs = await getChatPrefs(deps.db, chatId);
+  if (prefs?.held.includes(company.value.rwaId)) return `${ticker} is in your linked wallet, so its alerts continue. /wallet off stops wallet alerts.`;
+  return `You do not follow ${ticker}.`;
+}
+
+export async function reply(deps: BotDeps, chatId: number, text: string): Promise<BotMessage> {
   const parsed = parseCommand(text);
-  if (!parsed) return helpText(deps.siteUrl);
+  if (!parsed) return helpMessage(deps);
   const { command, args } = parsed;
 
   switch (command) {
     case "start":
-      return args.length > 1 ? helpText(deps.siteUrl) : start(deps, chatId, args[0]);
+      return args.length > 1 ? helpMessage(deps) : start(deps, chatId, args[0]);
+    case "help":
+      return helpMessage(deps);
     case "list":
     case "alerts":
-      return listText(deps, chatId);
+    case "status":
+      return statusMessage(deps, chatId);
+    case "gaps":
+    case "now":
+      return gaps(deps, chatId);
+    case "price":
+      return price(deps, args);
+    case "mute":
+      return plain(esc(await mute(deps, chatId)));
     case "follow": {
-      const company = resolveCompany(args.length === 1 ? args[0] : undefined, deps.assets);
-      if (!company.ok) return company.error;
-      const result = await followCompany(deps.db, chatId, company.value.rwaId);
-      if (result === "limit") return `You already follow ${MAX_FOLLOWS} companies. /unfollow one first.`;
-      return result === "already" ? `You already follow ${company.value.ticker}.` : `Following ${company.value.ticker} (${company.value.name}).`;
+      const message = esc(await follow(deps, chatId, args.length === 1 ? args[0] : undefined));
+      return plain(message, message.startsWith("Following") ? keyboard([GAPS_BUTTON, STATUS_BUTTON]) : undefined);
     }
-    case "unfollow": {
-      const company = resolveCompany(args.length === 1 ? args[0] : undefined, deps.assets);
-      if (!company.ok) return company.error;
-      return (await unfollowCompany(deps.db, chatId, company.value.rwaId)) ? `Stopped following ${company.value.ticker}.` : `You do not follow ${company.value.ticker}.`;
-    }
+    case "unfollow":
+      return plain(esc(await unfollow(deps, chatId, args.length === 1 ? args[0] : undefined)));
     case "threshold": {
       const value = parseThreshold(args);
-      if (!value.ok) return value.error;
+      if (!value.ok) return plain(esc(value.error));
       await updateChat(deps.db, chatId, { thresholdBps: value.value.bps, ...(value.value.direction ? { direction: value.value.direction } : {}) });
       const direction = value.value.direction ? ` ${describeDirection(value.value.direction)} real` : "";
-      return `Trigger set to ${value.value.bps} bps (${(value.value.bps / 100).toFixed(2)}%)${direction}.`;
+      return plain(`Trigger set to ${value.value.bps} bps (${(value.value.bps / 100).toFixed(2)}%)${direction}.`);
     }
     case "digest":
     case "weekend": {
       const value = parseToggle(args);
-      if (!value.ok) return `Send /${command} on or /${command} off.`;
+      if (!value.ok) return plain(`Send /${command} on or /${command} off.`);
       await updateChat(deps.db, chatId, { [command]: value.value });
       const name = command === "digest" ? "Open digest" : "Weekend Signal messages";
-      return `${name} ${value.value ? "on" : "off"}.`;
+      return plain(`${name} ${value.value ? "on" : "off"}.`);
     }
     case "wallet": {
       const value = parseWalletArg(args);
-      if (!value.ok) return value.error;
+      if (!value.ok) return plain(esc(value.error));
       await setWallet(deps.db, chatId, value.value);
-      if (value.value === null) return "Wallet removed from Parallax.";
-      return walletReply(deps, value.value, await refreshWallet(deps, chatId, value.value));
+      if (value.value === null) return plain("Wallet removed from Parallax.");
+      return plain(walletReply(deps, value.value, await refreshWallet(deps, chatId, value.value)));
     }
     case "quiet": {
       const value = parseQuiet(args);
-      if (!value.ok) return value.error;
+      if (!value.ok) return plain(esc(value.error));
       if (value.value === null) {
         await updateChat(deps.db, chatId, { quiet: null });
-        return "Quiet hours off.";
+        return plain("Quiet hours off.");
       }
       const timeZone = value.value.timeZone;
       await updateChat(deps.db, chatId, { quiet: value.value.quiet, ...(timeZone ? { timeZone } : {}) });
       const zone = timeZone ?? (await getChatPrefs(deps.db, chatId))?.timeZone ?? DEFAULT_TIME_ZONE;
-      return `Quiet from ${value.value.quiet.start}:00 to ${value.value.quiet.end}:00 ${zone}. Gap alerts wait until it ends.`;
+      return plain(`Quiet from ${value.value.quiet.start}:00 to ${value.value.quiet.end}:00 ${esc(zone)}. Gap alerts wait until it ends.`);
     }
     case "stop": {
       if (args.length === 0) {
         const removed = await deleteChat(deps.db, chatId);
-        return removed.prefs || removed.alerts > 0 ? "Deleted everything Parallax kept for this chat, including any wallet." : "Parallax keeps nothing for this chat.";
+        return plain(removed.prefs || removed.alerts > 0 ? "Deleted everything Parallax kept for this chat, including any wallet." : "Parallax keeps nothing for this chat.");
       }
       const id = args.length === 1 && /^\d{1,15}$/.test(args[0]) ? Number(args[0]) : null;
-      if (id === null) return "Send /stop to delete everything, or /stop followed by an alert number, for example /stop 12.";
-      return (await stopChatAlert(deps.db, chatId, id)) ? `Alert #${id} is off.` : `You have no active alert #${id}.`;
+      if (id === null) return plain("Send /stop to delete everything, or /stop followed by an alert number, for example /stop 12.");
+      return plain((await stopChatAlert(deps.db, chatId, id)) ? `Alert #${id} is off.` : `You have no active alert #${id}.`);
     }
     case "stopall": {
       const count = await stopAllChatAlerts(deps.db, chatId);
-      return count === 0 ? "You have no active alerts." : `Turned off ${count} ${count === 1 ? "alert" : "alerts"}.`;
+      return plain(count === 0 ? "You have no active alerts." : `Turned off ${count} ${count === 1 ? "alert" : "alerts"}.`);
     }
     default:
-      return helpText(deps.siteUrl);
+      return helpMessage(deps);
+  }
+}
+
+export async function respond(deps: BotDeps, chatId: number, text: string): Promise<string> {
+  return (await reply(deps, chatId, text)).text;
+}
+
+export async function answerCallback(deps: BotDeps, chatId: number, action: CallbackAction): Promise<{ toast?: string; reply?: BotMessage }> {
+  switch (action.kind) {
+    case "off":
+      return { toast: (await stopChatAlert(deps.db, chatId, action.id)) ? `Alert #${action.id} is off.` : `Alert #${action.id} is already off.` };
+    case "unfollow":
+      return { toast: await unfollow(deps, chatId, action.ticker) };
+    case "follow":
+      return { toast: await follow(deps, chatId, action.ticker) };
+    case "mute":
+      return { toast: await mute(deps, chatId) };
+    case "help":
+      return { reply: helpMessage(deps) };
+    case "status":
+      return { reply: await statusMessage(deps, chatId) };
+    case "gaps":
+      return { reply: await gaps(deps, chatId) };
+  }
+}
+
+async function handleCallbackQuery(deps: BotDeps, query: CallbackQuery): Promise<void> {
+  const chat = query.message?.chat;
+  if (!chat || chat.type !== "private" || chat.id !== query.from.id) return;
+  if (!deps.chatLimiter.take(String(chat.id))) {
+    await deps.telegram.answerCallbackQuery(query.id, "Too many taps. Try again in a minute.").catch(() => undefined);
+    return;
+  }
+  try {
+    const action = parseCallback(query.data);
+    const result = action ? await answerCallback(deps, chat.id, action) : { toast: "That button no longer works. Send /help." };
+    await deps.telegram.answerCallbackQuery(query.id, result.toast);
+    if (result.reply) await deps.telegram.sendMessage(chat.id, result.reply.text, result.reply.keyboard);
+  } catch (error) {
+    console.error("telegram callback failed:", { name: error instanceof Error ? error.name : "unknown" });
   }
 }
 
@@ -228,13 +429,18 @@ export async function handleTelegramWebhook(request: Request, deps: BotDeps): Pr
     throw error;
   }
   const update = updateSchema.safeParse(body);
-  const message = update.success ? update.data.message : undefined;
+  if (!update.success) return Response.json({ ok: true });
+  if (update.data.callback_query) {
+    await handleCallbackQuery(deps, update.data.callback_query);
+    return Response.json({ ok: true });
+  }
+  const message = update.data.message;
   if (!message || message.chat.type !== "private" || !message.text) return Response.json({ ok: true });
   if (!deps.chatLimiter.take(String(message.chat.id))) return Response.json({ ok: true });
 
   try {
-    const text = await respond(deps, message.chat.id, message.text);
-    await deps.telegram.sendMessage(message.chat.id, text);
+    const answer = await reply(deps, message.chat.id, message.text);
+    await deps.telegram.sendMessage(message.chat.id, answer.text, answer.keyboard);
   } catch (error) {
     console.error("telegram webhook failed:", { name: error instanceof Error ? error.name : "unknown" });
   }

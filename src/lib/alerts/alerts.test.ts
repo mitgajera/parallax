@@ -3,7 +3,13 @@ import { insertSnapshots, syncRegistry, type SnapshotRow } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset } from "@/lib/domain/types";
 import { createIpRateLimiter } from "@/lib/trade/rate-limit";
-import { TelegramError, type TelegramClient } from "@/lib/sources/telegram";
+import { TelegramError, type InlineKeyboard, type TelegramBotClient, type TelegramClient } from "@/lib/sources/telegram";
+
+interface Sent {
+  chatId: number;
+  text: string;
+  keyboard?: InlineKeyboard;
+}
 import { handleTelegramWebhook, respond, type BotDeps } from "./bot";
 import { ALERT_COOLDOWN_MS, MAX_ACTIVE_ALERTS_PER_CHAT } from "./model";
 import { createPendingAlert, PENDING_TTL_MS } from "./repo";
@@ -56,9 +62,15 @@ function snap(at: number, gapPct: number, verdict: "premium" | "drift" = "premiu
   };
 }
 
-function fakeTelegram(): TelegramClient & { sent: { chatId: number; text: string }[] } {
-  const sent: { chatId: number; text: string }[] = [];
-  return { sent, sendMessage: vi.fn(async (chatId: number, text: string) => void sent.push({ chatId, text })) };
+function fakeTelegram(): TelegramBotClient & { sent: Sent[]; answers: { id: string; text?: string }[] } {
+  const sent: Sent[] = [];
+  const answers: { id: string; text?: string }[] = [];
+  return {
+    sent,
+    answers,
+    sendMessage: vi.fn(async (chatId: number, text: string, keyboard?: InlineKeyboard) => void sent.push({ chatId, text, ...(keyboard ? { keyboard } : {}) })),
+    answerCallbackQuery: vi.fn(async (id: string, text?: string) => void answers.push({ id, text })),
+  };
 }
 
 describe.runIf(db)("alerts end to end (requires local Postgres: pnpm db:up)", () => {
@@ -127,7 +139,9 @@ describe.runIf(db)("alerts end to end (requires local Postgres: pnpm db:up)", ()
     expect(await runAlerts(deps, NOW)).toMatchObject({ active: 1, fired: 1, delivered: 1 });
     expect(telegram.sent).toHaveLength(1);
     expect(telegram.sent[0].chatId).toBe(CHAT);
-    expect(telegram.sent[0].text).toContain(`${SITE}/trade/${NVDAX}?side=buy`);
+    expect(telegram.sent[0].keyboard?.[0][0]).toEqual({ text: "Trade on Parallax", url: `${SITE}/trade/${NVDAX}?side=buy` });
+    expect(telegram.sent[0].keyboard?.[1][0]).toEqual({ text: "Turn this alert off", callback_data: `off:${id}` });
+    expect(telegram.sent[0].text).toContain("NYSE open, tradable gap");
 
     expect(await runAlerts(deps, NOW + 60_000)).toMatchObject({ fired: 0 });
     await insertSnapshots(conn, [snap(NOW + 2 * 60_000, -0.3)]);

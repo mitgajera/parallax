@@ -3,13 +3,13 @@ import {
   ALERT_COOLDOWN_MS,
   ALERT_OPPORTUNITY_MAX_AGE_MS,
   ALERT_SNAPSHOT_MAX_AGE_MS,
-  alertMessage,
   describeRule,
   evaluateAlerts,
   type AlertOpportunity,
   type AlertRule,
   type AlertSnapshot,
 } from "./model";
+import { alertMessage } from "./format";
 
 const NOW = Date.parse("2026-12-09T16:00:00Z");
 const MINT = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh";
@@ -19,7 +19,7 @@ function rule(overrides: Partial<AlertRule> = {}): AlertRule {
 }
 
 function snap(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
-  return { mint: MINT, gapPct: -1.24, verdict: "premium", marketOpen: true, tokenPriceUsd: 133.4, referencePrice: 135.07, observedAt: NOW - 60_000, ...overrides };
+  return { mint: MINT, gapPct: -1.24, verdict: "premium", marketOpen: true, tokenPriceUsd: 133.4, referencePrice: 135.07, liquidityUsd: 1_000_000, observedAt: NOW - 60_000, ...overrides };
 }
 
 function opp(overrides: Partial<AlertOpportunity> = {}): AlertOpportunity {
@@ -100,18 +100,36 @@ describe("alert text", () => {
     expect(describeRule(rule({ direction: "premium", thresholdPct: 0.5 }), subject)).toBe("NVDAx (xStocks) at least 0.5% above real NVDA, while the market is open");
   });
 
-  it("writes the Telegram message with prices, size and how to stop", () => {
+  const card = { ...subject, rwaId: "nvidia", name: "Nvidia", assetClass: "stock" as const };
+  const urls = { trade: "https://parallax-v1.vercel.app/trade/X?side=buy", chart: "https://parallax-v1.vercel.app/asset/nvidia" };
+
+  it("writes the Telegram card with prices, liquidity, session, time, attribution and how to stop", () => {
     const [fired] = run([rule()], snap(), opp()).fire;
-    expect(alertMessage(fired, subject, "https://parallax-v1.vercel.app/trade/X?side=buy")).toBe(
+    const message = alertMessage(fired, card, urls);
+    expect(message.text).toBe(
       [
-        "Parallax alert #7",
-        "NVDAx (xStocks) is 1.24% below real NVDA.",
-        "Token $133.40 vs real $135.07 per share. Market open.",
-        "Positive after costs up to about $5,000.",
-        "Review the trade: https://parallax-v1.vercel.app/trade/X?side=buy",
-        "Not financial advice. Reply /stop 7 to turn this alert off.",
+        "<b>NVDA</b> ▼ -1.24% · Nvidia",
+        "<b>NVDAx</b> (xStocks) trades 1.24% below real NVDA",
+        "",
+        "Token <code>$133.40</code> per share",
+        "Real <code>$135.07</code> per share",
+        "Liquidity <code>$1M</code>",
+        "NYSE open, tradable gap · 10:59 AM ET",
+        "Positive after costs up to about <code>$5,000</code>",
+        "",
+        "<i>Alert #7 · Token data by CoinGecko · Not financial advice. /stop 7 turns it off.</i>",
       ].join("\n"),
     );
+    expect(message.keyboard).toEqual([
+      [
+        { text: "Trade on Parallax", url: urls.trade },
+        { text: "View chart", url: urls.chart },
+      ],
+      [
+        { text: "Turn this alert off", callback_data: "off:7" },
+        { text: "Mute 1 hour", callback_data: "mute" },
+      ],
+    ]);
   });
 
   it("turns a sized rule into a buy-below or sell-above order the wallet still has to sign", () => {
@@ -119,13 +137,33 @@ describe("alert text", () => {
     expect(describeRule(rule({ direction: "premium", tradeSizeUsd: 250 }), subject)).toMatch(/^Sell \$250 of NVDAx/);
 
     const [fired] = run([rule({ tradeSizeUsd: 500 })], snap()).fire;
-    const text = alertMessage(fired, subject, "https://p.test/trade/X?side=buy&size=500");
-    expect(text).toContain("Your buy order: $500 of NVDAx.");
-    expect(text).toContain("Tap to review and sign in your wallet. Nothing is bought automatically.\nhttps://p.test/trade/X?side=buy&size=500");
-    expect(text).not.toContain("Review the trade");
+    const message = alertMessage(fired, card, { ...urls, trade: "https://p.test/trade/X?side=buy&size=500" });
+    expect(message.text).toContain("Your buy order: <code>$500</code> of NVDAx.");
+    expect(message.text).toContain("Review and sign in your wallet. Nothing is bought automatically.");
+    expect(message.keyboard?.[0][0]).toEqual({ text: "Review buy order", url: "https://p.test/trade/X?side=buy&size=500" });
 
     const [sell] = run([rule({ direction: "premium", tradeSizeUsd: 250 })], snap({ gapPct: 1.5 })).fire;
-    expect(alertMessage(sell, subject, "u")).toContain("Nothing is sold automatically.");
+    expect(alertMessage(sell, card, urls).text).toContain("Nothing is sold automatically.");
+  });
+
+  it("falls back to text links when the site is not public https, and never emits a URL button for it", () => {
+    const [fired] = run([rule()], snap()).fire;
+    const message = alertMessage(fired, card, { trade: "http://localhost:3000/trade/X?side=buy&a=1", chart: "http://localhost:3000/asset/nvidia" });
+    expect(message.text).toContain('<a href="http://localhost:3000/trade/X?side=buy&amp;a=1">Trade on Parallax</a>');
+    expect(message.keyboard).toEqual([[{ text: "Turn this alert off", callback_data: "off:7" }, { text: "Mute 1 hour", callback_data: "mute" }]]);
+  });
+
+  it("escapes issuer and company names from data", () => {
+    const [fired] = run([rule()], snap()).fire;
+    const text = alertMessage(fired, { ...card, name: "<script>&", issuerName: 'Evil" <b>' }, urls).text;
+    expect(text).toContain("· &lt;script&gt;&amp;");
+    expect(text).toContain("(Evil&quot; &lt;b&gt;)");
+    expect(text).not.toContain("<script>");
+  });
+
+  it("says when the liquidity is unknown instead of inventing it", () => {
+    const [fired] = run([rule()], snap({ liquidityUsd: null })).fire;
+    expect(alertMessage(fired, card, urls).text).toContain("Liquidity unknown");
   });
 
   it("never fires a sized order on drift", () => {

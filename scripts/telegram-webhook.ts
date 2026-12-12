@@ -1,3 +1,5 @@
+import { BOT_COMMANDS } from "../src/lib/alerts/commands";
+
 const API = "https://api.telegram.org";
 
 function required(name: string): string {
@@ -21,6 +23,13 @@ async function call(token: string, method: string, body?: unknown): Promise<unkn
 async function main() {
   const token = required("TELEGRAM_BOT_TOKEN");
   const mode = process.argv[2] ?? "info";
+  if (!["info", "set", "commands"].includes(mode)) throw new Error("Usage: telegram:webhook [info|set|commands]");
+  if (mode === "commands") {
+    await call(token, "setMyCommands", { commands: BOT_COMMANDS, scope: { type: "all_private_chats" } });
+    const commands = (await call(token, "getMyCommands", { scope: { type: "all_private_chats" } })) as { command: string }[];
+    console.log(`Command menu set: ${commands.map((c) => `/${c.command}`).join(" ")}`);
+    return;
+  }
   if (mode === "set") {
     const siteUrl = new URL(required("SITE_URL"));
     if (siteUrl.protocol !== "https:") throw new Error("SITE_URL must be https for a Telegram webhook");
@@ -29,7 +38,7 @@ async function main() {
     await call(token, "setWebhook", {
       url: new URL("/api/telegram/webhook", siteUrl).toString(),
       secret_token: secret,
-      allowed_updates: ["message", "my_chat_member"],
+      allowed_updates: ["message", "callback_query", "my_chat_member"],
       drop_pending_updates: true,
     });
     console.log("Webhook set");

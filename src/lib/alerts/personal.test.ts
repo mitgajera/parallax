@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Asset } from "@/lib/domain/types";
 import { ALERT_COOLDOWN_MS, ALERT_SNAPSHOT_MAX_AGE_MS } from "./model";
 import {
-  digestLine,
-  digestMessage,
+  bestToken,
   digestOpenAt,
   evaluateFollows,
-  followAlertMessage,
   heldRwaIds,
   inQuietHours,
   parseCommand,
@@ -15,8 +13,6 @@ import {
   parseToggle,
   parseWalletArg,
   resolveCompany,
-  weekendLockedMessage,
-  weekendScoredMessage,
   type ChatRule,
   type CompanyToken,
   type FollowState,
@@ -108,6 +104,17 @@ describe("command parsing", () => {
     expect(resolveCompany("../etc", assets).ok).toBe(false);
     expect(resolveCompany(undefined, assets).ok).toBe(false);
   });
+
+  it("accepts a $ prefix and the company name, and suggests close verified tickers only", () => {
+    expect(resolveCompany("$NVDA", assets)).toMatchObject({ ok: true, value: { rwaId: "nvidia" } });
+    expect(resolveCompany("nvidia", assets)).toMatchObject({ ok: true, value: { rwaId: "nvidia" } });
+    expect(resolveCompany("berkshire", assets)).toMatchObject({ ok: true, value: { rwaId: "brk-a" } });
+    expect(resolveCompany("NVD", assets)).toEqual({ ok: false, error: "NVD is not a verified company on Parallax. Did you mean NVDA?" });
+    expect(resolveCompany("NVDB", assets)).toEqual({ ok: false, error: "NVDB is not a verified company on Parallax. Did you mean NVDA?" });
+    expect(resolveCompany("NOREF", assets)).toEqual({ ok: false, error: "NOREF is not a verified company on Parallax." });
+    expect(resolveCompany("x", assets, "price")).toEqual({ ok: false, error: "X is not a verified company on Parallax." });
+    expect(resolveCompany("", assets, "price")).toEqual({ ok: false, error: "Send a ticker, for example /price NVDA." });
+  });
 });
 
 describe("quiet hours", () => {
@@ -161,6 +168,8 @@ function tok(overrides: Partial<CompanyToken> = {}): CompanyToken {
     mint: "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
     rwaId: "nvidia",
     ticker: "NVDA",
+    name: "Nvidia",
+    assetClass: "stock",
     tokenSymbol: "NVDAx",
     issuerName: "xStocks",
     gapPct: -1.24,
@@ -233,33 +242,12 @@ describe("evaluateFollows", () => {
 });
 
 describe("personal messages", () => {
-  it("lists fired companies with signed gaps and trade links", () => {
-    const text = followAlertMessage([{ follow: follow(), token: tok() }], (t) => `https://p.test/trade/${t.mint}?side=buy`);
-    expect(text).toContain("NVDA: NVDAx (xStocks) ▼ -1.24%, below real NVDA. Market open. Token $133.40 vs real $135.07.");
-    expect(text).toContain("https://p.test/trade/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh?side=buy");
-    expect(text).not.toMatch(/\u2014/);
-  });
-
-  it("labels digest gaps as drift and shows missing data as missing", () => {
-    expect(digestLine("NVDA", [tok({ verdict: "drift", marketOpen: false })], NOW)).toBe("NVDA: ▼ -1.24% drift (NVDAx), not tradable until the open");
-    expect(digestLine("NVDA", [tok({ observedAt: NOW - ALERT_SNAPSHOT_MAX_AGE_MS - 1 })], NOW)).toBe("NVDA: – no fresh price");
-    expect(digestLine("NVDA", [tok({ driftReason: "implausible_gap" })], NOW)).toBe("NVDA: – no fresh price");
-    const text = digestMessage(at("2026-12-09T14:30:00Z"), ["NVDA: ▲ +0.40% drift (NVDAx), not tradable until the open"]);
-    expect(text.split("\n")[0]).toBe("NYSE opens in 15 min (9:30 AM ET). Your companies, token vs last real price:");
-    expect(digestMessage(at("2026-12-09T14:30:00Z"), [])).toContain("/follow NVDA");
-  });
-
-  it("writes weekend lock and score messages", () => {
-    const locked = weekendLockedMessage(at("2026-12-14T14:30:00Z"), 12, [{ ticker: "NVDA", tokenSymbol: "NVDAx", impliedMovePct: 0.84 }], "https://p.test/weekend");
-    expect(locked).toContain("12 forecasts for the Monday open");
-    expect(locked).toContain("NVDA (NVDAx): ▲ +0.84%");
-    const scored = weekendScoredMessage(
-      { scored: 10, directionHits: 7, medianAbsErrorPct: 0.31 },
-      [{ ticker: "NVDA", tokenSymbol: "NVDAx", impliedMovePct: 0.84, actualMovePct: -0.2 }],
-      "https://p.test/weekend",
-    );
-    expect(scored).toContain("direction right on 7 of 10 liquid tokens. Median miss 0.31%.");
-    expect(scored).toContain("NVDA (NVDAx): ▲ +0.84% vs ▼ -0.20%");
+  it("picks the most liquid fresh token and treats missing or implausible data as missing", () => {
+    expect(bestToken([tok({ verdict: "drift", marketOpen: false })], NOW)).toMatchObject({ tokenSymbol: "NVDAx" });
+    expect(bestToken([tok({ observedAt: NOW - ALERT_SNAPSHOT_MAX_AGE_MS - 1 })], NOW)).toBeNull();
+    expect(bestToken([tok({ driftReason: "implausible_gap" })], NOW)).toBeNull();
+    expect(bestToken([tok({ gapPct: null })], NOW)).toBeNull();
+    expect(bestToken([tok({ tokenSymbol: "small", liquidityUsd: 10 }), tok({ tokenSymbol: "big", liquidityUsd: 10_000 })], NOW)?.tokenSymbol).toBe("big");
   });
 
   it("maps wallet balances to verified companies only", () => {

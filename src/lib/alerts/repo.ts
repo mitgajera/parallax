@@ -116,6 +116,7 @@ interface SnapshotRecord {
   drift_reason: DriftReason | null;
   asset_class: AssetClass;
   token_price_usd: number;
+  liquidity_usd: number | null;
   reference_price: number | null;
   reference_observed_at: Date | null;
   observed_at: Date;
@@ -124,7 +125,7 @@ interface SnapshotRecord {
 export async function loadAlertSnapshots(db: Sql, mints: string[], since: number, sessions: LiveSessions | null, now: number): Promise<Map<string, AlertSnapshot>> {
   if (mints.length === 0) return new Map();
   const rows = await db<SnapshotRecord[]>`
-    SELECT DISTINCT ON (s.mint) s.mint, s.gap_pct, s.verdict, s.drift_reason, a.asset_class, s.token_price_usd, s.reference_price,
+    SELECT DISTINCT ON (s.mint) s.mint, s.gap_pct, s.verdict, s.drift_reason, a.asset_class, s.token_price_usd, s.reference_price, s.liquidity_usd,
       s.reference_observed_at, s.observed_at
     FROM snapshots s JOIN assets a ON a.rwa_id = s.rwa_id
     WHERE s.mint = ANY(${mints}) AND s.observed_at >= ${new Date(since)}
@@ -147,6 +148,7 @@ export async function loadAlertSnapshots(db: Sql, mints: string[], since: number
           marketOpen: session === "open",
           tokenPriceUsd: row.token_price_usd,
           referencePrice: row.reference_price,
+          liquidityUsd: row.liquidity_usd,
           observedAt: row.observed_at.getTime(),
         },
       ];

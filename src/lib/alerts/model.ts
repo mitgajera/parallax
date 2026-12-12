@@ -1,3 +1,5 @@
+import type { AssetClass } from "@/lib/domain/types";
+
 export const ALERT_SNAPSHOT_MAX_AGE_MS = 10 * 60 * 1000;
 export const ALERT_OPPORTUNITY_MAX_AGE_MS = 15 * 60 * 1000;
 export const ALERT_COOLDOWN_MS = 60 * 60 * 1000;
@@ -29,6 +31,7 @@ export interface AlertSnapshot {
   marketOpen: boolean;
   tokenPriceUsd: number;
   referencePrice: number | null;
+  liquidityUsd: number | null;
   observedAt: number;
 }
 
@@ -89,48 +92,21 @@ export function evaluateAlerts(input: {
 }
 
 export interface AlertSubject {
+  rwaId: string;
+  name: string;
+  assetClass: AssetClass;
   tokenSymbol: string;
   issuerName: string;
   ticker: string;
-}
-
-function usd(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function wholeUsd(value: number): string {
   return `$${Math.round(value).toLocaleString("en-US")}`;
 }
 
-export function describeRule(rule: Pick<AlertRule, "direction" | "thresholdPct" | "minSizeUsd" | "tradeSizeUsd">, subject: AlertSubject): string {
+export function describeRule(rule: Pick<AlertRule, "direction" | "thresholdPct" | "minSizeUsd" | "tradeSizeUsd">, subject: Pick<AlertSubject, "tokenSymbol" | "issuerName" | "ticker">): string {
   const relation = rule.direction === "discount" ? "below" : "above";
   const size = rule.minSizeUsd > 0 ? `, if at least ${wholeUsd(rule.minSizeUsd)} can be filled net of costs` : "";
   const order = rule.tradeSizeUsd ? `${rule.direction === "discount" ? "Buy" : "Sell"} ${wholeUsd(rule.tradeSizeUsd)} of ` : "";
   return `${order}${subject.tokenSymbol} (${subject.issuerName}) at least ${rule.thresholdPct}% ${relation} real ${subject.ticker}, while the market is open${size}`;
-}
-
-export function alertMessage(fired: AlertFire, subject: AlertSubject, tradeUrl: string): string {
-  const { snapshot, rule, fillableUsd } = fired;
-  const gap = snapshot.gapPct!;
-  const relation = gap < 0 ? "below" : "above";
-  const lines = [
-    `Parallax alert #${rule.id}`,
-    `${subject.tokenSymbol} (${subject.issuerName}) is ${Math.abs(gap).toFixed(2)}% ${relation} real ${subject.ticker}.`,
-    snapshot.referencePrice
-      ? `Token ${usd(snapshot.tokenPriceUsd)} vs real ${usd(snapshot.referencePrice)} per share. Market open.`
-      : `Token ${usd(snapshot.tokenPriceUsd)} per share. Market open.`,
-  ];
-  if (fillableUsd !== null && fillableUsd > 0) lines.push(`Positive after costs up to about ${wholeUsd(fillableUsd)}.`);
-  if (rule.tradeSizeUsd) {
-    const buy = rule.direction === "discount";
-    lines.push(
-      `Your ${buy ? "buy" : "sell"} order: ${wholeUsd(rule.tradeSizeUsd)} of ${subject.tokenSymbol}.`,
-      `Tap to review and sign in your wallet. Nothing is ${buy ? "bought" : "sold"} automatically.`,
-      tradeUrl,
-    );
-  } else {
-    lines.push(`Review the trade: ${tradeUrl}`);
-  }
-  lines.push(`Not financial advice. Reply /stop ${rule.id} to turn this alert off.`);
-  return lines.join("\n");
 }

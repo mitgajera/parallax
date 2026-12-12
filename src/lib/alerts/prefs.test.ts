@@ -2,7 +2,13 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { insertSnapshots, syncRegistry, type SnapshotRow } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset } from "@/lib/domain/types";
-import { TelegramError, type TelegramClient } from "@/lib/sources/telegram";
+import { TelegramError, type InlineKeyboard, type TelegramBotClient, type TelegramClient } from "@/lib/sources/telegram";
+
+interface Sent {
+  chatId: number;
+  text: string;
+  keyboard?: InlineKeyboard;
+}
 import { createIpRateLimiter } from "@/lib/trade/rate-limit";
 import { respond, type BotDeps } from "./bot";
 import { MAX_FOLLOWS } from "./model";
@@ -55,9 +61,15 @@ function snap(mint: string, rwaId: string, at: number, gapPct: number, open = tr
   };
 }
 
-function fakeTelegram(): TelegramClient & { sent: { chatId: number; text: string }[] } {
-  const sent: { chatId: number; text: string }[] = [];
-  return { sent, sendMessage: vi.fn(async (chatId: number, text: string) => void sent.push({ chatId, text })) };
+function fakeTelegram(): TelegramBotClient & { sent: Sent[]; answers: { id: string; text?: string }[] } {
+  const sent: Sent[] = [];
+  const answers: { id: string; text?: string }[] = [];
+  return {
+    sent,
+    answers,
+    sendMessage: vi.fn(async (chatId: number, text: string, keyboard?: InlineKeyboard) => void sent.push({ chatId, text, ...(keyboard ? { keyboard } : {}) })),
+    answerCallbackQuery: vi.fn(async (id: string, text?: string) => void answers.push({ id, text })),
+  };
 }
 
 describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db:up)", () => {
@@ -243,10 +255,20 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
       await insertSnapshots(conn, [snap(NVDAX, "nvidia", NOW - 60_000, -1.24), snap(TSLAX, "tesla", NOW - 60_000, 2.5)]);
 
       expect(await run(NOW)).toMatchObject({ followFired: 2 });
-      const mine = telegram.sent.find((m) => m.chatId === CHAT)!.text;
-      expect(mine).toContain("NVDA: NVDAx (xStocks) ▼ -1.24%, below real NVDA. Market open.");
-      expect(mine).toContain(`${SITE}/trade/${NVDAX}?side=buy`);
-      expect(telegram.sent.find((m) => m.chatId === HOLDER)!.text).toContain(`${SITE}/trade/${TSLAX}?side=sell`);
+      const mine = telegram.sent.find((m) => m.chatId === CHAT)!;
+      expect(mine.text).toContain("<b>NVDA</b> ▼ -1.24% · NVDA\n<b>NVDAx</b> (xStocks) trades 1.24% below real NVDA");
+      expect(mine.text).toContain("NYSE open, tradable gap");
+      expect(mine.keyboard).toEqual([
+        [
+          { text: "Trade on Parallax", url: `${SITE}/trade/${NVDAX}?side=buy` },
+          { text: "View chart", url: `${SITE}/asset/nvidia` },
+        ],
+        [
+          { text: "Unfollow NVDA", callback_data: "uf:NVDA" },
+          { text: "Mute 1 hour", callback_data: "mute" },
+        ],
+      ]);
+      expect(telegram.sent.find((m) => m.chatId === HOLDER)!.keyboard?.[0][0]).toEqual({ text: "Trade on Parallax", url: `${SITE}/trade/${TSLAX}?side=sell` });
 
       expect(await run(NOW + 60_000)).toMatchObject({ followFired: 0 });
       await insertSnapshots(conn, [snap(NVDAX, "nvidia", NOW + 2 * 60_000, -0.2)]);
@@ -285,10 +307,11 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
       expect(await run(digestAt)).toMatchObject({ digests: 1 });
       expect(telegram.sent[0].text).toBe(
         [
-          "NYSE opens in 15 min (9:30 AM ET). Your companies, token vs last real price:",
-          "NVDA: ▼ -0.40% drift (NVDAx), not tradable until the open",
-          "TSLA: – no fresh price",
-          "/digest off stops this message.",
+          "<b>NYSE opens in 15 min</b> · 9:30 AM ET",
+          "Token vs last real price. Drift only, not tradable until the open.",
+          "<pre>NVDA  ▼ -0.40%  NVDAx",
+          "TSLA  no fresh price</pre>",
+          "<i>Token data by CoinGecko · /digest off stops this message.</i>",
         ].join("\n"),
       );
       expect(await run(digestAt + 60_000)).toMatchObject({ digests: 0 });
@@ -309,8 +332,9 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
         INSERT INTO weekend_commits (close_at, close_date, open_at, lock_at, payload, sha256, memo, status, signature, confirmed_at)
         VALUES (${new Date(closeAt)}, '2026-12-04', ${new Date(openAt)}, ${new Date(lockAt)}, ${payload}, ${"a".repeat(64)}, 'memo', 'confirmed', 'sig', ${new Date(now)})`;
       expect(await run(now)).toMatchObject({ weekendNotices: 1 });
-      expect(telegram.sent[0].text).toContain("Weekend Signal locked: 2 forecasts for the Monday open");
-      expect(telegram.sent[0].text).toContain("NVDA (NVDAx): ▲ +0.84%");
+      expect(telegram.sent[0].text).toContain("<b>Weekend Signal locked</b>\n2 forecasts for the Monday open, committed on Solana before the bell.");
+      expect(telegram.sent[0].text).toContain("<pre>NVDA  NVDAx  ▲ +0.84%</pre>");
+      expect(telegram.sent[0].keyboard).toEqual([[{ text: "Proof and method", url: `${SITE}/weekend` }]]);
       expect(telegram.sent[0].text).not.toContain("TSLA");
       expect(await run(now + 60_000)).toMatchObject({ weekendNotices: 0 });
     });
@@ -322,7 +346,8 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
       expect(await run(NOW)).toMatchObject({ fired: 0 });
       await insertSnapshots(conn, [snap(NVDAX, "nvidia", NOW, -1.3)]);
       expect(await run(NOW + 60_000)).toMatchObject({ fired: 1, delivered: 1 });
-      expect(telegram.sent[0].text).toContain(`Tap to review and sign in your wallet. Nothing is bought automatically.\n${SITE}/trade/${NVDAX}?side=buy&size=500`);
+      expect(telegram.sent[0].text).toContain("Review and sign in your wallet. Nothing is bought automatically.");
+      expect(telegram.sent[0].keyboard?.[0][0]).toEqual({ text: "Review buy order", url: `${SITE}/trade/${NVDAX}?side=buy&size=500` });
     });
   });
 });

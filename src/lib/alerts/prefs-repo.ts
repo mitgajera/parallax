@@ -264,6 +264,7 @@ interface CompanyTokenRecord {
   mint: string;
   rwa_id: string;
   ticker: string;
+  name: string;
   asset_class: AssetClass;
   symbol: string;
   issuer_name: string;
@@ -281,7 +282,7 @@ export async function loadCompanyTokens(db: Sql, rwaIds: string[], since: number
   const result = new Map<string, CompanyToken[]>();
   if (rwaIds.length === 0) return result;
   const rows = await db<CompanyTokenRecord[]>`
-    SELECT DISTINCT ON (s.mint) s.mint, s.rwa_id, a.ticker, a.asset_class, t.symbol, t.issuer_name, s.gap_pct, s.verdict, s.drift_reason,
+    SELECT DISTINCT ON (s.mint) s.mint, s.rwa_id, a.ticker, a.name, a.asset_class, t.symbol, t.issuer_name, s.gap_pct, s.verdict, s.drift_reason,
       s.liquidity_usd, s.token_price_usd, s.reference_price, s.reference_observed_at, s.observed_at
     FROM snapshots s
     JOIN asset_tokens t ON t.mint = s.mint
@@ -300,6 +301,8 @@ export async function loadCompanyTokens(db: Sql, rwaIds: string[], since: number
       mint: row.mint,
       rwaId: row.rwa_id,
       ticker: row.ticker,
+      name: row.name,
+      assetClass: row.asset_class,
       tokenSymbol: row.symbol,
       issuerName: row.issuer_name,
       gapPct: row.gap_pct,
@@ -400,4 +403,13 @@ export async function tokenCompanies(db: Sql, mints: string[]): Promise<Map<stri
 export async function confirmedCommitPayload(db: Sql, closeAt: number): Promise<string | null> {
   const [row] = await db<{ payload: string }[]>`SELECT payload FROM weekend_commits WHERE close_at = ${new Date(closeAt)} AND status = 'confirmed'`;
   return row?.payload ?? null;
+}
+
+export async function muteChat(db: Sql, chatId: number, now: number): Promise<number> {
+  const at = new Date(now);
+  return db.begin(async (tx) => {
+    const alerts = await tx`UPDATE alerts SET last_fired_at = GREATEST(last_fired_at, ${at}) WHERE chat_id = ${chatId} AND status = 'active' RETURNING 1`;
+    const follows = await tx`UPDATE alert_follows SET last_fired_at = GREATEST(last_fired_at, ${at}) WHERE chat_id = ${chatId} RETURNING 1`;
+    return alerts.length + follows.length;
+  });
 }

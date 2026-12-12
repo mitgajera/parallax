@@ -1,0 +1,15 @@
+export const BOT_COMMANDS: { command: string; description: string }[] = [
+  { command: "gaps", description: "Your companies now, tradable or drift" },
+  { command: "price", description: "One company, token vs real: /price NVDA" },
+  { command: "follow", description: "Alert on a company: /follow NVDA" },
+  { command: "unfollow", description: "Stop alerts on a company" },
+  { command: "status", description: "Your settings in one message" },
+  { command: "threshold", description: "Trigger in bps: /threshold 50 below" },
+  { command: "mute", description: "Pause gap alerts for 1 hour" },
+  { command: "quiet", description: "Quiet hours: /quiet 22-7" },
+  { command: "digest", description: "Pre-open digest on or off" },
+  { command: "weekend", description: "Weekend Signal messages on or off" },
+  { command: "wallet", description: "Alert on what a wallet holds, read only" },
+  { command: "stop", description: "Turn one alert off, or delete everything" },
+  { command: "help", description: "All commands" },
+];
