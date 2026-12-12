@@ -4,13 +4,11 @@ import { cn } from "@/lib/utils";
 interface Mark {
   bg: string;
   icon?: string;
-  color?: string;
   src?: string;
   fit?: number;
 }
 
-const FAVICON = (domain: string) => `https://www.google.com/s2/favicons?domain=${domain}&sz=256`;
-const SSGA = "https://www.ssga.com/apple-touch-icon.png";
+const SSGA = "/logos/ssga.png";
 const INK = "#1c1c22";
 
 const MARKS: Record<string, Mark> = {
@@ -18,19 +16,19 @@ const MARKS: Record<string, Mark> = {
   AAPL: { bg: INK, icon: "apple" },
   TSLA: { bg: "#CC0000", icon: "tesla" },
   AMD: { bg: INK, icon: "amd" },
-  GOOGL: { bg: "#ffffff", icon: "google", color: "4285F4" },
+  GOOGL: { bg: "#ffffff", icon: "google" },
   SPCX: { bg: INK, icon: "spacex" },
   AXP: { bg: "#006FCF", icon: "americanexpress" },
   PLTR: { bg: INK, icon: "palantir" },
-  META: { bg: "#ffffff", icon: "meta", color: "0467DF" },
-  AMZN: { bg: "#ffffff", src: "https://upload.wikimedia.org/wikipedia/commons/4/4a/Amazon_icon.svg", fit: 0.62 },
-  MU: { bg: "#ffffff", src: FAVICON("micron.com"), fit: 0.66 },
-  QQQ: { bg: "#ffffff", src: FAVICON("invesco.com"), fit: 0.7 },
-  GME: { bg: "#000000", src: FAVICON("gamestop.com"), fit: 1 },
-  MSTR: { bg: "#FF6C0E", src: FAVICON("strategy.com"), fit: 1 },
+  META: { bg: "#ffffff", icon: "meta" },
+  AMZN: { bg: "#ffffff", src: "/logos/amazon.svg", fit: 0.62 },
+  MU: { bg: "#ffffff", src: "/logos/micron.png", fit: 0.66 },
+  QQQ: { bg: "#ffffff", src: "/logos/invesco.png", fit: 0.7 },
+  GME: { bg: "#000000", src: "/logos/gamestop.png", fit: 1 },
+  MSTR: { bg: "#FF6C0E", src: "/logos/strategy.png", fit: 1 },
   SPY: { bg: "#1d3c34", src: SSGA, fit: 1 },
   GLD: { bg: "#1d3c34", src: SSGA, fit: 1 },
-  CRCL: { bg: "#ffffff", src: "https://cdn.prod.website-files.com/668c08d1b8a9330bd1d786ad/669a20df8ac2810a6dd50e67_favicon-256.svg", fit: 0.74 },
+  CRCL: { bg: "#ffffff", src: "/logos/circle.svg", fit: 0.74 },
 };
 
 export interface LogoMark {
@@ -42,7 +40,7 @@ export interface LogoMark {
 export function logoMark(ticker: string, image?: string | null): LogoMark {
   const mark = MARKS[ticker];
   if (!mark) return { src: image ?? null, bg: "#24242c", fit: 1 };
-  if (mark.icon) return { src: `https://cdn.simpleicons.org/${mark.icon}/${mark.color ?? "ffffff"}`, bg: mark.bg, fit: 0.54 };
+  if (mark.icon) return { src: `/logos/${mark.icon}.svg`, bg: mark.bg, fit: 0.54 };
   return { src: mark.src ?? null, bg: mark.bg, fit: mark.fit ?? 1 };
 }
 

@@ -76,7 +76,18 @@ export function hasMonoFont(fonts: readonly CardFont[]): boolean {
   return fonts.some((font) => font.name === "Geist Mono");
 }
 
+const LOCAL_LOGO = /^\/logos\/[a-z0-9-]+\.(svg|png)$/;
+
+async function localImage(src: string): Promise<string | null> {
+  const match = LOCAL_LOGO.exec(src);
+  if (!match) return null;
+  const bytes = await readFile(join(process.cwd(), "public", src));
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_LOGO_BYTES) return null;
+  return `data:${match[1] === "svg" ? "image/svg+xml" : "image/png"};base64,${bytes.toString("base64")}`;
+}
+
 async function fetchImage(src: string): Promise<string | null> {
+  if (src.startsWith("/logos/")) return localImage(src).catch(() => null);
   if (!src.startsWith("https://")) return null;
   const response = await fetch(src, { signal: AbortSignal.timeout(LOGO_TIMEOUT_MS), redirect: "follow" });
   if (!response.ok) return null;
