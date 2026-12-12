@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { usePrivyBridge } from "@/components/wallet/privy-store";
 import "@/components/wallet/wallet-connect.css";
 import { shortMint } from "@/lib/format";
+import { WalletAvatar } from "./avatar";
 import { Icon } from "./icons";
 import { openWallet, setWalletModalOpen, useWalletModalOpen, walletReturn } from "./stores";
 import { toast } from "./toast";
@@ -117,7 +118,7 @@ export function WalletConnect() {
   return (
     <>
       <button type="button" className="wallet" onClick={openWallet} aria-haspopup="dialog" aria-busy={connecting}>
-        <Icon name="wallet" />
+        {connected && address ? <WalletAvatar seed={address} size={18} /> : <Icon name="wallet" />}
         {connecting ? "Connecting" : connected && address ? shortMint(address) : "Connect wallet"}
       </button>
       {host && createPortal(
@@ -132,23 +133,27 @@ export function WalletConnect() {
           {connected && address ? (
             <div className="wm-acct">
               <div className="wm-id">
-                {wallet && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={wallet.adapter.icon} alt="" width={32} height={32} />
-                )}
+                <span className="wm-av">
+                  <WalletAvatar seed={address} size={44} />
+                  {wallet && !isPrivy && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={wallet.adapter.icon} alt="" width={16} height={16} />
+                  )}
+                </span>
                 <div className="wm-id-t">
                   <b>{isPrivy ? privy?.email || "Email wallet" : wallet?.adapter.name}</b>
-                  <span title={address} aria-label={`Address ${address}`}>{shortMint(address)}</span>
+                  <button
+                    type="button"
+                    className={`wm-addr${copied ? " ok" : ""}`}
+                    aria-label={copied ? "Address copied" : `Copy address ${address}`}
+                    title={address}
+                    onClick={() => copyAddress(address)}
+                  >
+                    {shortMint(address)}
+                    <Icon name={copied ? "check" : "copy"} />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className={`wm-copy${copied ? " ok" : ""}`}
-                  aria-label={copied ? "Address copied" : `Copy address ${address}`}
-                  title={address}
-                  onClick={() => copyAddress(address)}
-                >
-                  <Icon name={copied ? "check" : "copy"} />
-                </button>
+                <span className="wm-tag">{isPrivy ? "Email wallet" : "Wallet"} · Solana</span>
               </div>
               <div className="wm-act">
                 <Link href="/holdings" onClick={() => setOpen(false)}>
@@ -159,22 +164,28 @@ export function WalletConnect() {
                   <Icon name="external" />
                   Solscan
                 </a>
-                <button
-                  type="button"
-                  className="wm-out"
-                  onClick={() => {
-                    stopAuto.current = true;
-                    const logout = privy?.authenticated ? privy.logout : undefined;
-                    disconnect()
-                      .catch(() => {})
-                      .finally(() => logout?.().catch(() => {}));
-                    close();
-                  }}
-                >
-                  <Icon name="logout" />
-                  Disconnect
-                </button>
+                {isPrivy && privy?.exportWallet && (
+                  <button type="button" onClick={() => privy.exportWallet?.(address)}>
+                    <Icon name="key" />
+                    Export key
+                  </button>
+                )}
               </div>
+              <button
+                type="button"
+                className="wm-out"
+                onClick={() => {
+                  stopAuto.current = true;
+                  const logout = privy?.authenticated ? privy.logout : undefined;
+                  disconnect()
+                    .catch(() => {})
+                    .finally(() => logout?.().catch(() => {}));
+                  close();
+                }}
+              >
+                <Icon name="logout" />
+                {isPrivy ? "Sign out" : "Disconnect"}
+              </button>
             </div>
           ) : privy ? null : (
             <>
@@ -217,7 +228,7 @@ export function WalletConnect() {
           <ul className="wm-f">
             <li>Parallax reads your address, never your keys.</li>
             <li>Every trade opens in your wallet for you to approve.</li>
-            <li>{privy ? "Email login creates a wallet only you control." : "No account, no email, no sign-up."}</li>
+            <li>{privy ? "Email wallets are yours: export the key any time." : "No account, no email, no sign-up."}</li>
           </ul>
           <Link className="wm-terms" href="/terms" onClick={() => setOpen(false)}>
             Terms and risks

@@ -1,7 +1,7 @@
 "use client";
 
 import { PrivyProvider, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
-import { toSolanaWalletConnectors, useStandardWallets } from "@privy-io/react-auth/solana";
+import { toSolanaWalletConnectors, useExportWallet, useStandardWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { getWallets } from "@wallet-standard/app";
 import { useEffect } from "react";
@@ -30,6 +30,7 @@ const CONFIG: PrivyClientConfig = {
 function Bridge() {
   const { ready, authenticated, user, login, logout } = usePrivy();
   const { wallets } = useStandardWallets();
+  const { exportWallet } = useExportWallet();
   const embedded = wallets.find((w) => "privy:" in w.features);
   const accounts = embedded?.accounts.length ?? 0;
   const walletReady = Boolean(embedded && authenticated && accounts > 0);
@@ -45,8 +46,8 @@ function Bridge() {
   const walletName = external ?? (walletReady && embedded ? embedded.name : null);
 
   useEffect(() => {
-    setPrivyBridge({ ready, authenticated, email, walletReady, walletName, embedded: !external, login: () => login(), logout });
-  }, [ready, authenticated, email, walletReady, walletName, external, login, logout]);
+    setPrivyBridge({ ready, authenticated, email, walletReady, walletName, embedded: !external, login: () => login(), logout, exportWallet: (address: string) => void exportWallet({ address }).catch(() => {}) });
+  }, [ready, authenticated, email, walletReady, walletName, external, login, logout, exportWallet]);
 
   useEffect(() => () => setPrivyBridge(null), []);
 

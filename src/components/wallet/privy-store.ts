@@ -11,6 +11,7 @@ export type PrivyBridge = {
   embedded: boolean;
   login: () => void;
   logout: () => Promise<void>;
+  exportWallet?: (address: string) => void;
 };
 
 let state: PrivyBridge | null = null;
