@@ -33,10 +33,10 @@ export function Hero({ data }: { data: LandingData }) {
               <HeroClock nextOpenAt={data.market.nextOpenAt} serverNow={data.now} />
             </span>
             <h1 className="in" style={order(1)}>
-              Every stock, <HeroH1Logo marks={marks} />
+              The ultimate terminal <HeroH1Logo marks={marks} />
               <br />
               <span className="tw">
-                seen twice.
+                for stocks on Solana.
                 <svg className="scrib go" id="tw" viewBox="0 0 300 20" preserveAspectRatio="none" style={{ "--dl": "900ms", "--dur": "800ms" } as CSSProperties} aria-hidden>
                   <path pathLength={1} d="M4 13 C 60 6, 120 5, 180 8 S 270 14, 296 6" />
                   <path pathLength={1} style={{ animationDelay: "1500ms" }} d="M30 17 C 100 12, 190 12, 262 15" />

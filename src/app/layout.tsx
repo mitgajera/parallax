@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   openGraph: { type: "website", siteName: "Parallax" },
   twitter: { card: "summary_large_image" },
-  title: { default: "Parallax", template: "%s · Parallax" },
-  description: "See the gap between tokenized and real. Every tokenized stock on Solana, priced against the real market, honest about when the gap is tradable.",
+  title: { default: "Parallax | The ultimate terminal for stocks on Solana", template: "Parallax | %s" },
+  description: "The ultimate terminal for stocks on Solana. Every tokenized stock, ETF and commodity priced against the real share, honest about when a gap is tradable.",
 };
 
 export const viewport: Viewport = {

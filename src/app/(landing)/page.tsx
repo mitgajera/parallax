@@ -15,9 +15,9 @@ import { loadLanding } from "@/lib/queries/load-landing";
 import { pageMetadata } from "@/lib/share/metadata";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Parallax · Every stock, seen twice",
+  title: "Parallax | The ultimate terminal for stocks on Solana",
   absoluteTitle: true,
-  description: "Every tokenized stock on Solana, priced against the real share. Market-session aware and netted for costs.",
+  description: "Every tokenized stock, ETF and commodity on Solana, priced against the real share. Market-session aware and netted for costs.",
   path: "/",
 });
 

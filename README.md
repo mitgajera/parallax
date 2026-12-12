@@ -1,6 +1,6 @@
 # Parallax
 
-**Every stock, seen twice.** The live terminal for tokenized stocks on Solana: each token priced against the real share, every issuer side by side, and an honest answer to "can I actually trade this gap?"
+**The ultimate terminal for stocks on Solana.** The live terminal for tokenized stocks on Solana: each token priced against the real share, every issuer side by side, and an honest answer to "can I actually trade this gap?"
 
 **Live:** https://parallax-v1.vercel.app
 
