@@ -1,55 +1,60 @@
 import { connection } from "next/server";
+import { groupByAsset } from "@/components/board/board-model";
+import { toCompany } from "@/components/board/markets-model";
 import { loadBoard } from "@/lib/queries/load-board";
-import type { BoardRow } from "@/lib/queries/board";
-import { loadOpportunities } from "@/lib/queries/load-opportunities";
+import { loadGapSeries, loadOpportunities } from "@/lib/queries/load-opportunities";
 import { loadMarketSessions } from "@/lib/queries/session";
 import { imageForAsset, imageForMint } from "@/lib/token-images";
-import { verdictView } from "@/lib/verdict";
-import { type DriftEntry, OpportunitiesView } from "./opportunities-view";
-
-const LIQUID_GROUP_USD = 25_000;
-const DRIFT_LIMIT = 6;
-
-function widestDrift(rows: readonly BoardRow[]): DriftEntry[] {
-  const byAsset = new Map<string, BoardRow[]>();
-  for (const row of rows) byAsset.set(row.rwaId, [...(byAsset.get(row.rwaId) ?? []), row]);
-  const entries: DriftEntry[] = [];
-  for (const list of byAsset.values()) {
-    const tokens = [...list].sort((a, b) => (b.liquidityUsd ?? -1) - (a.liquidityUsd ?? -1));
-    const tradable = tokens.filter((t) => verdictView(t).tradable && t.gapPct !== null).sort((a, b) => Math.abs(b.gapPct!) - Math.abs(a.gapPct!));
-    const best = tradable[0] ?? tokens[0];
-    const liquidityUsd = tokens.reduce((sum, t) => sum + (t.liquidityUsd ?? 0), 0);
-    const gapPct = best.driftReason === "implausible_gap" || best.listedAs ? null : best.gapPct;
-    if (liquidityUsd < LIQUID_GROUP_USD || gapPct === null) continue;
-    entries.push({
-      rwaId: best.rwaId,
-      name: best.assetName,
-      ticker: best.ticker,
-      image: tokens.find((t) => t.image)?.image ?? imageForAsset(best.rwaId),
-      liquidityUsd,
-      gapPct,
-      tradable: tradable.length > 0,
-    });
-  }
-  return entries.sort((a, b) => Math.abs(b.gapPct) - Math.abs(a.gapPct)).slice(0, DRIFT_LIMIT);
-}
+import { sparkMints, widestDrift } from "./drift-model";
+import { OpportunitiesView } from "./opportunities-view";
 
 export async function OpportunitiesBody() {
   await connection();
   const [load, sessions, board] = await Promise.all([loadOpportunities(), loadMarketSessions(), loadBoard()]);
   const images: Record<string, string | null> = {};
   if (load.status === "ok") for (const row of load.rows) images[row.mint] = imageForMint(row.mint) ?? imageForAsset(row.rwaId);
+  const drift =
+    board.status === "ok"
+      ? widestDrift(groupByAsset(board.rows).map(toCompany), Infinity).map((entry) => ({ ...entry, image: entry.image ?? imageForAsset(entry.rwaId) }))
+      : null;
+  const series = drift ? await loadGapSeries(sparkMints(drift), board.now) : null;
 
   return (
-    <OpportunitiesView
-      status={load.status}
-      rows={load.status === "ok" ? load.rows : []}
-      serverNow={load.now}
-      equities={sessions?.equities ?? null}
-      commodities={sessions?.commodities ?? null}
-      drift={board.status === "ok" ? widestDrift(board.rows) : []}
-      images={images}
-    />
+    <>
+      <OpportunitiesView
+        status={load.status}
+        rows={load.status === "ok" ? load.rows : []}
+        serverNow={load.now}
+        equities={sessions?.equities ?? null}
+        commodities={sessions?.commodities ?? null}
+        drift={drift}
+        series={series}
+        images={images}
+      />
+    </>
+  );
+}
+
+function SkeletonRows({ count }: { count: number }) {
+  return (
+    <div className="table" aria-hidden>
+      <div className="th dt" />
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="dt drow">
+          <span className="co">
+            <span className="sk" style={{ height: 30, width: 30, borderRadius: 999, flex: "none" }} />
+            <span className="sk" style={{ height: 14, width: "60%" }} />
+          </span>
+          <span className="sk c-real" style={{ height: 14 }} />
+          <span className="sk c-tok" style={{ height: 14 }} />
+          <span className="sk" style={{ height: 26 }} />
+          <span className="sk c-spark" style={{ height: 26 }} />
+          <span className="c-iss" />
+          <span className="sk c-liq" style={{ height: 14 }} />
+          <span className="sk" style={{ height: 28 }} />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -71,13 +76,10 @@ export function OpportunitiesSkeleton() {
       <div className="bar" aria-hidden>
         <span className="sk" style={{ height: 36, width: 260 }} />
       </div>
-      <div className="table" aria-hidden>
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} style={{ padding: "14px 16px", borderTop: index ? "1px solid var(--hair)" : 0 }}>
-            <span className="sk" style={{ height: 28 }} />
-          </div>
-        ))}
+      <div className="mst" aria-hidden>
+        <span className="sk" style={{ height: 16, width: 220 }} />
       </div>
+      <SkeletonRows count={8} />
     </div>
   );
 }

@@ -8,22 +8,13 @@ import { isOpenAt } from "@/components/app/market-card";
 import { usePageShortcuts } from "@/components/app/page-keys";
 import { Roll } from "@/components/app/roll";
 import { useNow } from "@/components/app/stores";
+import type { PackedSeries } from "@/components/board/gap-chart-geometry";
 import type { SessionState } from "@/lib/domain/types";
 import { LADDER_SIZES_USD, type LadderRow, MIN_ACTIONABLE_NET_PCT, type Opportunity } from "@/lib/trade/types";
 import { Dropdown, nb, Retry, Seg } from "./controls";
+import { bySide, DRIFT_LIMIT, type DriftEntry, gapSide, type Side, sideCounts } from "./drift-model";
+import { DriftTable } from "./drift-table";
 import { isActionable, ladderRowAt, segmentBox, sortedLadder, tradeHref, waterfallScale, waterfallSegments } from "./opportunity-model";
-
-export interface DriftEntry {
-  rwaId: string;
-  name: string;
-  ticker: string;
-  image: string | null;
-  liquidityUsd: number;
-  gapPct: number;
-  tradable: boolean;
-}
-
-type Side = "all" | Opportunity["side"];
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const MIN_NETS = [0.1, 0.25, 0.5, 1].filter((v) => v >= MIN_ACTIONABLE_NET_PCT);
@@ -177,6 +168,49 @@ function OpportunityRow({
   );
 }
 
+function MarketStrip({ equities, now }: { equities: SessionState | null; now: number }) {
+  if (!equities) {
+    return (
+      <div className="mst" role="status">
+        <span className="mst-d" aria-hidden />
+        <span className="mst-t">
+          <b>NYSE status unavailable</b>
+          <span>Gaps below are not tradable until it is known.</span>
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="mst" role="status">
+      <span className="mst-d" aria-hidden />
+      <span className="mst-t">
+        <b>NYSE closed</b>
+        <span>Drift only, nothing is tradable</span>
+      </span>
+      <span className="mst-cd">
+        <b className="mono">
+          <Roll value={nb(dur(equities.nextOpenAt - now))} />
+        </b>
+        <span>
+          to open · {ET.format(equities.nextOpenAt)} ET{equities.closedReason ? ` · ${equities.closedReason}` : ""}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+const sideLabel = (side: Side, text: string) =>
+  side === "all" ? (
+    text
+  ) : (
+    <>
+      <span className={side === "buy_token" ? "down" : "up"} aria-hidden>
+        {side === "buy_token" ? "▼" : "▲"}
+      </span>
+      {text}
+    </>
+  );
+
 export function OpportunitiesView({
   status,
   rows,
@@ -184,6 +218,7 @@ export function OpportunitiesView({
   equities,
   commodities,
   drift,
+  series,
   images,
 }: {
   status: "ok" | "error";
@@ -191,7 +226,8 @@ export function OpportunitiesView({
   serverNow: number;
   equities: SessionState | null;
   commodities: SessionState | null;
-  drift: DriftEntry[];
+  drift: DriftEntry[] | null;
+  series: Record<string, PackedSeries> | null;
   images: Record<string, string | null>;
 }) {
   const now = useNow(serverNow);
@@ -205,8 +241,14 @@ export function OpportunitiesView({
   ]);
 
   const open = equities ? isOpenAt(equities, now) : false;
-  const list = rows
-    .filter((o) => side === "all" || o.side === side)
+  const showOpps = open || rows.length > 0 || status === "error";
+  const gaps = drift ?? [];
+  const driftShown = bySide(gaps, side, (e) => gapSide(e.gap)).slice(0, DRIFT_LIMIT);
+  const counts = showOpps ? sideCounts(rows, (o) => o.side) : sideCounts(gaps, (e) => gapSide(e.gap));
+  const widest = gaps[0] ?? null;
+  const overOne = gaps.filter((e) => Math.abs(e.gap) >= 1).length;
+
+  const list = bySide(rows, side, (o) => o.side)
     .map((o) => ({ o, row: ladderRowAt(sortedLadder(o.ladder), size) }))
     .filter((entry): entry is { o: Opportunity; row: LadderRow } => isActionable(entry.row, minNet))
     .sort((a, b) => b.row.netPct - a.row.netPct);
@@ -217,12 +259,6 @@ export function OpportunitiesView({
       if (!next.delete(mint)) next.add(mint);
       return next;
     });
-
-  const nyse: [string, string, string] = !equities
-    ? ["NYSE", "–", "Market status unavailable"]
-    : open
-      ? ["NYSE closes in", equities.nextCloseAt ? dur(equities.nextCloseAt - now) : "Open", "Gaps tradable now"]
-      : ["NYSE opens in", dur(equities.nextOpenAt - now), `${ET.format(equities.nextOpenAt)} ET · ${equities.closedReason ?? "closed"}`];
 
   const gold = !commodities
     ? { value: "–", sub: "Status unavailable" }
@@ -246,31 +282,16 @@ export function OpportunitiesView({
           <b>
             No opportunity clears {minNet.toFixed(2)}% net at {compactUsd(size)}.
           </b>
-          <span>Lower the minimum or try a smaller size.</span>
+          <span>Lower the minimum, try a smaller size or another direction.</span>
         </div>
       );
-    } else if (open || !equities) {
+    } else {
       empty = (
         <div className="oe">
           {CLOCK}
           <span className="oe-t">
             <b>No gap clears {MIN_ACTIONABLE_NET_PCT.toFixed(2)}% net right now.</b>
             <span>Rechecked every few minutes.</span>
-          </span>
-          <AlertLink />
-        </div>
-      );
-    } else {
-      empty = (
-        <div className="oe" role="status">
-          {CLOCK}
-          <span className="oe-t">
-            <b>NYSE is closed. Nothing is tradable.</b>
-            <span>Gaps below are drift, not opportunities.</span>
-          </span>
-          <span className="oe-cd mono">
-            <Roll value={nb(dur(equities.nextOpenAt - now))} />
-            <small>to the open · {ET.format(equities.nextOpenAt)} ET</small>
           </span>
           <AlertLink />
         </div>
@@ -283,27 +304,42 @@ export function OpportunitiesView({
       <section className="kpis" aria-label="Summary">
         <div className="kpi">
           <small>Live opportunities</small>
-          <b>
-            <Roll value={String(rows.length)} />
-          </b>
-          <span>{status !== "ok" ? "Couldn't load" : open ? "Best net first" : "Market closed"}</span>
+          <b>{status === "ok" ? <Roll value={String(rows.length)} /> : <span className="na">–</span>}</b>
+          <span>{status !== "ok" ? "Couldn't load" : open ? "Netted after costs" : "NYSE closed"}</span>
         </div>
+        {open && equities ? (
+          <div className="kpi">
+            <small>NYSE closes in</small>
+            <b>{equities.nextCloseAt ? <Roll value={nb(dur(equities.nextCloseAt - now))} /> : <span className="na">–</span>}</b>
+            <span>Gaps tradable now</span>
+          </div>
+        ) : (
+          <div className={`kpi${widest ? (isUp(widest.gap) ? " up" : " down") : ""}`}>
+            <small>{widest ? `Widest drift · ${widest.ticker}` : "Widest drift"}</small>
+            <b>
+              {widest ? (
+                <>
+                  <span className="kar" aria-hidden>
+                    {isUp(widest.gap) ? "▲" : "▼"}
+                  </span>
+                  <Roll value={pct(widest.gap)} />
+                </>
+              ) : (
+                <span className="na">–</span>
+              )}
+            </b>
+            <span>{widest ? `${widest.name} · not tradable` : drift === null ? "Prices unavailable" : "No liquid company priced"}</span>
+          </div>
+        )}
         <div className="kpi">
-          <small>{nyse[0]}</small>
-          <b>{nyse[1] === "–" ? <span className="na">–</span> : <Roll value={nb(nyse[1])} />}</b>
-          <span>{nyse[2]}</span>
+          <small>{open ? "Gaps ±1% or wider" : "Drifting ±1% or more"}</small>
+          <b>{drift === null ? <span className="na">–</span> : <Roll value={String(overOne)} />}</b>
+          <span>{drift === null ? "Prices unavailable" : `of ${gaps.length} liquid companies`}</span>
         </div>
         <div className="kpi">
           <small>Gold session</small>
           <b className="say">{gold.value === "–" ? <span className="na">–</span> : gold.value}</b>
           <span>{gold.sub}</span>
-        </div>
-        <div className="kpi">
-          <small>Listing threshold</small>
-          <b>
-            <Roll value={`${MIN_ACTIONABLE_NET_PCT.toFixed(2)}%`} />
-          </b>
-          <span>Net, after costs</span>
         </div>
       </section>
 
@@ -311,100 +347,61 @@ export function OpportunitiesView({
         <Seg
           label="Direction"
           items={[
-            { key: "all", label: "All", count: rows.length },
-            {
-              key: "buy_token",
-              label: (
-                <>
-                  <span className="down" aria-hidden>
-                    ▼
-                  </span>
-                  Buy below
-                </>
-              ),
-              count: rows.filter((o) => o.side === "buy_token").length,
-            },
-            {
-              key: "sell_token",
-              label: (
-                <>
-                  <span className="up" aria-hidden>
-                    ▲
-                  </span>
-                  Sell above
-                </>
-              ),
-              count: rows.filter((o) => o.side === "sell_token").length,
-            },
+            { key: "all" as const, label: sideLabel("all", "All"), count: counts.all },
+            { key: "buy_token" as const, label: sideLabel("buy_token", "Buy below"), count: counts.buy_token },
+            { key: "sell_token" as const, label: sideLabel("sell_token", "Sell above"), count: counts.sell_token },
           ]}
           value={side}
           onChange={setSide}
         />
-        <div className="tools">
-          <Dropdown label="Min net" options={MIN_NETS.map((v) => [v, `≥ ${v.toFixed(2)}%`] as const)} value={minNet} onChange={setMinNet} />
-          <Dropdown label="Size" options={LADDER_SIZES_USD.map((v) => [v as number, compactUsd(v)] as const)} value={size} onChange={setSize} />
-        </div>
-      </div>
-
-      <div className={`table${list.length ? "" : " none"}`} role="region" aria-label="Opportunities">
-        <div className="th ot" aria-hidden>
-          <span>Asset</span>
-          <span className="c-dir">Direction</span>
-          <span className="r c-gross">Gross gap</span>
-          <span className="r c-cost">Est. costs</span>
-          <span className="r">Net edge</span>
-          <span className="r c-max">Max size</span>
-          <span className="c-iss">Issuer</span>
-          <span />
-          <span className="c-chev" />
-        </div>
-        <div aria-live="polite">
-          {list.length
-            ? list.map(({ o, row }, index) => (
-                <OpportunityRow
-                  key={o.mint}
-                  opportunity={o}
-                  row={row}
-                  size={size}
-                  index={index}
-                  image={images[o.mint] ?? null}
-                  expanded={expanded.has(o.mint)}
-                  onToggle={() => toggle(o.mint)}
-                />
-              ))
-            : empty}
-        </div>
-      </div>
-
-      {drift.length > 0 && (
-        <section className="dft" aria-labelledby="driftH">
-          <h2 id="driftH">
-            {open ? "Widest gaps now" : "Widest drift"}
-            <span>{open ? "Gross, before costs" : "Not tradable"}</span>
-          </h2>
-          <div className="dl">
-            {drift.map((g, i) => {
-              const up = isUp(g.gapPct);
-              const tradable = open && g.tradable;
-              return (
-                <Link className="dc" key={g.rwaId} href={`/asset/${encodeURIComponent(g.rwaId)}`} style={{ "--i": i } as CSSProperties}>
-                  <Logo ticker={g.ticker} image={g.image} size={28} />
-                  <span className="nm">
-                    <b>{g.name}</b>
-                    <em>
-                      {g.ticker} · {compactUsd(g.liquidityUsd)}
-                    </em>
-                  </span>
-                  <span className={`gp ${up ? "up" : "down"}${tradable ? "" : " drift"}`}>
-                    <span aria-hidden>{up ? "▲" : "▼"}</span> <Roll value={pct(g.gapPct)} />
-                    <span className="sr">{tradable ? ", tradable" : ", drift, not tradable"}</span>
-                  </span>
-                </Link>
-              );
-            })}
+        {showOpps && (
+          <div className="tools">
+            <Dropdown label="Min net" options={MIN_NETS.map((v) => [v, `≥ ${v.toFixed(2)}%`] as const)} value={minNet} onChange={setMinNet} />
+            <Dropdown label="Size" options={LADDER_SIZES_USD.map((v) => [v as number, compactUsd(v)] as const)} value={size} onChange={setSize} />
           </div>
-        </section>
+        )}
+      </div>
+
+      {showOpps && (
+        <div className={`table${list.length ? "" : " none"}`} role="region" aria-label="Opportunities">
+          <div className="th ot" aria-hidden>
+            <span>Asset</span>
+            <span className="c-dir">Direction</span>
+            <span className="r c-gross">Gross gap</span>
+            <span className="r c-cost">Est. costs</span>
+            <span className="r">Net edge</span>
+            <span className="r c-max">Max size</span>
+            <span className="c-iss">Issuer</span>
+            <span />
+            <span className="c-chev" />
+          </div>
+          <div aria-live="polite">
+            {list.length
+              ? list.map(({ o, row }, index) => (
+                  <OpportunityRow
+                    key={o.mint}
+                    opportunity={o}
+                    row={row}
+                    size={size}
+                    index={index}
+                    image={images[o.mint] ?? null}
+                    expanded={expanded.has(o.mint)}
+                    onToggle={() => toggle(o.mint)}
+                  />
+                ))
+              : empty}
+          </div>
+        </div>
       )}
+
+      <section className="dft" aria-labelledby="driftH">
+        {!open && <MarketStrip equities={equities} now={now} />}
+        <h2 className="sh" id="driftH">
+          {open ? "Widest gaps now" : "Widest drift right now"}
+          <span>{open ? "Gross, before costs" : "Not tradable · liquid only"}</span>
+        </h2>
+        <DriftTable entries={driftShown} status={drift === null ? "error" : "ok"} series={series} side={side} open={open} now={serverNow} />
+      </section>
     </>
   );
 }
