@@ -1,11 +1,11 @@
 "use client";
 
-import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
+import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { PRIVY_WALLET_NAME, usePrivyBridge } from "@/components/wallet/privy-store";
+import { usePrivyBridge } from "@/components/wallet/privy-store";
 import "@/components/wallet/wallet-connect.css";
 import { shortMint } from "@/lib/format";
 import { Icon } from "./icons";
@@ -18,8 +18,6 @@ const INSTALL = [
   ["Backpack", "https://backpack.app", "backpack.app"],
 ] as const;
 
-const PRIVY_NAME = PRIVY_WALLET_NAME as WalletName;
-
 const noop = () => () => {};
 
 export function WalletConnect() {
@@ -29,14 +27,15 @@ export function WalletConnect() {
   const open = useWalletModalOpen();
   const setOpen = setWalletModalOpen;
   const requested = useRef(false);
-  const privyPending = useRef(false);
   const box = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
 
   const ready = wallets.filter(
-    (w) => w.adapter.name !== PRIVY_NAME && (w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable),
+    (w) => (w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable),
   );
-  const privyAdapter = privy?.walletReady ? wallets.find((w) => w.adapter.name === PRIVY_NAME) : undefined;
+  const targetName = privy?.authenticated && privy.walletName ? privy.walletName.toLowerCase() : null;
+  const privyAdapter = targetName ? wallets.find((w) => w.adapter.name.toLowerCase() === targetName) : undefined;
+  const stopAuto = useRef(false);
 
   useEffect(() => {
     if (!requested.current || !wallet || connected || connecting) return;
@@ -47,15 +46,28 @@ export function WalletConnect() {
   }, [wallet, connected, connecting, connect]);
 
   useEffect(() => {
-    if (!privyPending.current || !privyAdapter || connecting) return;
-    privyPending.current = false;
-    if (wallet?.adapter.name === PRIVY_NAME) {
-      if (!connected) connect().then(() => setWalletModalOpen(false)).catch(() => toast("Connection cancelled"));
-    } else {
-      requested.current = true;
-      select(PRIVY_NAME);
-    }
+    if (!privyAdapter || connected || connecting || stopAuto.current) return;
+    if (wallet?.adapter.name === privyAdapter.adapter.name) {
+      connect().then(() => setWalletModalOpen(false)).catch(() => {
+        stopAuto.current = true;
+      });
+    } else select(privyAdapter.adapter.name);
   }, [privyAdapter, wallet, connected, connecting, connect, select]);
+
+  useEffect(() => {
+    if (!open || connected || !privy) return;
+    setWalletModalOpen(false);
+    if (!privy.ready) {
+      toast("Sign-in is still loading, try again");
+      return;
+    }
+    stopAuto.current = false;
+    if (!privy.authenticated) privy.login();
+    else if (privyAdapter) {
+      if (wallet?.adapter.name === privyAdapter.adapter.name) connect().catch(() => toast("Connection cancelled"));
+      else select(privyAdapter.adapter.name);
+    } else toast("Wallet not available in this browser");
+  }, [open, connected, privy, privyAdapter, wallet, connect, select]);
 
   useEffect(() => {
     if (!open) return;
@@ -92,22 +104,6 @@ export function WalletConnect() {
     }
   }
 
-  function continueWithEmail() {
-    if (!privy) return;
-    privyPending.current = true;
-    if (privy.walletReady && privyAdapter) {
-      privyPending.current = false;
-      requested.current = true;
-      if (wallet?.adapter.name === PRIVY_NAME) {
-        requested.current = false;
-        connect().then(() => setOpen(false)).catch(() => toast("Connection cancelled"));
-      } else select(PRIVY_NAME);
-    } else if (!privy.authenticated) {
-      setOpen(false);
-      privy.login();
-    }
-  }
-
   function copyAddress(value: string) {
     navigator.clipboard?.writeText(value).then(
       () => setCopied(true),
@@ -116,8 +112,7 @@ export function WalletConnect() {
   }
 
   const address = publicKey?.toBase58();
-  const isPrivy = wallet?.adapter.name === PRIVY_NAME;
-  const emailBusy = connecting && isPrivy;
+  const isPrivy = Boolean(privy?.authenticated && privy.embedded && wallet && wallet.adapter.name === privyAdapter?.adapter.name);
 
   return (
     <>
@@ -168,7 +163,8 @@ export function WalletConnect() {
                   type="button"
                   className="wm-out"
                   onClick={() => {
-                    const logout = isPrivy ? privy?.logout : undefined;
+                    stopAuto.current = true;
+                    const logout = privy?.authenticated ? privy.logout : undefined;
                     disconnect()
                       .catch(() => {})
                       .finally(() => logout?.().catch(() => {}));
@@ -180,26 +176,8 @@ export function WalletConnect() {
                 </button>
               </div>
             </div>
-          ) : (
+          ) : privy ? null : (
             <>
-              {privy && (
-                <div className="wm-l wm-mail">
-                  <button
-                    type="button"
-                    className={`wm-w${emailBusy ? " busy" : ""}`}
-                    style={{ "--i": 0 } as CSSProperties}
-                    disabled={!privy.ready}
-                    onClick={continueWithEmail}
-                  >
-                    <i className="wm-ico" aria-hidden>
-                      <Icon name="mail" />
-                    </i>
-                    <span>Continue with email</span>
-                    <em>{emailBusy ? "Opening" : privy.authenticated ? "Signed in" : "No wallet needed"}</em>
-                  </button>
-                </div>
-              )}
-              {privy && <p className="wm-or">{ready.length ? "Or use a wallet" : "Or install a wallet"}</p>}
               {ready.length ? (
                 <div className="wm-l">
                   {ready.map((w, i) => (
@@ -207,7 +185,7 @@ export function WalletConnect() {
                       key={w.adapter.name}
                       type="button"
                       className={`wm-w${connecting && wallet?.adapter.name === w.adapter.name ? " busy" : ""}`}
-                      style={{ "--i": privy ? i + 1 : i } as CSSProperties}
+                      style={{ "--i": i } as CSSProperties}
                       onClick={() => {
                         requested.current = true;
                         if (wallet?.adapter.name === w.adapter.name && !connected) {

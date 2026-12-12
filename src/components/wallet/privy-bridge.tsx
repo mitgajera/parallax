@@ -1,7 +1,7 @@
 "use client";
 
 import { PrivyProvider, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
-import { useStandardWallets } from "@privy-io/react-auth/solana";
+import { toSolanaWalletConnectors, useStandardWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { getWallets } from "@wallet-standard/app";
 import { useEffect } from "react";
@@ -10,13 +10,13 @@ import { PRIVY_APP_ID, setPrivyBridge } from "./privy-store";
 const RPC_URL = process.env.NEXT_PUBLIC_SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
 
 const CONFIG: PrivyClientConfig = {
-  loginMethods: ["email", "google"],
+  loginMethods: ["email", "google", "wallet"],
   appearance: { theme: "dark", walletChainType: "solana-only", showWalletLoginFirst: false },
   embeddedWallets: {
     ethereum: { createOnLogin: "off" },
     solana: { createOnLogin: "users-without-wallets" },
   },
-  externalWallets: { disableAllExternalWallets: true, walletConnect: { enabled: false } },
+  externalWallets: { solana: { connectors: toSolanaWalletConnectors({ shouldAutoConnect: false }) }, walletConnect: { enabled: false } },
   solana: {
     rpcs: {
       "solana:mainnet": {
@@ -40,10 +40,13 @@ function Bridge() {
   }, [embedded, walletReady]);
 
   const email = user?.email?.address ?? user?.google?.email ?? null;
+  const linked = user?.wallet ?? null;
+  const external = linked && linked.walletClientType !== "privy" ? linked.walletClientType ?? null : null;
+  const walletName = external ?? (walletReady && embedded ? embedded.name : null);
 
   useEffect(() => {
-    setPrivyBridge({ ready, authenticated, email, walletReady, login: () => login(), logout });
-  }, [ready, authenticated, email, walletReady, login, logout]);
+    setPrivyBridge({ ready, authenticated, email, walletReady, walletName, embedded: !external, login: () => login(), logout });
+  }, [ready, authenticated, email, walletReady, walletName, external, login, logout]);
 
   useEffect(() => () => setPrivyBridge(null), []);
 
