@@ -22,6 +22,7 @@ export type SyncOutcome =
 
 export interface WebhookAdmin {
   list(): Promise<HeliusWebhook[]>;
+  get(webhookId: string): Promise<HeliusWebhook>;
   sync(target: WebhookTarget): Promise<SyncOutcome>;
 }
 
@@ -52,10 +53,16 @@ export function createWebhookAdmin(apiKey: string, fetchImpl: typeof fetch = fet
     return heliusRequest({ operation: "listWebhooks", url: url(""), schema: webhookListSchema, fetchImpl });
   }
 
+  // The list view omits accountAddresses, so read the webhook itself to compare addresses.
+  function get(webhookId: string): Promise<HeliusWebhook> {
+    return heliusRequest({ operation: "getWebhook", url: url(`/${encodeURIComponent(webhookId)}`), schema: webhookSchema, fetchImpl });
+  }
+
   async function sync(target: WebhookTarget): Promise<SyncOutcome> {
     const addresses = [...new Set(target.addresses)].sort().slice(0, MAX_WEBHOOK_ADDRESSES);
     const wanted = { ...target, addresses };
-    const existing = findOwnWebhook(await list(), target.webhookUrl);
+    const listed = findOwnWebhook(await list(), target.webhookUrl);
+    const existing = listed && addresses.length > 0 ? await get(listed.webhookID) : listed;
     if (addresses.length === 0) {
       if (!existing) return { action: "none", addresses: 0 };
       await heliusRequest({ operation: "deleteWebhook", url: url(`/${encodeURIComponent(existing.webhookID)}`), method: "DELETE", schema: z.unknown(), fetchImpl });
@@ -81,5 +88,5 @@ export function createWebhookAdmin(apiKey: string, fetchImpl: typeof fetch = fet
     return { action: existing ? "updated" : "created", webhookId: saved.webhookID, addresses: addresses.length };
   }
 
-  return { list, sync };
+  return { list, get, sync };
 }

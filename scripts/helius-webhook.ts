@@ -21,8 +21,10 @@ async function main() {
       if (!config) throw new Error("HELIUS_WEBHOOK_SECRET must be 32+ characters of A-Z, a-z, 0-9, _ or -");
       console.log("Sync:", await syncWalletWebhook(db, config, Date.now, { manual: true }));
     }
-    const webhooks = await createWebhookAdmin(apiKey).list();
-    const own = findOwnWebhook(webhooks, webhookUrl);
+    const admin = createWebhookAdmin(apiKey);
+    const webhooks = await admin.list();
+    const listed = findOwnWebhook(webhooks, webhookUrl);
+    const own = listed ? await admin.get(listed.webhookID) : null;
     const wallets = await verifiedWallets(db);
     const secret = heliusWebhookSecret();
     console.log({

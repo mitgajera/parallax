@@ -22,7 +22,8 @@ function fakeHelius(webhooks: HeliusWebhook[]) {
     calls.push({ method, path: url.pathname, body });
     expect(url.origin).toBe(HELIUS_API_BASE);
     expect(url.searchParams.get("api-key")).toBe(KEY);
-    if (method === "GET") return Response.json(webhooks);
+    if (method === "GET" && url.pathname === "/v0/webhooks") return Response.json(webhooks.map((hook) => ({ ...hook, accountAddresses: undefined })));
+    if (method === "GET") return Response.json(webhooks.find((hook) => url.pathname.endsWith(`/${hook.webhookID}`)) ?? null);
     if (method === "DELETE") return new Response(null, { status: 200 });
     return Response.json({ webhookID: method === "POST" ? "new-id" : url.pathname.split("/").pop(), ...body });
   });
@@ -58,13 +59,14 @@ describe("helius webhook admin", () => {
       webhookId: "hook-1",
       addresses: 2,
     });
-    expect(same.calls).toHaveLength(1);
+    expect(same.calls.map((c) => c.method + " " + c.path)).toEqual(["GET /v0/webhooks", "GET /v0/webhooks/hook-1"]);
 
     for (const drift of [ours({ accountAddresses: [A] }), ours({ authHeader: "old".repeat(12) }), ours({ authHeader: undefined }), ours({ webhookType: "raw" }), ours({ transactionTypes: ["ANY"] })]) {
       const helius = fakeHelius([drift]);
       const outcome = await createWebhookAdmin(KEY, helius.fetchImpl).sync({ webhookUrl: URL_OURS, authHeader: SECRET, addresses: [A, B] });
       expect(outcome).toEqual({ action: "updated", webhookId: "hook-1", addresses: 2 });
-      expect(helius.calls[1]).toMatchObject({ method: "PUT", path: "/v0/webhooks/hook-1", body: { accountAddresses: [A, B].sort() } });
+      expect(helius.calls[1]).toMatchObject({ method: "GET", path: "/v0/webhooks/hook-1" });
+      expect(helius.calls[2]).toMatchObject({ method: "PUT", path: "/v0/webhooks/hook-1", body: { accountAddresses: [A, B].sort() } });
     }
   });
 

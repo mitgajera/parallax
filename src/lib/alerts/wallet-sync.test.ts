@@ -41,6 +41,9 @@ function fakeAdmin(impl?: (target: WebhookTarget) => Promise<SyncOutcome>): Webh
   return {
     targets,
     list: vi.fn(async () => []),
+    get: vi.fn(async () => {
+      throw new Error("unused");
+    }),
     sync: vi.fn(async (target: WebhookTarget) => {
       targets.push(target);
       return impl ? impl(target) : { action: "updated" as const, webhookId: "id", addresses: target.addresses.length };
