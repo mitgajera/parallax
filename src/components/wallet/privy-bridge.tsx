@@ -41,13 +41,14 @@ function Bridge() {
   }, [embedded, walletReady]);
 
   const email = user?.email?.address ?? user?.google?.email ?? null;
+  const method = user?.email ? "email" : user?.google ? "google" : null;
   const linked = user?.wallet ?? null;
   const external = linked && linked.walletClientType !== "privy" ? linked.walletClientType ?? null : null;
   const walletName = external ?? (walletReady && embedded ? embedded.name : null);
 
   useEffect(() => {
-    setPrivyBridge({ ready, authenticated, email, walletReady, walletName, embedded: !external, login: () => login(), logout, exportWallet: (address: string) => void exportWallet({ address }).catch(() => {}) });
-  }, [ready, authenticated, email, walletReady, walletName, external, login, logout, exportWallet]);
+    setPrivyBridge({ ready, authenticated, email, method, walletReady, walletName, embedded: !external, login: () => login(), logout, exportWallet: (address: string) => void exportWallet({ address }).catch(() => {}) });
+  }, [ready, authenticated, email, method, walletReady, walletName, external, login, logout, exportWallet]);
 
   useEffect(() => () => setPrivyBridge(null), []);
 

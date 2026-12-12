@@ -6,6 +6,7 @@ export type PrivyBridge = {
   ready: boolean;
   authenticated: boolean;
   email: string | null;
+  method: "email" | "google" | null;
   walletReady: boolean;
   walletName: string | null;
   embedded: boolean;

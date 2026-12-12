@@ -3,14 +3,15 @@
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePrivyBridge } from "@/components/wallet/privy-store";
 import "@/components/wallet/wallet-connect.css";
 import { shortMint } from "@/lib/format";
+import { useAccount } from "./account";
 import { WalletAvatar } from "./avatar";
 import { Icon } from "./icons";
-import { openWallet, setWalletModalOpen, useWalletModalOpen, walletReturn } from "./stores";
+import { openWallet, setWalletModalOpen, takeConnectIntent, useWalletModalOpen, walletReturn } from "./stores";
 import { toast } from "./toast";
 
 const INSTALL = [
@@ -20,11 +21,28 @@ const INSTALL = [
 ] as const;
 
 const noop = () => () => {};
+let autoStopped = false;
+
+export function useSignOut(): () => void {
+  const { disconnect } = useWallet();
+  const privy = usePrivyBridge();
+  return useCallback(() => {
+    autoStopped = true;
+    takeConnectIntent();
+    const logout = privy?.authenticated ? privy.logout : undefined;
+    disconnect()
+      .catch(() => {})
+      .finally(() => logout?.().catch(() => {}));
+    toast("Signed out");
+  }, [disconnect, privy]);
+}
 
 export function WalletConnect() {
   const host = useSyncExternalStore(noop, () => document.querySelector<HTMLElement>(".pp"), () => null);
-  const { wallets, wallet, publicKey, connected, connecting, select, connect, disconnect } = useWallet();
+  const { wallets, wallet, publicKey, connected, connecting, select, connect } = useWallet();
   const privy = usePrivyBridge();
+  const account = useAccount();
+  const signOut = useSignOut();
   const open = useWalletModalOpen();
   const setOpen = setWalletModalOpen;
   const requested = useRef(false);
@@ -36,7 +54,6 @@ export function WalletConnect() {
   );
   const targetName = privy?.authenticated && privy.walletName ? privy.walletName.toLowerCase() : null;
   const privyAdapter = targetName ? wallets.find((w) => w.adapter.name.toLowerCase() === targetName) : undefined;
-  const stopAuto = useRef(false);
 
   useEffect(() => {
     if (!requested.current || !wallet || connected || connecting) return;
@@ -47,10 +64,10 @@ export function WalletConnect() {
   }, [wallet, connected, connecting, connect]);
 
   useEffect(() => {
-    if (!privyAdapter || connected || connecting || stopAuto.current) return;
+    if (!privyAdapter || connected || connecting || autoStopped) return;
     if (wallet?.adapter.name === privyAdapter.adapter.name) {
       connect().then(() => setWalletModalOpen(false)).catch(() => {
-        stopAuto.current = true;
+        autoStopped = true;
       });
     } else select(privyAdapter.adapter.name);
   }, [privyAdapter, wallet, connected, connecting, connect, select]);
@@ -62,7 +79,7 @@ export function WalletConnect() {
       toast("Sign-in is still loading, try again");
       return;
     }
-    stopAuto.current = false;
+    autoStopped = false;
     if (!privy.authenticated) privy.login();
     else if (privyAdapter) {
       if (wallet?.adapter.name === privyAdapter.adapter.name) connect().catch(() => toast("Connection cancelled"));
@@ -75,6 +92,11 @@ export function WalletConnect() {
     const frame = requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("button, a")?.focus());
     return () => cancelAnimationFrame(frame);
   }, [open]);
+
+  const address = publicKey?.toBase58();
+  useEffect(() => {
+    if (connected && address && takeConnectIntent()) toast("Wallet connected");
+  }, [connected, address]);
 
   useEffect(() => {
     if (!copied) return;
@@ -112,14 +134,28 @@ export function WalletConnect() {
     );
   }
 
-  const address = publicKey?.toBase58();
-  const isPrivy = Boolean(privy?.authenticated && privy.embedded && wallet && wallet.adapter.name === privyAdapter?.adapter.name);
+  const isPrivy = account.embedded;
 
   return (
     <>
-      <button type="button" className="wallet" onClick={openWallet} aria-haspopup="dialog" aria-busy={connecting}>
-        {connected && address ? <WalletAvatar seed={address} size={18} /> : <Icon name="wallet" />}
-        {connecting ? "Connecting" : connected && address ? shortMint(address) : "Connect wallet"}
+      <button
+        type="button"
+        className={`wallet${account.address ? " on" : ""}`}
+        onClick={openWallet}
+        aria-haspopup="dialog"
+        aria-busy={connecting}
+        aria-label={account.address ? `Wallet connected: ${shortMint(account.address)}. Open wallet` : undefined}
+        title={account.address ? `Connected · ${account.address}` : undefined}
+      >
+        {account.address ? (
+          <span className="wallet-av">
+            <WalletAvatar seed={account.address} size={20} />
+            <i className="cdot" aria-hidden />
+          </span>
+        ) : (
+          <Icon name="wallet" />
+        )}
+        <span className="wallet-t">{connecting ? "Connecting" : account.address ? shortMint(account.address) : "Connect wallet"}</span>
       </button>
       {host && createPortal(
       <div className={`wm${open ? " on" : ""}`} onClick={(e) => e.target === e.currentTarget && close()} onKeyDown={onKey} inert={!open}>
@@ -141,7 +177,7 @@ export function WalletConnect() {
                   )}
                 </span>
                 <div className="wm-id-t">
-                  <b>{isPrivy ? privy?.email || "Email wallet" : wallet?.adapter.name}</b>
+                  <b>{account.name}</b>
                   <button
                     type="button"
                     className={`wm-addr${copied ? " ok" : ""}`}
@@ -153,9 +189,16 @@ export function WalletConnect() {
                     <Icon name={copied ? "check" : "copy"} />
                   </button>
                 </div>
-                <span className="wm-tag">{isPrivy ? "Email wallet" : "Wallet"} · Solana</span>
+                <span className="wm-tag">
+                  <i className="cdot" aria-hidden />
+                  Connected
+                </span>
               </div>
               <div className="wm-act">
+                <Link href="/profile" onClick={() => setOpen(false)}>
+                  <Icon name="user" />
+                  Profile
+                </Link>
                 <Link href="/holdings" onClick={() => setOpen(false)}>
                   <Icon name="holdings" />
                   Holdings
@@ -164,8 +207,8 @@ export function WalletConnect() {
                   <Icon name="external" />
                   Solscan
                 </a>
-                {isPrivy && privy?.exportWallet && (
-                  <button type="button" onClick={() => privy.exportWallet?.(address)}>
+                {account.exportKey && (
+                  <button type="button" onClick={account.exportKey}>
                     <Icon name="key" />
                     Export key
                   </button>
@@ -175,11 +218,7 @@ export function WalletConnect() {
                 type="button"
                 className="wm-out"
                 onClick={() => {
-                  stopAuto.current = true;
-                  const logout = privy?.authenticated ? privy.logout : undefined;
-                  disconnect()
-                    .catch(() => {})
-                    .finally(() => logout?.().catch(() => {}));
+                  signOut();
                   close();
                 }}
               >

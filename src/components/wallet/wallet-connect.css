@@ -47,3 +47,21 @@
 .pp .wm .wm-acct > .wm-out:hover { color: var(--down); background: var(--down-bg); }
 .pp .wm .wm-addr:focus-visible, .pp .wm .wm-acct > .wm-out:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px var(--tok), 0 0 0 3px var(--tok-bg); }
 @media (max-width: 420px) { .pp .wm .wm-tag { display: none; } }
+
+.pp .cdot { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 2px var(--side); }
+.pp .wallet.on { justify-content: flex-start; padding: 0 10px; background: var(--f1); color: var(--text); box-shadow: inset 0 0 0 1px var(--hair2); font: 500 12.5px var(--font-geist-mono), ui-monospace, monospace; }
+.pp .wallet.on:hover { background: var(--f2); }
+.pp .wallet-av { position: relative; display: block; flex: none; }
+.pp .wallet-av .cdot { position: absolute; right: -2px; bottom: -2px; }
+.pp .wallet.on .wallet-av { margin-left: -2px; }
+.pp .wallet .wav { margin-left: 0; }
+.pp .wallet-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-pp-side="min"] .pp .app .wallet.on { justify-content: center; padding: 0; }
+.pp .wm .wm-tag { display: inline-flex; align-items: center; gap: 6px; color: var(--up); }
+.pp .wm .wm-tag .cdot { box-shadow: none; }
+.pp .wm .wm-act { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+@media (max-width: 860px) { .pp .wallet { height: 40px; } }
+.pp .acct { position: relative; display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; }
+.pp .acct:hover { background: var(--f2); }
+.pp .acct .cdot { position: absolute; right: 3px; bottom: 3px; box-shadow: 0 0 0 2px var(--bg); }
+@media (max-width: 860px) { .pp .acct { width: 40px; height: 40px; } .pp .acct .cdot { right: 7px; bottom: 7px; } }

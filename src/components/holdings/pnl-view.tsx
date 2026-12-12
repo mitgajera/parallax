@@ -20,7 +20,7 @@ function storage(): Storage | null {
   }
 }
 
-function readJournalRaw(): string | null {
+export function readJournalRaw(): string | null {
   try {
     return storage()?.getItem(JOURNAL_STORAGE_KEY) ?? null;
   } catch {
@@ -28,7 +28,7 @@ function readJournalRaw(): string | null {
   }
 }
 
-function subscribeJournal(listener: () => void): () => void {
+export function subscribeJournal(listener: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
     if (event.key === JOURNAL_STORAGE_KEY) listener();
   };

@@ -35,6 +35,11 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+export function clearWatchlist() {
+  window.localStorage.removeItem(KEY);
+  window.dispatchEvent(new Event(EVENT));
+}
+
 export function useWatchlist() {
   const items = useSyncExternalStore(subscribe, read, () => EMPTY);
   const toggle = useCallback((id: string) => {

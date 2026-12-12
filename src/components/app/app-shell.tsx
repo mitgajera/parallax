@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useCallback, useEffect } from "react";
 import { useWatchlist } from "@/components/watchlist";
 import type { PaletteAsset } from "@/lib/palette/search";
+import { AssetIndexProvider } from "./asset-index";
 import { CommandMenu } from "./command-menu";
 import { Icon, type IconName } from "./icons";
 import { setSideOpen, syncTheme, useSideOpen } from "./stores";
@@ -81,6 +82,7 @@ export function AppShell({ index, market, children }: { index: PaletteAsset[]; m
     { key: "watchlist", href: "/markets?view=watchlist", label: "Watchlist", count: watched.size },
     { key: "holdings", href: "/holdings", label: "Holdings" },
     { key: "alerts", href: "/alerts", label: "Alerts" },
+    { key: "user", href: "/profile", label: "Profile" },
   ];
 
   return (
@@ -103,7 +105,7 @@ export function AppShell({ index, market, children }: { index: PaletteAsset[]; m
       </aside>
       {sideOpen && <div className="side-scrim" aria-hidden onClick={() => setSideOpen(false)} />}
       <main id="main" className="main">
-        {children}
+        <AssetIndexProvider index={index}>{children}</AssetIndexProvider>
       </main>
       <TermsDialog />
       <ToastHost />

@@ -77,10 +77,18 @@ export function openWallet() {
   const active = document.activeElement;
   withTerms(() => {
     walletReturn = active instanceof HTMLElement ? active : null;
+    connectIntent = true;
     walletModal.set(true);
   });
 }
 export let walletReturn: HTMLElement | null = null;
+
+let connectIntent = false;
+export function takeConnectIntent(): boolean {
+  const had = connectIntent;
+  connectIntent = false;
+  return had;
+}
 export function useWalletModalOpen(): boolean {
   return useSyncExternalStore(walletModal.subscribe, walletModal.get, () => false);
 }

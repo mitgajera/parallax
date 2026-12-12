@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { useAccount } from "./account";
+import { WalletAvatar } from "./avatar";
 import { etTime } from "./fmt";
 import { Icon } from "./icons";
 import { toggleSide, useNow, usePricedAt } from "./stores";
@@ -27,6 +29,17 @@ function Priced() {
       <span className="ldot" />
       <span>{live ? "Live" : `Delayed · ${ago} ago`}</span>
     </div>
+  );
+}
+
+function AccountChip() {
+  const { address } = useAccount();
+  if (!address) return null;
+  return (
+    <Link className="acct" href="/profile" aria-label="Wallet connected. Open profile" title={`Connected · ${address}`}>
+      <WalletAvatar seed={address} size={22} />
+      <i className="cdot" aria-hidden />
+    </Link>
   );
 }
 
@@ -126,6 +139,7 @@ export function TopBar({ title, crumbs = [], info }: TopBarProps) {
       <div className="top-r">
         <EtClock />
         <Priced />
+        <AccountChip />
       </div>
     </header>
   );

@@ -16,6 +16,7 @@ export const SCREENS = [
   { key: "i", href: "/issuers", label: "Issuers", icon: "issuers" },
   { key: "h", href: "/holdings", label: "Holdings", icon: "holdings" },
   { key: "a", href: "/alerts", label: "Alerts", icon: "alerts" },
+  { key: "p", href: "/profile", label: "Profile", icon: "user" },
 ] as const satisfies readonly { key: string; href: string; label: string; icon: IconName }[];
 
 interface Entry {
@@ -47,6 +48,7 @@ export function CommandMenu({ index, onToggleSide }: { index: PaletteAsset[]; on
     const go = (href: string) => () => router.push(href);
     const actions: Entry[] = [
       { id: "side", group: "Actions", label: "Toggle sidebar", hint: "collapse expand", lead: { icon: "menu" }, keys: "[", run: onToggleSide },
+      { id: "profile", group: "Actions", label: "Open profile", hint: "account wallet connected sign out", lead: { icon: "user" }, keys: "G P", run: go("/profile") },
       { id: "watch", group: "Actions", label: "Show watchlist", hint: "starred favourites", lead: { icon: "watchlist" }, run: go("/markets?view=watchlist") },
       { id: "copy", group: "Actions", label: "Copy link to this page", hint: "share url", lead: { icon: "arrow" }, run: () => { navigator.clipboard?.writeText(location.href); toast("Link copied"); } },
       { id: "keys", group: "Actions", label: "Keyboard shortcuts", hint: "help keys", lead: { icon: "info" }, keys: "?", run: () => setSheet(true) },

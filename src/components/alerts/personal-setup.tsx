@@ -37,13 +37,13 @@ const statusSchema = z.discriminatedUnion("status", [
 ]);
 const errorSchema = z.object({ error: z.string() });
 
-type Status = z.infer<typeof statusSchema>;
+export type Status = z.infer<typeof statusSchema>;
 type Linked = Extract<Status, { status: "linked" }>;
 type Submit = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "ready"; link: string; expiresAt: number };
 type Lookup = { key: string; result: { ok: true; data: Status } | { ok: false; message: string } };
 type Conn = "none" | "checking" | "error" | "pending" | "ready" | "linked";
 
-function readManage(): string | null {
+export function readManage(): string | null {
   const value = window.localStorage.getItem(MANAGE_KEY);
   return value && TOKEN.test(value) ? value : null;
 }
@@ -54,7 +54,7 @@ function writeManage(value: string | null) {
   window.dispatchEvent(new Event(MANAGE_EVENT));
 }
 
-function subscribeManage(onChange: () => void): () => void {
+export function subscribeManage(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
     if (event.key === MANAGE_KEY) onChange();
   };
@@ -82,6 +82,12 @@ async function call(method: string, manage: string | null, body?: unknown): Prom
   if (response.ok) return { ok: true, json };
   const parsed = errorSchema.safeParse(json);
   return { ok: false, message: parsed.success ? parsed.data.error : "Something went wrong. Try again in a minute." };
+}
+
+export async function fetchPersonalStatus(manage: string): Promise<{ ok: true; data: Status } | { ok: false; message: string }> {
+  const result = await call("GET", manage);
+  const parsed = result.ok ? statusSchema.safeParse(result.json) : null;
+  return parsed?.success ? { ok: true, data: parsed.data } : { ok: false, message: result.ok ? "Unexpected response." : result.message };
 }
 
 const DIRECTIONS: [FollowDirection, ReactNode][] = [
@@ -194,13 +200,8 @@ export function PersonalSetup({
   useEffect(() => {
     if (!manage || !lookupKey) return;
     let live = true;
-    void call("GET", manage).then((result) => {
-      if (!live) return;
-      const parsed = result.ok ? statusSchema.safeParse(result.json) : null;
-      setLookup({
-        key: lookupKey,
-        result: parsed?.success ? { ok: true, data: parsed.data } : { ok: false, message: result.ok ? "Unexpected response." : result.message },
-      });
+    void fetchPersonalStatus(manage).then((result) => {
+      if (live) setLookup({ key: lookupKey, result });
     });
     return () => {
       live = false;
