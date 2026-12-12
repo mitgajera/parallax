@@ -134,11 +134,18 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
       expect(await respond(bot(), CHAT, "/quiet 22-7 Nowhere/Land")).toMatch(/Unknown time zone/);
 
       const list = await respond(bot(), CHAT, "/list");
-      expect(list).toContain("Following (1): NVDA");
-      expect(list).toContain("Trigger: 50 bps (0.50%) below real, tradable gaps only");
-      expect(list).toContain("Open digest: on. Weekend Signal: off.");
-      expect(list).toContain("Quiet hours: 22-7 America/New_York");
-      expect(list).toContain("Wallet: none");
+      expect(list).toContain(
+        [
+          "<pre>Following    NVDA",
+          "Threshold    50 bps (0.50%)",
+          "Direction    below real",
+          "Quiet hours  22-7 America/New_York",
+          "Wallet       none",
+          "Digest       on",
+          "Weekend      off</pre>",
+          "Gap alerts fire on tradable gaps only.",
+        ].join("\n"),
+      );
 
       expect(await respond(bot(), CHAT, "/unfollow nvda")).toBe("Stopped following NVDA.");
       expect(await respond(bot(), CHAT, "/unfollow nvda")).toBe("You do not follow NVDA.");
@@ -154,7 +161,9 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
       await respond(bot(), CHAT, "/follow TSLA");
       expect(await respond(bot(), CHAT, `/wallet ${WALLET}`)).toBe("Wallet 9WzD…AWWM linked, read only. Alerts now cover what it holds: TSLA.");
       expect(wallets.calls).toEqual([WALLET]);
-      expect(await respond(bot(), CHAT, "/list")).toContain("Wallet 9WzD…AWWM: holds TSLA");
+      expect(await respond(bot(), CHAT, "/list")).toContain(
+        "Wallet       9WzD…AWWM, not verified\nDigest       off\nWeekend      off</pre>\nWallet holds: TSLA\nTrade alerts need the wallet verified on the alerts page.",
+      );
 
       expect(await respond(bot(), CHAT, "/wallet off")).toBe("Wallet removed from Parallax.");
       expect(await conn`SELECT wallet FROM alert_chats`).toEqual([{ wallet: null }]);
@@ -429,7 +438,7 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
       ]);
       expect(await owners()).toEqual([{ chat: String(HOLDER), user: ALICE, name: "@alice_new", wallet: WALLET }]);
       expect(await conn`SELECT count(*)::int AS n FROM alert_follows WHERE chat_id = ${CHAT}`).toEqual([{ n: 0 }]);
-      expect(await respond(bot(), HOLDER, "/list")).toContain("Quiet hours: 22-7 America/New_York");
+      expect(await respond(bot(), HOLDER, "/list")).toContain("Quiet hours  22-7 America/New_York");
       expect(await status(d, ALICE)).toMatchObject({ status: "linked", telegram: "@alice_new", followed: ["TSLA"] });
     });
 
@@ -493,8 +502,8 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
 
       expect(await run(NOW)).toMatchObject({ followFired: 2 });
       const mine = telegram.sent.find((m) => m.chatId === CHAT)!;
-      expect(mine.text).toContain("<b>NVDA</b> ▼ -1.24% · NVDA\n<b>NVDAx</b> (xStocks) trades 1.24% below real NVDA");
-      expect(mine.text).toContain("NYSE open, tradable gap");
+      expect(mine.text).toContain("<b>NVDA ▼ -1.24%</b> · NVDA\n<pre>Token  $133.40  per share\nReal   $135.07  per share</pre>");
+      expect(mine.text).toContain("NYSE open · tradable gap");
       expect(mine.keyboard).toEqual([
         [
           { text: "Trade on Parallax", url: `${SITE}/trade/${NVDAX}?side=buy` },

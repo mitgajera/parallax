@@ -1,6 +1,6 @@
 import type { Sql } from "@/lib/db/client";
 import { getState } from "@/lib/db/repo";
-import type { Asset, MarketHoliday } from "@/lib/domain/types";
+import type { Asset, MarketHoliday, SessionState } from "@/lib/domain/types";
 import type { LiveSessions } from "@/lib/live-verdict";
 import { getWeekendSignal } from "@/lib/queries/weekend";
 import { commoditySession } from "@/lib/session/commodity";
@@ -146,7 +146,12 @@ class Sender {
   }
 }
 
-function liveSessions(now: number, holidays: MarketHoliday[]): LiveSessions | null {
+export interface MarketSessions extends LiveSessions {
+  equities: SessionState;
+  commodities: SessionState;
+}
+
+function liveSessions(now: number, holidays: MarketHoliday[]): MarketSessions | null {
   try {
     return { equities: usEquitySession(now, holidays), commodities: commoditySession(now) };
   } catch {
@@ -158,7 +163,7 @@ export async function loadHolidays(db: Sql): Promise<MarketHoliday[]> {
   return (await getState<{ holidays: MarketHoliday[] }>(db, "holidays"))?.holidays ?? [];
 }
 
-export async function currentSessions(db: Sql, now: number): Promise<LiveSessions | null> {
+export async function currentSessions(db: Sql, now: number): Promise<MarketSessions | null> {
   return liveSessions(now, await loadHolidays(db));
 }
 

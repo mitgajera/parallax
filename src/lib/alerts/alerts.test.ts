@@ -141,7 +141,7 @@ describe.runIf(db)("alerts end to end (requires local Postgres: pnpm db:up)", ()
     expect(telegram.sent[0].chatId).toBe(CHAT);
     expect(telegram.sent[0].keyboard?.[0][0]).toEqual({ text: "Trade on Parallax", url: `${SITE}/trade/${NVDAX}?side=buy` });
     expect(telegram.sent[0].keyboard?.[1][0]).toEqual({ text: "Turn this alert off", callback_data: `off:${id}` });
-    expect(telegram.sent[0].text).toContain("NYSE open, tradable gap");
+    expect(telegram.sent[0].text).toContain("NYSE open · tradable gap\nNVDAx by xStocks · liq $1M");
 
     expect(await runAlerts(deps, NOW + 60_000)).toMatchObject({ fired: 0 });
     await insertSnapshots(conn, [snap(NOW + 2 * 60_000, -0.3)]);

@@ -222,7 +222,7 @@ describe.runIf(db)("wallet trade alerts end to end (requires local Postgres: pnp
     const [message] = telegram.sent;
     expect(message.chatId).toBe(11);
     expect(message.text).toContain("<b>Bought 2 NVDAx</b> · Nvidia &lt;Corp&gt; (NVDA)");
-    expect(message.text).toContain("Issuer xStocks · ≈ 3 shares");
+    expect(message.text).toContain("<pre>Issuer  xStocks\nShares  ≈ 3</pre>");
     expect(message.text).toContain("9WzD…AWWM");
     expect(message.text).not.toContain("<Corp>");
     expect(message.keyboard).toEqual([[{ text: "View NVDA on Parallax", url: `${SITE}/asset/nvidia` }, { text: "Solscan", url: `https://solscan.io/tx/${SIG}` }]]);

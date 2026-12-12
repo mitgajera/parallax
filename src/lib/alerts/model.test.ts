@@ -108,13 +108,11 @@ describe("alert text", () => {
     const message = alertMessage(fired, card, urls);
     expect(message.text).toBe(
       [
-        "<b>NVDA</b> ▼ -1.24% · Nvidia",
-        "<b>NVDAx</b> (xStocks) trades 1.24% below real NVDA",
-        "",
-        "Token <code>$133.40</code> per share",
-        "Real <code>$135.07</code> per share",
-        "Liquidity <code>$1M</code>",
-        "NYSE open, tradable gap · 10:59 AM ET",
+        "<b>NVDA ▼ -1.24%</b> · Nvidia",
+        "<pre>Token  $133.40  per share",
+        "Real   $135.07  per share</pre>",
+        "NYSE open · tradable gap",
+        "NVDAx by xStocks · liq $1M · 10:59 AM ET",
         "Positive after costs up to about <code>$5,000</code>",
         "",
         "<i>Alert #7 · Token data by CoinGecko · Not financial advice. /stop 7 turns it off.</i>",
@@ -157,13 +155,13 @@ describe("alert text", () => {
     const [fired] = run([rule()], snap()).fire;
     const text = alertMessage(fired, { ...card, name: "<script>&", issuerName: 'Evil" <b>' }, urls).text;
     expect(text).toContain("· &lt;script&gt;&amp;");
-    expect(text).toContain("(Evil&quot; &lt;b&gt;)");
+    expect(text).toContain("NVDAx by Evil&quot; &lt;b&gt; · liq");
     expect(text).not.toContain("<script>");
   });
 
   it("says when the liquidity is unknown instead of inventing it", () => {
     const [fired] = run([rule()], snap({ liquidityUsd: null })).fire;
-    expect(alertMessage(fired, card, urls).text).toContain("Liquidity unknown");
+    expect(alertMessage(fired, card, urls).text).toContain("NVDAx by xStocks · liq unknown · ");
   });
 
   it("never fires a sized order on drift", () => {

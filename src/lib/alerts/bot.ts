@@ -8,6 +8,7 @@ import { createIpRateLimiter } from "@/lib/trade/rate-limit";
 import { BodyError, readJsonBody } from "@/lib/trade/validate";
 import {
   bold,
+  clip,
   esc,
   followButton,
   GAPS_BUTTON,
@@ -16,6 +17,9 @@ import {
   keyboard,
   links,
   MUTE_BUTTON,
+  pre,
+  PRE_WIDTH,
+  grid,
   priceMessage,
   STATUS_BUTTON,
   timeEt,
@@ -36,6 +40,7 @@ import {
   shortAddress,
 } from "./personal";
 import {
+  type ChatPrefs,
   deleteChat,
   followCompany,
   getChatPrefs,
@@ -125,29 +130,30 @@ function withPage(deps: BotDeps, lines: string[], ...rows: InlineButton[][]): Bo
   return plain([...lines, ...page.lines].join("\n"), keyboard(...rows, page.row));
 }
 
+const HELP_GROUPS: [string, string[]][] = [
+  ["Watch", ["/follow NVDA · alert on a company", "/unfollow NVDA · stop alerts on it", "/wallet ADDRESS · alert on what a wallet holds, read only", "/wallet off · remove the wallet"]],
+  ["Check now", ["/gaps · your companies now, tradable or drift", "/price NVDA · one company, token vs real"]],
+  [
+    "Tune",
+    [
+      "/threshold 50 · trigger in bps, add below, above or both",
+      "/mute · pause gap alerts for 1 hour",
+      "/quiet 22-7 · quiet hours in ET, or add a time zone",
+      "/quiet off · end quiet hours",
+      "/digest on|off · pre-open digest",
+      "/weekend on|off · Weekend Signal",
+    ],
+  ],
+  ["Manage", ["/status · your settings", "/stop 12 · turn one token alert off", "/stop · delete everything for this chat"]],
+];
+
 function helpMessage(deps: BotDeps): BotMessage {
   return withPage(
     deps,
     [
       bold("Parallax alerts"),
       "A message when a tokenized stock trades away from its real price while the market is open.",
-      "",
-      bold("Watch"),
-      "/follow NVDA, /unfollow NVDA",
-      "/wallet ADDRESS alerts on what a wallet holds, read only. /wallet off",
-      "",
-      bold("Check now"),
-      "/gaps your companies now, tradable or drift",
-      "/price NVDA one company, token vs real",
-      "",
-      bold("Tune"),
-      "/threshold 50 trigger in bps, add below, above or both",
-      "/mute pauses gap alerts for 1 hour",
-      "/quiet 22-7 quiet hours (ET, or add a time zone). /quiet off",
-      "/digest on|off pre-open digest. /weekend on|off Weekend Signal",
-      "",
-      bold("Manage"),
-      "/status your settings. /stop 12 turns one token alert off. /stop deletes everything for this chat.",
+      ...HELP_GROUPS.map(([title, entries]) => `<blockquote expandable>${bold(title)}\n${entries.map(esc).join("\n")}</blockquote>`),
     ],
     [STATUS_BUTTON, GAPS_BUTTON],
   );
@@ -166,9 +172,13 @@ function onboarding(deps: BotDeps): BotMessage {
   );
 }
 
-function tickers(rwaIds: string[], assets: Asset[]): string {
+function tickerList(rwaIds: string[], assets: Asset[]): string {
   const byId = new Map(assets.map((asset) => [asset.rwaId, asset.ticker]));
-  return esc(rwaIds.map((id) => byId.get(id) ?? id).join(", "));
+  return rwaIds.map((id) => byId.get(id) ?? id).join(", ");
+}
+
+function tickers(rwaIds: string[], assets: Asset[]): string {
+  return esc(tickerList(rwaIds, assets));
 }
 
 const walletReads = createIpRateLimiter({ capacity: 30, refillPerMinute: 30 });
@@ -193,22 +203,38 @@ function walletReply(deps: BotDeps, wallet: string, held: string[] | null): stri
   return `${head} Alerts now cover what it holds: ${tickers(held, deps.assets)}.`;
 }
 
+const STATUS_LABEL = "Quiet hours  ".length;
+const STATUS_VALUE = PRE_WIDTH - STATUS_LABEL;
+
+function settingsCard(deps: BotDeps, prefs: ChatPrefs): string[] {
+  const followed = tickerList(prefs.followed, deps.assets);
+  const fits = followed.length <= STATUS_VALUE;
+  const onOff = (value: boolean) => (value ? "on" : "off");
+  const rows = [
+    ["Following", prefs.followed.length === 0 ? "none" : fits ? followed : `${prefs.followed.length} companies`],
+    ["Threshold", `${prefs.thresholdBps} bps (${(prefs.thresholdBps / 100).toFixed(2)}%)`],
+    ["Direction", `${describeDirection(prefs.direction)} real`],
+    ["Quiet hours", prefs.quiet ? `${prefs.quiet.start}-${prefs.quiet.end} ${prefs.timeZone}` : "off"],
+    ["Wallet", prefs.wallet ? `${shortAddress(prefs.wallet)}, ${prefs.walletVerified ? "verified" : "not verified"}` : "none"],
+    ["Digest", onOff(prefs.digest)],
+    ["Weekend", onOff(prefs.weekend)],
+  ].map(([label, value]) => [label, clip(value, STATUS_VALUE)]);
+  const lines = [pre(grid(rows, ["left", "left"]))];
+  if (prefs.followed.length === 0) lines.push("/follow NVDA adds a company.");
+  else if (!fits) lines.push(`Following: ${tickers(prefs.followed, deps.assets)}`);
+  if (prefs.wallet) {
+    lines.push(prefs.held.length ? `Wallet holds: ${tickers(prefs.held, deps.assets)}` : "Wallet holds no verified tokenized stocks yet.");
+    if (!prefs.walletVerified) lines.push("Trade alerts need the wallet verified on the alerts page.");
+  }
+  lines.push("Gap alerts fire on tradable gaps only.");
+  return lines;
+}
+
 async function statusMessage(deps: BotDeps, chatId: number): Promise<BotMessage> {
   const [prefs, alerts] = await Promise.all([getChatPrefs(deps.db, chatId), listChatAlerts(deps.db, chatId)]);
-  const lines: string[] = [];
-  if (prefs) {
-    lines.push(
-      prefs.followed.length ? `Following (${prefs.followed.length}): ${tickers(prefs.followed, deps.assets)}` : "Following: none. /follow NVDA adds one.",
-      prefs.wallet
-        ? `Wallet ${esc(shortAddress(prefs.wallet))}: ${prefs.held.length ? `holds ${tickers(prefs.held, deps.assets)}` : "no verified holdings found yet"}`
-        : "Wallet: none",
-      `Trigger: ${prefs.thresholdBps} bps (${(prefs.thresholdBps / 100).toFixed(2)}%) ${describeDirection(prefs.direction)} real, tradable gaps only`,
-      `Open digest: ${prefs.digest ? "on" : "off"}. Weekend Signal: ${prefs.weekend ? "on" : "off"}.`,
-      `Quiet hours: ${prefs.quiet ? `${prefs.quiet.start}-${prefs.quiet.end} ${esc(prefs.timeZone)}` : "off"}`,
-    );
-  }
+  const lines: string[] = prefs ? settingsCard(deps, prefs) : [];
   if (alerts.length) {
-    lines.push("Token alerts:");
+    lines.push(bold("Token alerts"));
     for (const alert of alerts) {
       const subject = deps.subjects.get(alert.mint);
       lines.push(`#${alert.id} ${esc(subject ? describeRule(alert, subject) : alert.mint)}`);
@@ -261,7 +287,7 @@ async function gaps(deps: BotDeps, chatId: number): Promise<BotMessage> {
   const tokens = await loadCompanyTokens(deps.db, ids, now - ALERT_SNAPSHOT_MAX_AGE_MS, sessions, now);
   const tickerOf = new Map(deps.assets.map((asset) => [asset.rwaId, asset.ticker]));
   const entries = ids.map((id) => ({ ticker: tickerOf.get(id) ?? id, token: bestToken(tokens.get(id) ?? [], now) }));
-  return gapsMessage(entries, sessions?.equities.session ?? null, now, boardUrl(deps.siteUrl));
+  return gapsMessage(entries, sessions?.equities ?? null, now, boardUrl(deps.siteUrl));
 }
 
 async function price(deps: BotDeps, args: string[]): Promise<BotMessage> {
@@ -274,12 +300,12 @@ async function price(deps: BotDeps, args: string[]): Promise<BotMessage> {
   const tokens = ((await loadCompanyTokens(deps.db, [asset.rwaId], now - ALERT_SNAPSHOT_MAX_AGE_MS, sessions, now)).get(asset.rwaId) ?? []).filter((token) =>
     isFresh(token, now),
   );
-  const session = sessions ? (asset.assetClass === "commodity" ? sessions.commodities : sessions.equities).session : null;
+  const market = sessions ? (asset.assetClass === "commodity" ? sessions.commodities : sessions.equities) : null;
   const urls = (token: { mint: string; gapPct: number | null }) => ({
     trade: tradeUrl(deps.siteUrl, token.mint, (token.gapPct ?? 0) < 0 ? "discount" : "premium"),
     chart: chartUrl(deps.siteUrl, asset.rwaId),
   });
-  return priceMessage(asset, tokens, session, now, urls, followButton(asset.ticker));
+  return priceMessage(asset, tokens, market, now, urls, followButton(asset.ticker));
 }
 
 async function mute(deps: BotDeps, chatId: number): Promise<string> {

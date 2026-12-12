@@ -147,21 +147,38 @@ describe.runIf(db)("bot (requires local Postgres: pnpm db:up)", () => {
     it("groups /help and answers unknown text with it", async () => {
       const help = await reply(bot(), CHAT, "/help");
       for (const section of ["<b>Watch</b>", "<b>Check now</b>", "<b>Tune</b>", "<b>Manage</b>"]) expect(help.text).toContain(section);
-      expect(help.text).not.toMatch(/<(?!\/?b>)/);
+      expect(help.text).not.toMatch(/<(?!\/?b>|blockquote expandable>|\/blockquote>)/);
+      expect(help.text.match(/<blockquote expandable>/g)).toHaveLength(4);
+      expect(help.text).toContain("<blockquote expandable><b>Check now</b>\n/gaps · your companies now, tradable or drift\n/price NVDA · one company, token vs real</blockquote>");
+      expect(help.keyboard?.[0]).toEqual([
+        { text: "My settings", callback_data: "status" },
+        { text: "Gaps now", callback_data: "gaps" },
+      ]);
       expect(await respond(bot(), CHAT, "hello <script>")).toBe(help.text);
     });
 
     it("escapes company names from the registry in replies", async () => {
       expect(await respond(bot(), CHAT, "/follow EVIL")).toBe("Following EVIL (&lt;b&gt;Evil &amp; &quot;Co&quot;&lt;/b&gt;).");
-      expect(await respond(bot(), CHAT, "/status")).toContain("Following (1): EVIL");
+      expect(await respond(bot(), CHAT, "/status")).toContain("<pre>Following    EVIL\n");
     });
 
     it("shows all settings on /status with quick buttons", async () => {
       await respond(bot(), CHAT, "/follow NVDA");
       await respond(bot(), CHAT, "/quiet 22-7");
       const status = await reply(bot(), CHAT, "/status");
-      expect(status.text).toContain("<b>Your Parallax settings</b>\nFollowing (1): NVDA\nWallet: none\nTrigger: 100 bps (1.00%) above or below real, tradable gaps only\nOpen digest: off. Weekend Signal: off.");
-      expect(status.text).toContain("Quiet hours: 22-7 America/New_York");
+      expect(status.text).toBe(
+        [
+          "<b>Your Parallax settings</b>",
+          "<pre>Following    NVDA",
+          "Threshold    100 bps (1.00%)",
+          "Direction    above or below real",
+          "Quiet hours  22-7 America/New_York",
+          "Wallet       none",
+          "Digest       off",
+          "Weekend      off</pre>",
+          "Gap alerts fire on tradable gaps only.",
+        ].join("\n"),
+      );
       expect(status.keyboard).toEqual([
         [
           { text: "Gaps now", callback_data: "gaps" },
@@ -178,8 +195,9 @@ describe.runIf(db)("bot (requires local Postgres: pnpm db:up)", () => {
       await respond(bot(), CHAT, "/follow EVIL");
       await insertSnapshots(conn, [snap(NVDAX, "nvidia", NOW - 60_000, -1.24), snap(TSLAX, "tesla", NOW - 60_000, 0.4, false), snap(EVILX, "evil", NOW - 20 * 60_000, 9)]);
       const gaps = await reply(bot(), CHAT, "/now");
-      expect(gaps.text).toContain("NYSE open · 11:00 AM ET");
-      expect(gaps.text).toContain("<pre>NVDA  ▼ -1.24%  tradable  NVDAx\nTSLA  ▲ +0.40%  drift     TSLAx\nEVIL  no fresh price</pre>");
+      expect(gaps.text).toContain("<b>Your companies now</b>\nNYSE open · tradable gaps\n");
+      expect(gaps.text).toContain("<pre>        Token       Gap\nNVDA  $133.40  ▼ -1.24%  tradable\nTSLA  $133.40  ▲ +0.40%  drift\nEVIL  no fresh price</pre>");
+      expect(gaps.text).toContain("<i>11:00 AM ET · Token data by CoinGecko</i>");
       expect(gaps.text).not.toContain("9.00%");
       expect(gaps.keyboard?.at(-1)).toEqual([{ text: "Refresh", callback_data: "gaps" }]);
     });
@@ -187,8 +205,16 @@ describe.runIf(db)("bot (requires local Postgres: pnpm db:up)", () => {
     it("shows one company on /price, with suggestions from the verified registry only", async () => {
       await insertSnapshots(conn, [snap(NVDAX, "nvidia", NOW - 60_000, -1.24)]);
       const price = await reply(bot(), CHAT, "/price nvda");
-      expect(price.text).toContain("<b>NVDAx</b> (xStocks) ▼ -1.24% tradable");
-      expect(price.text).toContain("Token <code>$133.40</code> vs real <code>$135.07</code> · liq <code>$1M</code>");
+      expect(price.text).toBe(
+        [
+          "<b>NVDA</b> · Nvidia",
+          "NYSE open · tradable gaps",
+          "<pre>           Token       Gap  Liq",
+          "xStocks  $133.40  ▼ -1.24%  $1M",
+          "Real     $135.07</pre>",
+          "<i>11:00 AM ET · Token data by CoinGecko · Not financial advice</i>",
+        ].join("\n"),
+      );
       expect(price.keyboard).toEqual([
         [
           { text: "Trade on Parallax", url: `${SITE}/trade/${NVDAX}?side=buy` },
