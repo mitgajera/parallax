@@ -21,7 +21,7 @@ const ETF_COUNT = registry.filter((asset) => asset.assetClass === "etf").length;
 const ISSUER_TOTAL = new Set(registry.flatMap((asset) => asset.tokens.map((token) => token.issuerName))).size;
 const count = (value: number) => value.toLocaleString("en-US");
 
-const TICKERS = ["NVDA", "TSLA", "AAPL", "META", "GOOGL", "AMZN", "SPCX", "SPY", "QQQ"];
+const TICKERS = ["NVDA", "TSLA", "AAPL", "META", "GOOGL", "AMZN", "SPCX"];
 
 const ISSUERS = [
   { name: "xStocks", src: "/logos/issuers/xstocks.jpg" },
@@ -99,6 +99,14 @@ function ImageDisc({ src, size }: { src: string | null; size: number }) {
   );
 }
 
+function TickerDisc({ kit, label, size }: { kit: Kit; label: string; size: number }) {
+  return (
+    <div style={{ display: "flex", width: size, height: size, borderRadius: 999, background: "#15151c", border: "1.5px solid rgba(154,138,255,0.55)", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ display: "flex", fontFamily: kit.display, fontSize: Math.round(size * 0.3), fontWeight: 700, color: C.text, letterSpacing: 0.3 }}>{label}</div>
+    </div>
+  );
+}
+
 function LogoFace({ logo, size }: { logo: ResolvedLogo; size: number }) {
   return (
     <div style={{ display: "flex", width: size, height: size, borderRadius: 999, background: logo.bg, border: `1px solid ${C.hair}`, alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
@@ -121,9 +129,9 @@ function OrbitCard({ kit }: { kit: Kit }) {
   };
   const issuerAngles = [125, 152, 180, 208, 235];
   const stocks: [string, number][] = [["NVDA", 238], ["TSLA", 221], ["AAPL", 204], ["META", 187], ["GOOGL", 170], ["AMZN", 153], ["SPCX", 136]];
-  const funds: { src: string | null; degrees: number; logo?: ResolvedLogo }[] = [
-    { src: null, degrees: 206, logo: kit.logos.get("SPY") },
-    { src: null, degrees: 191, logo: kit.logos.get("QQQ") },
+  const funds: { src: string | null; degrees: number; label?: string }[] = [
+    { src: null, degrees: 206, label: "SPY" },
+    { src: null, degrees: 191, label: "QQQ" },
     { src: kit.extra.PAXG, degrees: 176 },
     { src: kit.extra.XAUT, degrees: 161 },
     { src: kit.extra.XAUM, degrees: 146 },
@@ -142,18 +150,18 @@ function OrbitCard({ kit }: { kit: Kit }) {
         </div>
       </div>
       {ISSUERS.map((issuer, index) => (
-        <div key={issuer.name} style={{ display: "flex", position: "absolute", opacity: 0.82, ...at(150, issuerAngles[index], 54) }}>
+        <div key={issuer.name} style={{ display: "flex", position: "absolute", opacity: 0.94, ...at(150, issuerAngles[index], 54) }}>
           <ImageDisc src={kit.issuers[index]} size={54} />
         </div>
       ))}
       {stocks.map(([ticker, degrees]) => (
-        <div key={ticker} style={{ display: "flex", position: "absolute", opacity: 0.82, ...at(284, degrees, 58) }}>
+        <div key={ticker} style={{ display: "flex", position: "absolute", opacity: 0.94, ...at(284, degrees, 58) }}>
           <LogoFace logo={kit.logos.get(ticker)!} size={58} />
         </div>
       ))}
       {funds.map((fund, index) => (
-        <div key={index} style={{ display: "flex", position: "absolute", opacity: 0.82, ...at(420, fund.degrees, 50) }}>
-          {fund.logo ? <LogoFace logo={fund.logo} size={50} /> : <ImageDisc src={fund.src} size={50} />}
+        <div key={index} style={{ display: "flex", position: "absolute", opacity: 0.94, ...at(420, fund.degrees, 50) }}>
+          {fund.label ? <TickerDisc kit={kit} label={fund.label} size={50} /> : <ImageDisc src={fund.src} size={50} />}
         </div>
       ))}
       <div style={{ display: "flex", position: "absolute", opacity: 0.85, left: 1062, top: 112, fontFamily: kit.hand, fontSize: 30, color: C.ink, transform: "rotate(-6deg)" }}>{`${ISSUER_TOTAL} issuers`}</div>
