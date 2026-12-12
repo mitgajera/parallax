@@ -1,16 +1,16 @@
 "use client";
 
-import { type CSSProperties, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const DIGITS = "0123456789".split("");
 
-export function Roll({ value, className }: { value: string; className?: string }) {
+export function Roll({ value, className, still = false }: { value: string; className?: string; still?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
     const root = ref.current;
-    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!root || still || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const strips = [...root.querySelectorAll<HTMLElement>(".strip")];
     strips.forEach((strip) => {
       strip.style.transition = "none";
@@ -24,6 +24,7 @@ export function Roll({ value, className }: { value: string; className?: string }
       }),
     );
     return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const chars = [...value];
@@ -53,4 +54,24 @@ export function Roll({ value, className }: { value: string; className?: string }
       </span>
     </span>
   );
+}
+
+const TICK_MS = 1200;
+
+export function Tick({ value, num, className }: { value: string; num: number | null; className?: string }) {
+  const prev = useRef(num);
+  const [dir, setDir] = useState<{ up: boolean; at: number } | null>(null);
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = num;
+    if (before === null || num === null || before === num) return;
+    const next = { up: num > before, at: Date.now() };
+    const show = setTimeout(() => setDir(next), 0);
+    const hide = setTimeout(() => setDir((d) => (d === next ? null : d)), TICK_MS);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
+  }, [num]);
+  return <Roll still value={value} className={cn("tick", dir && (dir.up ? "tick-up" : "tick-down"), className)} />;
 }

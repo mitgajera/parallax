@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { Tick } from "@/components/app/roll";
 
 const fine = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 
@@ -26,13 +27,13 @@ export function dur(ms: number): string {
 export const etTime = (ms: number, opts?: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...opts }).format(ms);
 
-export function GapPill({ gap, tradable, className }: { gap: number | null; tradable: boolean; className?: string }) {
+export function GapPill({ gap, tradable, className, live = false }: { gap: number | null; tradable: boolean; className?: string; live?: boolean }) {
   if (!fine(gap)) return <span className={cn("gp na", className)}>–</span>;
   const up = isUp(gap);
   return (
     <span className={cn("gp", up ? "up" : "down", !tradable && "drift", className)}>
       <span aria-hidden>{up ? "▲" : "▼"}</span>
-      {pct(gap)}
+      {live ? <Tick value={pct(gap)} num={Math.round(gap * 100)} /> : pct(gap)}
       <span className="sr">{tradable ? ", tradable" : ", drift while the market is closed"}</span>
     </span>
   );

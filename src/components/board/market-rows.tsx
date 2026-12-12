@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CSSProperties, MouseEvent } from "react";
 import { compactUsd, GapPill, usd } from "@/components/app/fmt";
 import { IssuerLogo, Logo } from "@/components/app/logo";
+import { Tick } from "@/components/app/roll";
 import type { BoardRow } from "@/lib/queries/board";
 import { verdictView } from "@/lib/verdict";
 import type { GapPoint } from "./gap-chart-geometry";
@@ -44,8 +45,8 @@ export function TokenRows({ tokens }: { tokens: readonly BoardRow[] }) {
           <b>{token.issuerName}</b>
           <em>{token.tokenSymbol}</em>
         </span>
-        <span className="r mono">{usd(tokenPerShare(token))}</span>
-        <span className="r">{gap === null ? <span className="na">{noGapLabel(token)}</span> : <GapPill gap={gap} tradable={verdictView(token).tradable} />}</span>
+        <span className="r mono">{tokenPerShare(token) === null ? usd(null) : <Tick value={usd(tokenPerShare(token))} num={tokenPerShare(token)} />}</span>
+        <span className="r">{gap === null ? <span className="na">{noGapLabel(token)}</span> : <GapPill live gap={gap} tradable={verdictView(token).tradable} />}</span>
         <span className="r mono dim">{compactUsd(token.liquidityUsd)}</span>
         <Link className="trade" href={`/trade/${encodeURIComponent(token.mint)}`} aria-label={`Trade ${token.tokenSymbol} from ${token.issuerName}`}>
           Trade
@@ -99,13 +100,13 @@ export function CompanyRow(props: CompanyRowProps) {
           </span>
         </button>
         <span className="r mono" data-c="real">
-          {company.real === null ? <span className="na">–</span> : usd(company.real)}
+          {company.real === null ? <span className="na">–</span> : <Tick value={usd(company.real)} num={company.real} />}
         </span>
         <span className="r mono tokc" data-c="tok">
-          {company.tok === null ? <span className="na">–</span> : usd(company.tok)}
+          {company.tok === null ? <span className="na">–</span> : <Tick value={usd(company.tok)} num={company.tok} />}
         </span>
         <span className="r" data-gap>
-          {company.gap === null ? <span className="nref">{company.noGapLabel}</span> : <GapPill gap={company.gap} tradable={company.tradable} />}
+          {company.gap === null ? <span className="nref">{company.noGapLabel}</span> : <GapPill live gap={company.gap} tradable={company.tradable} />}
         </span>
         <span className="sp" data-c="spark">
           {company.gap === null ? null : <RowSpark points={props.points} now={props.now} />}
