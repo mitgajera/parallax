@@ -65,6 +65,8 @@ export type HoldersChartRow = [string, number];
 
 export type OhlcvTimeframe = "day" | "hour" | "minute";
 
+export const OHLCV_AGGREGATES: Record<OhlcvTimeframe, readonly number[]> = { minute: [1, 5, 15], hour: [1, 4, 12], day: [1] };
+
 export interface OnchainClient {
   readonly callCount: number;
   getTokenTrades(mint: string, options?: { perPage?: number }): Promise<OnchainTrade[]>;
@@ -116,6 +118,7 @@ export function createOnchainClient(options: OnchainClientOptions): OnchainClien
       return body.data;
     },
     getTokenOhlcv: async (mint, timeframe, { limit = 72, aggregate = 1 } = {}) => {
+      if (!OHLCV_AGGREGATES[timeframe]?.includes(aggregate)) throw new Error("Unsupported OHLCV aggregate");
       const body = await get(
         `${tokenPath(mint)}/ohlcv/${timeframe}`,
         { aggregate: String(aggregate), limit: String(Math.min(1000, Math.max(1, limit))), currency: "usd" },

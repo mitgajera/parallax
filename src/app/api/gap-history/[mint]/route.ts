@@ -24,7 +24,7 @@ export async function GET(request: Request, context: { params: Promise<{ mint: s
   try {
     rows = await sql()<HistoryRecord[]>`
       SELECT observed_at, gap_pct, session FROM snapshots
-      WHERE mint = ${mint} AND observed_at >= ${since} AND gap_pct IS NOT NULL
+      WHERE mint = ${mint} AND observed_at >= ${since} AND gap_pct IS NOT NULL AND drift_reason IS DISTINCT FROM 'implausible_gap'
       ORDER BY observed_at`;
   } catch {
     return Response.json({ error: "History unavailable" }, { status: 503 });

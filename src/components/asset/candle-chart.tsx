@@ -1,15 +1,23 @@
 "use client";
 
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { compactUsd, etTime, isUp, pct, usd } from "@/components/app/fmt";
+import { compactUsd, isUp, pct, usd } from "@/components/app/fmt";
+import type { IntervalSpec } from "@/lib/market-activity/intervals";
 import type { Candle, PriceUnit, ReferencePoint } from "@/lib/market-activity/types";
-import { priceDomain, priceTicks, referenceAt, referenceRuns } from "./activity-logic";
+import { candleTitle, priceDomain, priceTicks, referenceAt, referenceRuns, timeTicks } from "./activity-logic";
 
 const PAD = { l: 4, r: 58, t: 8, b: 24 };
-const HOUR_MS = 3_600_000;
-const dayHour = { weekday: "short", hour: "2-digit", minute: "2-digit" } as const;
+const EDGE = 26;
 
-export function CandleChart({ candles, reference, unit, label }: { candles: Candle[]; reference: ReferencePoint[]; unit: PriceUnit; label: string }) {
+interface CandleChartProps {
+  candles: Candle[];
+  reference: ReferencePoint[];
+  unit: PriceUnit;
+  label: string;
+  spec: IntervalSpec;
+}
+
+export function CandleChart({ candles, reference, unit, label, spec }: CandleChartProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -26,31 +34,33 @@ export function CandleChart({ candles, reference, unit, label }: { candles: Cand
   const domain = priceDomain(candles, reference);
   if (!domain || candles.length === 0) return <p className="nochart">No candles in this window.</p>;
 
+  const step = spec.stepMs;
   const W = Math.max(280, width);
   const H = W < 520 ? 200 : 250;
   const [lo, hi] = domain;
   const from = candles[0].t;
-  const to = candles[candles.length - 1].t + HOUR_MS;
+  const to = candles[candles.length - 1].t + step;
   const plotW = W - PAD.l - PAD.r;
   const x = (t: number) => PAD.l + ((t - from) / (to - from)) * plotW;
   const y = (v: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - (v - lo) / (hi - lo));
-  const slot = plotW / Math.max(1, (to - from) / HOUR_MS);
+  const slot = plotW / Math.max(1, (to - from) / step);
   const body = Math.max(1, Math.min(10, slot * 0.6));
   const ticks = priceTicks(lo, hi);
-  const tickEvery = W < 520 ? 24 : 12;
-  const timeTicks = candles
-    .filter((c) => new Date(c.t).getUTCHours() % tickEvery === 5)
-    .map((c) => c.t)
-    .filter((t) => x(t) > PAD.l + 32 && x(t) < W - PAD.r - 32);
-  const runs = referenceRuns(reference);
+  const xTicks = timeTicks(
+    candles.map((c) => c.t),
+    step,
+    spec.daily,
+    Math.max(2, Math.floor(plotW / 80)),
+  ).filter((tick) => x(tick.t) + slot / 2 > PAD.l + EDGE && x(tick.t) + slot / 2 < W - PAD.r - EDGE);
+  const runs = referenceRuns(reference, step);
   const active = hover === null ? null : candles[hover];
   const activeRef = active ? referenceAt(reference, active.t) : null;
 
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const t = from + ((event.clientX - rect.left - PAD.l) / plotW) * (to - from);
-    const index = Math.min(candles.length - 1, Math.max(0, candles.findLastIndex((c) => c.t <= t)));
-    setHover(index);
+    const t = from + ((((event.clientX - rect.left) / rect.width) * W - PAD.l) / plotW) * (to - from);
+    const index = candles.findLastIndex((c) => c.t <= t);
+    setHover(index >= 0 && t < candles[index].t + step ? index : null);
   };
 
   const tipLeft = active ? Math.min(Math.max(0, x(active.t) + slot / 2 + 12), Math.max(0, W - 220)) : 0;
@@ -62,7 +72,7 @@ export function CandleChart({ candles, reference, unit, label }: { candles: Cand
         viewBox={`0 0 ${W} ${H}`}
         height={H}
         role="img"
-        aria-label={`Hourly ${label} candles, ${unit === "share" ? "per share" : "token price"}, last ${candles.length} hours${reference.length ? ", with the real share reference" : ""}`}
+        aria-label={`${spec.id} ${label} candles, ${unit === "share" ? "per share" : "token price"}, ${candles.length} candles${reference.length ? ", with the real share reference" : ""}`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >
@@ -75,9 +85,9 @@ export function CandleChart({ candles, reference, unit, label }: { candles: Cand
               </text>
             </g>
           ))}
-          {timeTicks.map((t) => (
-            <text key={t} x={x(t)} y={H - 6} textAnchor="middle">
-              {etTime(t, { weekday: "short" })}
+          {xTicks.map((tick) => (
+            <text key={tick.t} x={x(tick.t) + slot / 2} y={H - 6} textAnchor="middle">
+              {tick.label}
             </text>
           ))}
         </g>
@@ -106,7 +116,8 @@ export function CandleChart({ candles, reference, unit, label }: { candles: Cand
       {active && (
         <div className="ctip on" style={{ transform: `translateX(${tipLeft}px)` }} aria-hidden>
           <small>
-            {etTime(active.t, dayHour)} ET<i>1h</i>
+            {candleTitle(active.t, spec.daily)}
+            <i>{spec.id}</i>
           </small>
           <dl className="cq">
             <dt>Open</dt>

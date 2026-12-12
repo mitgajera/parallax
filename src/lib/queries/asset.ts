@@ -110,7 +110,42 @@ export async function getGapHistory(db: Sql, rwaId: string, now: number): Promis
   const since = new Date(now - ASSET_HISTORY_HOURS * 60 * 60 * 1000);
   const rows = await db<{ observed_at: Date; mint: string; gap_pct: number; session: string }[]>`
     SELECT observed_at, mint, gap_pct, session FROM snapshots
-    WHERE rwa_id = ${rwaId} AND observed_at >= ${since} AND gap_pct IS NOT NULL
+    WHERE rwa_id = ${rwaId} AND observed_at >= ${since} AND gap_pct IS NOT NULL AND drift_reason IS DISTINCT FROM 'implausible_gap'
     ORDER BY observed_at`;
   return rows.map((row) => ({ t: row.observed_at.getTime(), mint: row.mint, gapPct: row.gap_pct, session: row.session }));
+}
+
+export interface GapBucketRecord {
+  mint: string;
+  k: number;
+  g: number;
+  session: string;
+}
+
+export async function getGapBuckets(db: Sql, rwaId: string, from: number, to: number, bucketMs: number): Promise<GapBucketRecord[]> {
+  if (!Number.isInteger(bucketMs) || bucketMs < 60_000 || bucketMs % 60_000 !== 0) throw new RangeError("Bucket must be a whole number of minutes");
+  const rows = await db<{ mint: string; k: Date; g: number; session: string }[]>`
+    WITH samples AS (
+      SELECT mint, observed_at, gap_pct, session,
+        date_bin(make_interval(secs => ${bucketMs / 1000}), observed_at, TIMESTAMPTZ '2000-01-01 00:00:00+00') AS k
+      FROM snapshots
+      WHERE rwa_id = ${rwaId} AND observed_at >= ${new Date(from)} AND observed_at <= ${new Date(to)}
+        AND gap_pct IS NOT NULL AND drift_reason IS DISTINCT FROM 'implausible_gap'
+    ), by_session AS (
+      SELECT mint, k, session, count(*) AS n, avg(gap_pct) AS g, max(observed_at) AS last
+      FROM samples
+      GROUP BY mint, k, session
+    ), majority AS (
+      SELECT DISTINCT ON (mint, k) mint, k, g, session
+      FROM by_session
+      ORDER BY mint, k, n DESC, (session = 'open'), last DESC
+    )
+    SELECT mint, k, g, session FROM majority
+    ORDER BY k, mint COLLATE "C"`;
+  return rows.map((row) => ({ mint: row.mint, k: row.k.getTime(), g: row.g, session: row.session }));
+}
+
+export async function getFirstSnapshotAt(db: Sql, rwaId: string): Promise<number | null> {
+  const [row] = await db<{ first: Date | null }[]>`SELECT min(observed_at) AS first FROM snapshots WHERE rwa_id = ${rwaId}`;
+  return row?.first ? row.first.getTime() : null;
 }

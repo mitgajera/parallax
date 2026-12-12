@@ -1,17 +1,20 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { compactUsd, etTime, usd } from "@/components/app/fmt";
 import { IssuerLogo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
 import { shortMint } from "@/lib/format";
-import type { CandleSection, HolderSection, TapeSection } from "@/lib/market-activity/types";
-import { holderSpark, tradeSizeLabel } from "./activity-logic";
+import { CANDLE_INTERVALS, DEFAULT_INTERVAL, intervalSpec, windowLabel } from "@/lib/market-activity/intervals";
+import type { CandleInterval, HolderSection, TapeSection } from "@/lib/market-activity/types";
+import { candleTitle, holderSpark, tradeKey, tradeSizeLabel } from "./activity-logic";
 import { CandleChart } from "./candle-chart";
+import { Segmented } from "./gap-chart";
 import { Glyph } from "./glyphs";
-import { useActivity } from "./use-activity";
+import { useActivity, useCandles } from "./use-activity";
 
 const count = (n: number) => n.toLocaleString("en-US");
+const NO_FRESH: ReadonlySet<string> = new Set();
 const SPARK_W = 240;
 const SPARK_H = 40;
 
@@ -25,10 +28,61 @@ function Skeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
-function Candles({ section }: { section: CandleSection | null }) {
-  if (!section) return <Skeleton rows={6} />;
-  if (section.status !== "ok") return <p className="nochart">Hourly candles are unavailable right now.</p>;
-  const { token, unit, candles, reference, referenceLabel } = section;
+function Candles({ rwaId }: { rwaId: string }) {
+  const [interval, setCandleInterval] = useState<CandleInterval>(DEFAULT_INTERVAL);
+  const { state, retry } = useCandles(rwaId, interval);
+  const [selectedAt, setSelectedAt] = useState(0);
+  const section = state.section;
+  const spec = intervalSpec(state.interval) ?? intervalSpec(interval)!;
+  const current = state.interval === interval;
+  const showError = state.failed?.interval === interval && state.failed.at >= selectedAt;
+  const pick = (next: CandleInterval) => {
+    setCandleInterval(next);
+    setSelectedAt(Date.now());
+  };
+  const head = (
+    <Segmented options={CANDLE_INTERVALS.map((s) => ({ id: s.id, label: s.id }))} value={interval} onChange={pick} label="Candle interval" />
+  );
+
+  if (showError) {
+    return (
+      <>
+        <div className="ch-h">
+          <h2>Price candles</h2>
+          {head}
+        </div>
+        <div className="ma-err">
+          <p>{intervalSpec(interval)!.id} candles are unavailable right now.</p>
+          <button type="button" className="btn" onClick={retry}>
+            Try again
+          </button>
+        </div>
+      </>
+    );
+  }
+  if (!section || (!current && section.status !== "ok")) {
+    return (
+      <>
+        <div className="ch-h">
+          <h2>Price candles</h2>
+          {head}
+        </div>
+        <Skeleton rows={6} />
+      </>
+    );
+  }
+  if (section.status !== "ok") {
+    return (
+      <>
+        <div className="ch-h">
+          <h2>Price candles</h2>
+          {head}
+        </div>
+        <p className="nochart">{spec.id} candles are unavailable right now.</p>
+      </>
+    );
+  }
+  const { token, unit, candles, perShareFrom, reference, referenceLabel } = section;
   const last = candles.at(-1);
   return (
     <>
@@ -36,16 +90,21 @@ function Candles({ section }: { section: CandleSection | null }) {
         <h2>
           Price candles
           <small>
-            {token.symbol} · {token.issuerName} · 1h · {unit === "share" ? "per share" : "token price, not per share"}
+            {token.symbol} · {token.issuerName} · {unit === "share" ? "per share" : "token price, not per share"}
           </small>
         </h2>
-        {last && (
-          <span className="mono ma-last">
-            <Roll value={usd(last.c)} />
-          </span>
-        )}
+        <div className="ma-ch-r">
+          {last && (
+            <span className="mono ma-last">
+              <Roll value={usd(last.c)} />
+            </span>
+          )}
+          {head}
+        </div>
       </div>
-      <CandleChart candles={candles} reference={reference} unit={unit} label={token.symbol} />
+      <div className={current ? undefined : "ma-busy"} aria-busy={!current}>
+        <CandleChart candles={candles} reference={reference} unit={unit} label={token.symbol} spec={spec} />
+      </div>
       <div className="ch-f">
         <span>
           <span className="leg">
@@ -58,26 +117,49 @@ function Candles({ section }: { section: CandleSection | null }) {
               <svg viewBox="0 0 14 6" aria-hidden>
                 <line x1="0" x2="14" y1="3" y2="3" className="rf" />
               </svg>
-              Real {referenceLabel}, dashed when closed
+              Real {referenceLabel} from our snapshots, dashed when closed
             </span>
           )}
         </span>
-        {!referenceLabel && <span>{unit === "share" ? "No real share price recorded in this window" : "Per share unit could not be confirmed"}</span>}
+        <span>
+          {state.stale && current && <span className="ma-stale">Refresh failed, showing last loaded · </span>}
+          {spec.id} · {perShareFrom === null ? `last ${windowLabel(spec)}` : `per share from ${candleTitle(perShareFrom, spec.daily)}, when our multiplier record begins`}
+          {spec.daily ? " · UTC days" : " · ET"}
+          {!referenceLabel && (unit === "share" ? " · no real share price recorded in this window" : " · per share unit could not be confirmed")}
+        </span>
       </div>
     </>
   );
 }
 
-function Tape({ section, asOf, stale }: { section: TapeSection | null; asOf: number | null; stale: boolean }) {
+function Ago({ at }: { at: number }) {
+  const [now, setNow] = useState(at);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 1_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+  }, [at]);
+  const seconds = Math.max(0, Math.round((now - at) / 1000));
+  return <>{seconds < 2 ? "just now" : seconds < 120 ? `${seconds}s ago` : `${Math.round(seconds / 60)}m ago`}</>;
+}
+
+function Tape({ section, stale, fresh }: { section: TapeSection | null; stale: boolean; fresh: ReadonlySet<string> }) {
+  const at = section?.status === "ok" ? section.at : null;
   return (
     <section className="panel ma-tape" aria-labelledby="ma-tape-h">
       <div className="tt-h">
         <h2 id="ma-tape-h">Live trades</h2>
         <p>
           {section?.status === "ok" ? `${section.tokens.map((t) => t.symbol).join(", ")} · ` : ""}
-          {asOf ? (
-            <span className={stale ? "ma-stale" : "ma-live"}>
-              {stale ? "Stale since" : "Updated"} {etTime(asOf, { second: "2-digit" })} ET
+          {at ? (
+            <span className={stale ? "ma-stale" : "ma-live"} title={`${etTime(at, { second: "2-digit" })} ET`}>
+              {!stale && <i className="ma-dot" aria-hidden />}
+              {stale ? "Stale, updated " : "Live, updated "}
+              <Ago at={at} />
             </span>
           ) : null}
         </p>
@@ -100,7 +182,7 @@ function Tape({ section, asOf, stale }: { section: TapeSection | null; asOf: num
           </div>
           <ul className="trows" aria-label="Recent swaps, newest first">
             {section.trades.map((trade, index) => (
-              <li key={`${trade.mint}:${trade.id}`} className="tp trow" style={{ "--i": Math.min(index, 12) } as CSSProperties}>
+              <li key={tradeKey(trade)} className={fresh.has(tradeKey(trade)) ? "tp trow new" : "tp trow"} style={{ "--i": Math.min(index, 12) } as CSSProperties}>
                 <span className="mono dim">{etTime(trade.t, { second: "2-digit" })}</span>
                 <span className={trade.side === "buy" ? "up" : "down"}>
                   <span aria-hidden>{trade.side === "buy" ? "▲" : "▼"}</span> {trade.side === "buy" ? "Buy" : "Sell"}
@@ -205,10 +287,10 @@ export function MarketActivity({ rwaId }: { rwaId: string }) {
   return (
     <div className="ma" aria-busy={state.status === "loading"}>
       <section className="panel ch" aria-label="Price candles">
-        <Candles section={data?.candles ?? null} />
+        <Candles rwaId={rwaId} />
       </section>
       <div className={showHolders ? "ma-row" : "ma-row solo"}>
-        <Tape section={data?.tape ?? null} asOf={data?.asOf ?? null} stale={state.status === "ok" && state.stale} />
+        <Tape section={data?.tape ?? null} stale={state.status === "ok" && state.stale} fresh={state.status === "ok" ? state.fresh : NO_FRESH} />
         {showHolders && (
           <section className="panel ma-hold" aria-labelledby="ma-hold-h">
             <div className="tt-h">
@@ -219,7 +301,6 @@ export function MarketActivity({ rwaId }: { rwaId: string }) {
           </section>
         )}
       </div>
-      <p className="ma-attr">Data by CoinGecko · onchain trades, candles and holders</p>
     </div>
   );
 }

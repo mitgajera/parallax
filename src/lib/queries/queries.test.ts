@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { insertSnapshots, syncRegistry, type SnapshotRow } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset } from "@/lib/domain/types";
-import { getAsset, getGapHistory } from "./asset";
+import { getAsset, getFirstSnapshotAt, getGapBuckets, getGapHistory } from "./asset";
 import { getBoardRows, getLastRecordedAt, getLatestBoardRows } from "./board";
 
 const db = await connectTestDb("test_queries");
@@ -116,11 +116,37 @@ describe.runIf(db)("queries (requires local Postgres: pnpm db:up)", () => {
       snap(NVDAX, "nvidia", 20, { gapPct: -1 }),
       snap(NVDAX, "nvidia", 10, { gapPct: null, verdict: null }),
       snap(NVDAON, "nvidia", 5, { gapPct: 0.5, session: "closed" }),
+      snap(NVDAON, "nvidia", 4, { gapPct: 61, verdict: "drift", driftReason: "implausible_gap" }),
     ]);
     const history = await getGapHistory(conn, "nvidia", NOW);
     expect(history).toEqual([
       { t: NOW - 20 * 60_000, mint: NVDAX, gapPct: -1, session: "open" },
       { t: NOW - 5 * 60_000, mint: NVDAON, gapPct: 0.5, session: "closed" },
     ]);
+  });
+
+  it("averages only the majority session per bucket, never marks a tie open, and skips implausible gaps", async () => {
+    await insertSnapshots(conn, [
+      snap(NVDAX, "nvidia", 180, { gapPct: 9 }),
+      snap(NVDAX, "nvidia", 22, { gapPct: -1, session: "closed" }),
+      snap(NVDAX, "nvidia", 18, { gapPct: -2 }),
+      snap(NVDAX, "nvidia", 16, { gapPct: -3 }),
+      snap(NVDAX, "nvidia", 12, { gapPct: -4 }),
+      snap(NVDAX, "nvidia", 11, { gapPct: 48, verdict: "drift", driftReason: "implausible_gap" }),
+      snap(NVDAX, "nvidia", 10, { gapPct: null, verdict: null }),
+      snap(NVDAON, "nvidia", 5, { gapPct: 0.5, session: "pre" }),
+      snap(NVDAON, "nvidia", 3, { gapPct: 0.9, session: "open" }),
+      snap(TSLAX, "tesla", 5, { gapPct: 3 }),
+    ]);
+    const quarter = 15 * 60_000;
+    const rows = await getGapBuckets(conn, "nvidia", NOW - 60 * 60_000, NOW, quarter);
+    expect(rows).toEqual([
+      { mint: NVDAX, k: NOW - 2 * quarter, g: -2.5, session: "open" },
+      { mint: NVDAX, k: NOW - quarter, g: -4, session: "open" },
+      { mint: NVDAON, k: NOW - quarter, g: 0.5, session: "pre" },
+    ]);
+    expect(await getFirstSnapshotAt(conn, "nvidia")).toBe(NOW - 180 * 60_000);
+    expect(await getFirstSnapshotAt(conn, "does-not-exist")).toBeNull();
+    await expect(getGapBuckets(conn, "nvidia", 0, NOW, 90_000)).rejects.toThrow(RangeError);
   });
 });

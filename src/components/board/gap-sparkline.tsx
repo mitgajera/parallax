@@ -1,8 +1,10 @@
 "use client";
 
-import { type PointerEvent, useEffect, useState } from "react";
+import { type PointerEvent, useEffect, useId, useState } from "react";
 import { pct, isUp } from "@/components/app/fmt";
-import { type GapPoint, holes, linePath, makeScale, openBands, WINDOW_MS } from "./gap-chart-geometry";
+import { clockAt } from "@/components/asset/activity-logic";
+import { noDataSpans } from "@/lib/market-activity/gap";
+import { type GapPoint, HOLE_MS, holes, linePath, makeScale, openBands, WINDOW_MS } from "./gap-chart-geometry";
 
 const SPARK_W = 132;
 const SPARK_H = 30;
@@ -22,7 +24,6 @@ export function RowSpark({ points, now }: { points: readonly GapPoint[] | undefi
       {holes(points, scale).map((hole) => (
         <g key={hole.x1} className="hole">
           <rect x={hole.x1.toFixed(1)} y={0} width={(hole.x2 - hole.x1).toFixed(1)} height={SPARK_H} />
-          <line x1={hole.x1.toFixed(1)} y1={hole.y1.toFixed(1)} x2={hole.x2.toFixed(1)} y2={hole.y2.toFixed(1)} />
         </g>
       ))}
       <line x1={0} x2={SPARK_W} y1={zero} y2={zero} />
@@ -35,6 +36,14 @@ export function RowSpark({ points, now }: { points: readonly GapPoint[] | undefi
 const BIG_W = 400;
 const BIG_H = 170;
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
+const HOUR_MS = 3_600_000;
+const LABEL_EDGE = 18;
+
+function etMidnights(from: number, to: number): number[] {
+  const out: number[] = [];
+  for (let t = Math.ceil(from / HOUR_MS) * HOUR_MS; t <= to; t += HOUR_MS) if (clockAt(t, false).minutes === 0) out.push(t);
+  return out;
+}
 const AT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 type Load = { mint: string } & ({ status: "loading" } | { status: "error" } | { status: "ok"; points: GapPoint[] });
@@ -48,6 +57,7 @@ interface ApiPoint {
 export function BigGapChart({ mint, now }: { mint: string; now: number }) {
   const [load, setLoad] = useState<Load>({ mint, status: "loading" });
   const [hover, setHover] = useState<number | null>(null);
+  const patternId = useId().replace(/:/g, "");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -92,32 +102,49 @@ export function BigGapChart({ mint, now }: { mint: string; now: number }) {
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >
+        <defs>
+          <pattern id={patternId} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line className="hatch" x1={0} y1={0} x2={0} y2={6} />
+          </pattern>
+        </defs>
         <g className="bands">
           {openBands(points, scale).map((band) => (
-            <rect key={band.x} x={band.x} y={0} width={band.width} height={BIG_H} />
+            <g key={band.x}>
+              <rect x={band.x} y={0} width={band.width} height={BIG_H} />
+              <line x1={band.x} x2={band.x + band.width} y1={0.5} y2={0.5} />
+            </g>
           ))}
         </g>
-        {holes(points, scale).map((hole) => (
-          <g key={hole.x1} className="hole">
-            <rect x={hole.x1.toFixed(1)} y={0} width={(hole.x2 - hole.x1).toFixed(1)} height={BIG_H} />
-            <line x1={hole.x1.toFixed(1)} y1={hole.y1.toFixed(1)} x2={hole.x2.toFixed(1)} y2={hole.y2.toFixed(1)} />
-            {hole.x2 - hole.x1 > 54 && (
-              <text x={((hole.x1 + hole.x2) / 2).toFixed(1)} y={16}>
-                No data
-              </text>
-            )}
-          </g>
-        ))}
+        <g className="nd">
+          {noDataSpans(
+            points.map((p) => p.t),
+            t0,
+            now,
+            HOLE_MS,
+          ).map((span) => {
+            const x1 = scale.x(span.from);
+            const x2 = scale.x(span.to);
+            return (
+              <g key={span.from}>
+                <rect x={x1.toFixed(1)} y={0} width={Math.max(0, x2 - x1).toFixed(1)} height={BIG_H} style={{ fill: `url(#${patternId})` }} />
+                {x2 - x1 > 60 && (
+                  <text x={((x1 + x2) / 2).toFixed(1)} y={16}>
+                    No data
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </g>
         <line className="zero" x1={0} x2={BIG_W} y1={scale.y(0)} y2={scale.y(0)} />
         <path className="ln" d={linePath(points, scale)} pathLength={1} />
-        {[0, 1, 2, 3].map((k) => {
-          const t = t0 + k * 86_400_000;
-          return (
-            <text key={k} x={scale.x(t) + 4} y={BIG_H - 4}>
+        {etMidnights(t0, now)
+          .filter((t) => scale.x(t) > LABEL_EDGE && scale.x(t) < BIG_W - LABEL_EDGE)
+          .map((t) => (
+            <text key={t} x={scale.x(t).toFixed(1)} y={BIG_H - 4} textAnchor="middle">
               {DAY.format(t)}
             </text>
-          );
-        })}
+          ))}
         <line className="cx" x1={fx} x2={fx} y1={0} y2={BIG_H} />
         <circle className="cd" r={3.5} cx={fx} cy={focus ? scale.y(focus.gap) : 0} />
       </svg>

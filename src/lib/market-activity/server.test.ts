@@ -3,8 +3,9 @@ import type { AssetTokenView } from "@/lib/queries/asset";
 import { HttpError } from "@/lib/sources/http";
 import type { OnchainTrade } from "@/lib/sources/coingecko/onchain";
 import { fixture } from "@/lib/sources/coingecko/test-utils";
+import { intervalSpec } from "./intervals";
 import { parseTrades } from "./logic";
-import { type ActivityContext, type ActivityDeps, buildCandles, buildHolders, buildTape, tapeTokens } from "./server";
+import { type ActivityContext, type ActivityDeps, buildCandles, buildHolders, buildTape, getCandles, type SnapshotBucket, tapeTokens } from "./server";
 
 const X = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh";
 const HOUR = 3_600_000;
@@ -37,7 +38,9 @@ const tradesFixture = fixture<{ data: OnchainTrade[] }>("onchain-token-trades.js
 const ohlcv = fixture<{ data: { attributes: { ohlcv_list: [number, number, number, number, number, number][] } } }>("onchain-token-ohlcv.json").data.attributes.ohlcv_list;
 const forbidden = () => Promise.reject(new HttpError(403, "x", "403"));
 
-function deps(client: Partial<ActivityDeps["client"]>): ActivityDeps {
+const HOURLY = intervalSpec("1h")!;
+
+function deps(client: Partial<ActivityDeps["client"]>, buckets: SnapshotBucket[] = []): ActivityDeps {
   return {
     client: {
       getTokenTrades: vi.fn(async () => []),
@@ -47,12 +50,13 @@ function deps(client: Partial<ActivityDeps["client"]>): ActivityDeps {
       ...client,
     },
     loadContext: async () => null,
+    loadSnapshots: vi.fn(async () => buckets),
     now: () => 0,
   };
 }
 
 function context(over: Partial<ActivityContext> = {}): ActivityContext {
-  return { referenceSymbol: "NVDA", tokens: [head], headline: head, hourly: [], ...over };
+  return { referenceSymbol: "NVDA", tokens: [head], headline: head, ...over };
 }
 
 describe("tapeTokens", () => {
@@ -98,10 +102,12 @@ describe("buildCandles", () => {
       { mint: X, t: first, multiplier: 1.0028, referencePrice: 125.57, open: true },
       { mint: "other", t: first, multiplier: null, referencePrice: 1, open: true },
     ];
-    const section = await buildCandles(deps({ getTokenOhlcv: async () => ohlcv }), context({ hourly }));
+    const section = await buildCandles(deps({ getTokenOhlcv: async () => ohlcv }, hourly), context(), HOURLY);
     expect(section.status).toBe("ok");
     if (section.status !== "ok") return;
     expect(section.unit).toBe("share");
+    expect(section.interval).toBe("1h");
+    expect(section.perShareFrom).toBeNull();
     expect(section.candles).toHaveLength(5);
     expect(section.reference).toEqual([{ t: first, price: 125.57, open: true }]);
     expect(section.referenceLabel).toBe("NVDA");
@@ -110,14 +116,73 @@ describe("buildCandles", () => {
   it("drops the reference overlay when the candle unit is unknown", async () => {
     const odd = token(X, "xStocks", { tokenPriceUsd: 10, multiplier: 1 });
     const hourly = [{ mint: X, t: ohlcv[0][0] * 1000, multiplier: 1, referencePrice: 125, open: true }];
-    const section = await buildCandles(deps({ getTokenOhlcv: async () => ohlcv }), context({ headline: odd, tokens: [odd], hourly }));
+    const section = await buildCandles(deps({ getTokenOhlcv: async () => ohlcv }, hourly), context({ headline: odd, tokens: [odd] }), HOURLY);
     expect(section).toMatchObject({ status: "ok", unit: "token", reference: [], referenceLabel: null });
   });
 
   it("degrades on failures", async () => {
-    expect((await buildCandles(deps({ getTokenOhlcv: forbidden }), context())).status).toBe("unsupported");
-    expect((await buildCandles(deps({ getTokenOhlcv: async () => [] }), context())).status).toBe("unavailable");
-    expect((await buildCandles(deps({}), context({ headline: null }))).status).toBe("unavailable");
+    expect((await buildCandles(deps({ getTokenOhlcv: forbidden }), context(), HOURLY)).status).toBe("unsupported");
+    expect((await buildCandles(deps({ getTokenOhlcv: async () => [] }), context(), HOURLY)).status).toBe("unavailable");
+    expect((await buildCandles(deps({}), context({ headline: null }), HOURLY)).status).toBe("unavailable");
+  });
+
+  it("requests the interval's timeframe, aggregate and window and reads snapshots from the first candle", async () => {
+    const getTokenOhlcv = vi.fn(async () => ohlcv);
+    const d = deps({ getTokenOhlcv });
+    const section = await buildCandles(d, context(), intervalSpec("4h")!);
+    expect(getTokenOhlcv).toHaveBeenCalledWith(X, "hour", { limit: 84, aggregate: 4 });
+    expect(d.loadSnapshots).toHaveBeenCalledWith(X, 4 * HOUR, Math.min(...ohlcv.map((r) => r[0] * 1000)));
+    expect(section.status === "ok" && section.interval).toBe("4h");
+    await buildCandles(d, context(), intervalSpec("5m")!);
+    expect(getTokenOhlcv).toHaveBeenLastCalledWith(X, "minute", { limit: 96, aggregate: 5 });
+  });
+
+  it("scales by the multiplier recorded in each candle's bucket", async () => {
+    const t0 = 1_765_000_000_000 - (1_765_000_000_000 % (4 * HOUR));
+    const rows: [number, number, number, number, number, number][] = [
+      [t0 / 1000, 400, 400, 400, 400, 1],
+      [(t0 + 4 * HOUR) / 1000, 400, 400, 400, 400, 1],
+    ];
+    const buckets = [
+      { mint: X, t: t0, multiplier: 2, referencePrice: null, open: false },
+      { mint: X, t: t0 + 4 * HOUR, multiplier: 2.5, referencePrice: null, open: false },
+    ];
+    const scaled = token(X, "xStocks", { tokenPriceUsd: 160, multiplier: 2.5 });
+    const section = await buildCandles(deps({ getTokenOhlcv: async () => rows }, buckets), context({ headline: scaled, tokens: [scaled] }), intervalSpec("4h")!);
+    expect(section.status === "ok" && section.candles.map((c) => c.c)).toEqual([200, 160]);
+  });
+
+  it("drops candles older than the first recorded multiplier instead of guessing one", async () => {
+    const step = 24 * HOUR;
+    const t0 = Date.parse("2026-12-01T00:00:00Z");
+    const rows: [number, number, number, number, number, number][] = [0, 1, 2, 3].map((d) => [(t0 + d * step) / 1000, 400, 400, 400, 400, 1]);
+    const buckets = [{ mint: X, t: t0 + 2 * step, multiplier: 2, referencePrice: 199, open: false }];
+    const scaled = token(X, "xStocks", { tokenPriceUsd: 200, multiplier: 2 });
+    const section = await buildCandles(deps({ getTokenOhlcv: async () => rows }, buckets), context({ headline: scaled, tokens: [scaled] }), intervalSpec("1d")!);
+    expect(section).toMatchObject({ status: "ok", unit: "share", perShareFrom: t0 + 2 * step });
+    expect(section.status === "ok" && section.candles.map((c) => [c.t, c.c])).toEqual([
+      [t0 + 2 * step, 200],
+      [t0 + 3 * step, 200],
+    ]);
+  });
+
+  it("falls back to token units when no multiplier was recorded in the window", async () => {
+    const rows: [number, number, number, number, number, number][] = [[1_765_000_000, 400, 400, 400, 400, 1]];
+    const buckets = [{ mint: X, t: 1_765_000_000_000, multiplier: null, referencePrice: 199, open: true }];
+    const scaled = token(X, "xStocks", { tokenPriceUsd: 200, multiplier: 2 });
+    const section = await buildCandles(deps({ getTokenOhlcv: async () => rows }, buckets), context({ headline: scaled, tokens: [scaled] }), HOURLY);
+    expect(section).toMatchObject({ status: "ok", unit: "token", perShareFrom: null, reference: [], referenceLabel: null });
+    expect(section.status === "ok" && section.candles[0].c).toBe(400);
+  });
+
+  it("caches per mint and interval", async () => {
+    const getTokenOhlcv = vi.fn(async () => ohlcv);
+    const d = { ...deps({ getTokenOhlcv }), loadContext: async () => context() };
+    await getCandles("nvidia-test", intervalSpec("15m")!, d);
+    await getCandles("nvidia-test", intervalSpec("15m")!, d);
+    await getCandles("nvidia-test", intervalSpec("1d")!, d);
+    expect(getTokenOhlcv).toHaveBeenCalledTimes(2);
+    expect(getTokenOhlcv).toHaveBeenLastCalledWith(X, "day", { limit: 90, aggregate: 1 });
   });
 });
 

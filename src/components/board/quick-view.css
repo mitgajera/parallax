@@ -1,0 +1,10 @@
+.pp .drawer.qv { background: color-mix(in oklab, var(--panel) 90%, transparent); backdrop-filter: blur(40px) saturate(160%); -webkit-backdrop-filter: blur(40px) saturate(160%); }
+.pp .drawer.qv + .scrim.on { background: color-mix(in oklab, var(--bg) 68%, transparent); }
+.pp .qv .big .bands rect { fill: var(--f1); }
+.pp .qv .big .bands line { stroke: var(--hair2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pp .qv .big .hatch { stroke: var(--hair2); stroke-width: 1; }
+.pp .qv .big .nd rect { stroke: none; }
+.pp .qv .big .nd text { font: 500 11px var(--font-geist), system-ui, sans-serif; fill: var(--dim); text-anchor: middle; }
+.pp .qv .dr-ch .legs { display: flex; gap: 12px; }
+.pp .qv .leg i.ob { background: var(--f1); box-shadow: inset 0 1px 0 var(--hair2); border-radius: 2px; }
+.pp .qv .leg i.nd { background: repeating-linear-gradient(45deg, var(--hair2) 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px var(--hair); border-radius: 2px; }

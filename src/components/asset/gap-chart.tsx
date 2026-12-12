@@ -1,11 +1,24 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { pct, isUp } from "@/components/app/fmt";
 import { IssuerLogo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
 import { toast } from "@/components/app/toast";
-import { BUCKET_MS, type BucketPoint, formatEtTick, HOLE_MS, HOUR_MS, type RangeOption, sessionName, type ShadeRange } from "./history-logic";
+import {
+  DEFAULT_GAP_RANGE,
+  GAP_RANGES,
+  type GapHistoryWire,
+  type GapRangeId,
+  gapRangeSpec,
+  noDataSpans,
+  splitRuns,
+  type TimeSpan,
+  unpackGapHistory,
+} from "@/lib/market-activity/gap";
+import { timeTicks } from "./activity-logic";
+import { BUCKET_MS, type BucketPoint, formatEtTick, HOUR_MS, type RangeOption, sessionName, type ShadeRange } from "./history-logic";
 
 export interface ChartSeries {
   mint: string;
@@ -23,14 +36,28 @@ interface GapChartProps {
   openLabel: string;
 }
 
+interface View {
+  from: number;
+  to: number;
+  bucketMs: number;
+  since: number | null;
+  pts: Map<string, BucketPoint[]>;
+  sessions: Record<number, string>;
+  bands: TimeSpan[];
+}
+
+type Remote = { status: "loading" } | { status: "error" } | { status: "ok"; view: View; at: number };
+
 const STYLES = [
-  { c: "var(--tok)", d: "" },
-  { c: "var(--muted)", d: "" },
-  { c: "var(--muted)", d: "5 4" },
-  { c: "var(--muted)", d: "1.5 3" },
+  { c: "var(--tok)", d: "", w: 2 },
+  { c: "var(--muted)", d: "", w: 1.25 },
+  { c: "var(--muted)", d: "5 4", w: 1.25 },
+  { c: "var(--muted)", d: "1.5 3", w: 1.25 },
+  { c: "var(--muted)", d: "8 3 2 3", w: 1.25 },
 ];
 const PAD = { l: 6, r: 48, t: 10, b: 26 };
-const FULL_HOURS = 72;
+const EDGE = 26;
+const MINUTE_MS = 60_000;
 
 type Point = [number, number];
 
@@ -49,18 +76,6 @@ function smooth(points: Point[]): string {
   return d;
 }
 
-function smoothRuns(points: BucketPoint[], x: (t: number) => number, y: (v: number) => number): string {
-  const runs: Point[][] = [[]];
-  points.forEach((p, i) => {
-    if (i > 0 && p.t - points[i - 1].t > HOLE_MS) runs.push([]);
-    runs[runs.length - 1].push([x(p.t), y(p.g)]);
-  });
-  return runs
-    .filter((run) => run.length > 0)
-    .map(smooth)
-    .join("");
-}
-
 function niceTicks(lo: number, hi: number): number[] {
   const raw = (hi - lo) / 4;
   const mag = 10 ** Math.floor(Math.log10(raw));
@@ -70,8 +85,8 @@ function niceTicks(lo: number, hi: number): number[] {
   return out;
 }
 
-const etHour = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" });
 const etClock = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const etDate = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
 
 function nearestKey(keys: number[], t: number): number {
   let lo = 0;
@@ -85,6 +100,54 @@ function nearestKey(keys: number[], t: number): number {
 }
 
 const signedAxis = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
+const bucketText = (ms: number) => (ms >= HOUR_MS ? `${ms / HOUR_MS}h avg` : `${ms / MINUTE_MS} min avg`);
+
+function toView(wire: GapHistoryWire): View {
+  const { series, sessions, bands } = unpackGapHistory(wire);
+  return { from: wire.from, to: wire.to, bucketMs: wire.bucketMs, since: wire.since, pts: series, sessions, bands };
+}
+
+export function Segmented<T extends string>({ options, value, onChange, label }: { options: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void; label: string }) {
+  const seg = useRef<HTMLDivElement>(null);
+  const ind = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const place = () => {
+      const button = seg.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!button || !ind.current) return;
+      ind.current.style.width = `${button.offsetWidth}px`;
+      ind.current.style.transform = `translateX(${button.offsetLeft}px)`;
+    };
+    place();
+    const el = seg.current;
+    if (!el) return;
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value]);
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const index = options.findIndex((o) => o.id === value);
+    const next =
+      event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1 : event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : null;
+    if (next === null) return;
+    event.preventDefault();
+    const clamped = Math.max(0, Math.min(options.length - 1, next));
+    onChange(options[clamped].id);
+    seg.current?.querySelectorAll<HTMLElement>("button")[clamped]?.focus();
+  }
+
+  return (
+    <div className="seg" ref={seg} role="group" aria-label={label} onKeyDown={onKeyDown}>
+      <span className="ind" ref={ind} />
+      {options.map((option) => (
+        <button key={option.id} type="button" aria-pressed={option.id === value} tabIndex={option.id === value ? 0 : -1} onClick={() => onChange(option.id)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 interface Inspect {
   k: number;
@@ -93,17 +156,21 @@ interface Inspect {
   fresh: boolean;
 }
 
-export function GapChart({ series, ranges, bands, sessions, now, openLabel }: GapChartProps) {
-  const [hours, setHours] = useState(ranges.length ? ranges[ranges.length - 1].hours : FULL_HOURS);
+export function GapChart({ series, bands, sessions, now, openLabel }: GapChartProps) {
+  const params = useParams<{ rwaId?: string }>();
+  const rwaId = params?.rwaId ?? null;
+  const patternId = useId().replace(/:/g, "");
+  const [range, setRange] = useState<GapRangeId>(DEFAULT_GAP_RANGE);
+  const [remote, setRemote] = useState<Partial<Record<GapRangeId, Remote>>>({});
+  const [shownRange, setShownRange] = useState<GapRangeId>(DEFAULT_GAP_RANGE);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [focus, setFocus] = useState<string | null>(null);
   const [width, setWidth] = useState(0);
   const [inspect, setInspect] = useState<Inspect | null>(null);
   const keyIndex = useRef(-1);
   const box = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
-  const seg = useRef<HTMLDivElement>(null);
-  const ind = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const el = box.current;
@@ -114,17 +181,58 @@ export function GapChart({ series, ranges, bands, sessions, now, openLabel }: Ga
     return () => observer.disconnect();
   }, []);
 
-  useLayoutEffect(() => {
-    const button = seg.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!button || !ind.current) return;
-    ind.current.style.width = `${button.offsetWidth}px`;
-    ind.current.style.transform = `translateX(${button.offsetLeft}px)`;
-  }, [hours, width]);
+  const spec = gapRangeSpec(range)!;
+  const entry = remote[range];
+  const entryAt = entry?.status === "ok" ? entry.at : null;
 
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") setTick((n) => n + 1);
+    }, 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (!rwaId) return;
+    if (entryAt !== null && Date.now() - entryAt < spec.ttlMs) return;
+    const controller = new AbortController();
+    fetch(`/api/activity/${encodeURIComponent(rwaId)}/gap?range=${range}`, { signal: controller.signal })
+      .then((res) => (res.ok ? (res.json() as Promise<GapHistoryWire>) : Promise.reject(new Error(String(res.status)))))
+      .then((wire) => {
+        setRemote((prev) => ({ ...prev, [range]: { status: "ok", view: toView(wire), at: Date.now() } }));
+        setShownRange(range);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRemote((prev) => (prev[range]?.status === "ok" ? prev : { ...prev, [range]: { status: "error" } }));
+      });
+    return () => controller.abort();
+  }, [range, rwaId, entryAt, spec.ttlMs, tick]);
+
+  const propView: View = {
+    from: now - 72 * HOUR_MS,
+    to: now,
+    bucketMs: BUCKET_MS,
+    since: null,
+    pts: new Map(series.map((s) => [s.mint, s.pts])),
+    sessions,
+    bands,
+  };
+  const viewOf = (id: GapRangeId): View | null => {
+    const r = remote[id];
+    if (r?.status === "ok") return r.view;
+    return id === DEFAULT_GAP_RANGE ? propView : null;
+  };
+  const view = viewOf(range) ?? viewOf(shownRange) ?? propView;
+  const viewRange = viewOf(range) ? range : viewOf(shownRange) ? shownRange : DEFAULT_GAP_RANGE;
+  const viewSpec = gapRangeSpec(viewRange)!;
+  const pending = range !== viewRange && entry?.status !== "error";
+  const failed = range !== viewRange && entry?.status === "error";
+
+  const { from, to, bucketMs } = view;
+  const holeMs = viewSpec.holeMs;
   const styled = series.map((s, i) => ({ ...s, sty: STYLES[i % STYLES.length], on: !hidden.has(s.mint) }));
-  const from = now - hours * HOUR_MS;
-  const to = now;
-  const live = styled.map((s) => ({ ...s, vis: s.pts.filter((p) => p.t >= from) })).filter((s) => s.vis.length > 0);
+  const live = styled.map((s) => ({ ...s, vis: (view.pts.get(s.mint) ?? []).filter((p) => p.t >= from && p.t <= to) })).filter((s) => s.vis.length > 0);
 
   const W = Math.max(280, width);
   const H = W < 520 ? 220 : 300;
@@ -138,14 +246,16 @@ export function GapChart({ series, ranges, bands, sessions, now, openLabel }: Ga
   const x = (t: number) => PAD.l + ((t - from) / (to - from)) * plotW;
   const y = (v: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - (v - lo) / (hi - lo));
   const keys = [...new Set(live.flatMap((s) => s.vis.map((p) => p.k)))].sort((a, b) => a - b);
-  const mid = (k: number) => Math.min(k + BUCKET_MS / 2, now);
+  const mid = (k: number) => Math.min(k + bucketMs / 2, to);
+  const shown = live.filter((s) => s.on);
+  const gaps = noDataSpans(
+    shown.flatMap((s) => s.vis.map((p) => p.t)),
+    from,
+    to,
+    holeMs,
+  );
 
-  function holeAt(t: number): boolean {
-    const mids = keys.map(mid);
-    const i = mids.findIndex((m) => m > t);
-    return i > 0 && mids[i] - mids[i - 1] > HOLE_MS && t > mids[i - 1] + BUCKET_MS / 2 && t < mids[i] - BUCKET_MS / 2;
-  }
-
+  const holeAt = (t: number) => gaps.some((span) => t > span.from && t < span.to);
   const xs = inspect ? (inspect.hole ? x(inspect.t) : x(mid(inspect.k))) : 0;
 
   useLayoutEffect(() => {
@@ -172,7 +282,8 @@ export function GapChart({ series, ranges, bands, sessions, now, openLabel }: Ga
     if (!keys.length) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const t = from + ((((event.clientX - rect.left) / rect.width) * W - PAD.l) / plotW) * (to - from);
-    show(t, nearestKey(keys, t - BUCKET_MS / 2), holeAt(t));
+    if (t < from || t > to) return clear();
+    show(t, nearestKey(keys, t - bucketMs / 2), holeAt(t));
   }
 
   function clear() {
@@ -201,57 +312,56 @@ export function GapChart({ series, ranges, bands, sessions, now, openLabel }: Ga
     });
   }
 
-  function pickRange(next: number) {
-    if (next === hours) return;
+  function pickRange(next: GapRangeId) {
+    if (next === range) return;
     clear();
-    setHours(next);
+    setRange(next);
   }
 
-  const step = hours <= 6 ? 1 : hours <= 24 ? (W < 520 ? 6 : 3) : W < 520 ? 24 : 12;
-  const xTicks: number[] = [];
-  let tick = Math.ceil(from / HOUR_MS) * HOUR_MS;
-  for (let i = 0; i < step && Number(etHour.format(tick)) % step !== 0; i++) tick += HOUR_MS;
-  for (; tick <= to; tick += step * HOUR_MS) {
-    const xx = x(tick);
-    if (xx > PAD.l + 16 && xx < W - PAD.r - 16) xTicks.push(tick);
-  }
-  const tickLabel = (t: number) => (hours > 24 ? formatEtTick(t) : etClock.format(t));
+  const grid: number[] = [];
+  for (let t = Math.ceil(from / bucketMs) * bucketMs; t <= to; t += bucketMs) grid.push(t);
+  const xTicks = timeTicks(grid, bucketMs, false, Math.max(2, Math.floor(plotW / 80))).filter((tick) => x(tick.t) > PAD.l + EDGE && x(tick.t) < W - PAD.r - EDGE);
 
+  const windowText = spec.hours < 48 ? `${spec.hours} hours` : `${spec.hours / 24} days`;
   const summary = live.length
-    ? `Gap over the last ${hours} hours, 15 minute averages. ${live
+    ? `Gap over the last ${windowText}, ${bucketText(bucketMs)}. ${live
         .map((s) => {
           const v = s.vis.map((p) => p.g);
           return `${s.issuerName}: latest ${pct(v[v.length - 1])}, range ${pct(Math.min(...v))} to ${pct(Math.max(...v))}`;
         })
-        .join(". ")}. Shaded bands mark ${openLabel} hours.`
+        .join(". ")}. Tinted bands mark ${openLabel} hours, hatched areas have no data.`
     : "";
 
-  const tipTitle = inspect && !inspect.hole ? `${formatEtTick(inspect.k)}–${etClock.format(inspect.k + BUCKET_MS)} ET` : null;
+  const tipTitle = inspect && !inspect.hole ? `${formatEtTick(inspect.k)}–${etClock.format(Math.min(inspect.k + bucketMs, to))} ET` : null;
   const snap = inspect?.fresh ? { transition: "opacity 100ms" } : undefined;
+  const plotBottom = H - PAD.b;
+  const ordered = [...live].sort((a, b) => (a.sty.w === b.sty.w ? 0 : a.sty.w > b.sty.w ? 1 : -1));
+  const gapLabel = (span: TimeSpan) =>
+    view.since !== null && span.from === from && view.since > from && span.to - view.since <= Math.max(holeMs, bucketMs) * 2 ? `Recording began ${etDate.format(view.since)}` : "No data";
 
   return (
-    <section className="panel ch" aria-labelledby="hist-h">
+    <section className="panel ch gch" aria-labelledby="hist-h">
       <div className="ch-h">
         <h2 id="hist-h">
           Gap history<small>ET</small>
         </h2>
-        {ranges.length > 1 && (
-          <div className="seg" ref={seg} role="group" aria-label="Chart window">
-            <span className="ind" ref={ind} />
-            {ranges.map((range) => (
-              <button key={range.label} type="button" aria-pressed={hours === range.hours} onClick={() => pickRange(range.hours)}>
-                {range.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <Segmented options={GAP_RANGES} value={range} onChange={pickRange} label="Chart window" />
       </div>
       <div className="lg" role="group" aria-label="Show or hide issuers">
         {styled.map((s) => (
-          <button key={s.mint} type="button" aria-pressed={s.on} onClick={() => toggle(s.mint)}>
+          <button
+            key={s.mint}
+            type="button"
+            aria-pressed={s.on}
+            onClick={() => toggle(s.mint)}
+            onPointerEnter={() => setFocus(s.mint)}
+            onPointerLeave={() => setFocus(null)}
+            onFocus={() => setFocus(s.mint)}
+            onBlur={() => setFocus(null)}
+          >
             <IssuerLogo name={s.issuerName} size={18} />
             <svg viewBox="0 0 18 6" aria-hidden="true">
-              <path d="M1 3h16" style={{ stroke: s.sty.c, strokeWidth: 2, strokeDasharray: s.sty.d ? s.sty.d.replace("5 4", "4 3") : undefined }} />
+              <path d="M1 3h16" style={{ stroke: s.sty.c, strokeWidth: s.sty.w, strokeDasharray: s.sty.d ? s.sty.d.replace("8 3 2 3", "5 2 1.5 2").replace("5 4", "4 3") : undefined }} />
             </svg>
             {s.issuerName}
             {s.latestGap !== null && (
@@ -263,56 +373,64 @@ export function GapChart({ series, ranges, bands, sessions, now, openLabel }: Ga
           </button>
         ))}
       </div>
-      <div className="cv" ref={box} style={width ? undefined : { minHeight: H }}>
+      <div className={`cv${pending ? " busy" : ""}`} ref={box} style={width ? undefined : { minHeight: H }} aria-busy={pending}>
+        {failed && <p className="gch-err">{spec.label} history is unavailable right now. Showing {viewSpec.label}.</p>}
         {width > 0 &&
           (live.length === 0 ? (
-            <div className="nochart">Not enough history yet</div>
+            <div className="nochart">No gap recorded in this window</div>
           ) : (
             <>
               <svg
                 ref={svgRef}
-                className={`gc${inspect ? " hov" : ""}`}
+                className={`gc${inspect ? " hov" : ""}${focus ? " foc" : ""}`}
                 viewBox={`0 0 ${W} ${H}`}
                 height={H}
                 tabIndex={0}
                 role="img"
-                aria-label="Gap history chart, 15 minute averages. Use left and right arrow keys to inspect points."
+                aria-label={`Gap history chart, ${bucketText(bucketMs)}. Use left and right arrow keys to inspect points.`}
                 aria-describedby="chSum"
                 onPointerMove={onPointerMove}
                 onPointerLeave={clear}
                 onBlur={clear}
                 onKeyDown={onKeyDown}
               >
+                <defs>
+                  <pattern id={patternId} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line className="hatch" x1={0} y1={0} x2={0} y2={6} />
+                  </pattern>
+                </defs>
                 <g className="bands">
-                  {bands
-                    .filter((band) => band.to >= from)
+                  {view.bands
+                    .filter((band) => band.to > from && band.from < to)
                     .map((band) => {
                       const a = x(Math.max(band.from, from));
-                      const b = x(band.to);
-                      return <rect key={band.from} x={a.toFixed(1)} y={PAD.t} width={Math.max(2, b - a).toFixed(1)} height={H - PAD.t - PAD.b} rx={2} />;
-                    })}
-                </g>
-                {live.map((s, i) => (
-                  <g key={s.mint} className={s.on ? undefined : "off"}>
-                    {s.vis.slice(1).map((b, j) => {
-                      const a = s.vis[j];
-                      if (b.t - a.t <= HOLE_MS) return null;
-                      const x1 = x(a.t);
-                      const x2 = x(b.t);
+                      const b = x(Math.min(band.to, to));
                       return (
-                        <g key={a.k} className="hole">
-                          {i === 0 && <rect x={x1.toFixed(1)} y={0} width={(x2 - x1).toFixed(1)} height={H - PAD.b} />}
-                          <line x1={x1.toFixed(1)} y1={y(a.g).toFixed(1)} x2={x2.toFixed(1)} y2={y(b.g).toFixed(1)} />
-                          {i === 0 && x2 - x1 > 54 && (
-                            <text x={((x1 + x2) / 2).toFixed(1)} y={16}>
-                              No data
-                            </text>
-                          )}
+                        <g key={band.from}>
+                          <rect x={a.toFixed(1)} y={PAD.t} width={Math.max(2, b - a).toFixed(1)} height={plotBottom - PAD.t} />
+                          <line x1={a.toFixed(1)} x2={(a + Math.max(2, b - a)).toFixed(1)} y1={PAD.t} y2={PAD.t} />
                         </g>
                       );
                     })}
-                  </g>
-                ))}
+                </g>
+                <g className="nd">
+                  {gaps.map((span) => {
+                    const a = x(span.from);
+                    const b = x(span.to);
+                    if (b - a < 2) return null;
+                    const text = gapLabel(span);
+                    return (
+                      <g key={span.from}>
+                        <rect x={a.toFixed(1)} y={PAD.t} width={(b - a).toFixed(1)} height={plotBottom - PAD.t} style={{ fill: `url(#${patternId})` }} />
+                        {b - a > text.length * 6.5 + 16 && (
+                          <text x={((a + b) / 2).toFixed(1)} y={PAD.t + 16}>
+                            {text}
+                          </text>
+                        )}
+                      </g>
+                    );
+                  })}
+                </g>
                 <g className="grid">
                   {niceTicks(lo, hi).map((v) => (
                     <g key={v}>
@@ -324,23 +442,36 @@ export function GapChart({ series, ranges, bands, sessions, now, openLabel }: Ga
                   ))}
                 </g>
                 <line className="zero" x1={PAD.l} x2={W - PAD.r} y1={y(0).toFixed(1)} y2={y(0).toFixed(1)} />
-                {xTicks.map((t) => (
-                  <text key={t} x={x(t).toFixed(1)} y={H - 8} textAnchor="middle">
-                    {tickLabel(t)}
+                {xTicks.map((tick) => (
+                  <text key={tick.t} x={x(tick.t).toFixed(1)} y={H - 8} textAnchor="middle">
+                    {tick.label}
                   </text>
                 ))}
-                <g key={hours}>
-                  {live.map((s) => (
-                    <path
-                      key={s.mint}
-                      className={`ln ${s.sty.d ? "fade" : "anim"}${s.on ? "" : " off"}`}
-                      d={smoothRuns(s.vis, x, y)}
-                      pathLength={s.sty.d ? undefined : 1}
-                      style={{ stroke: s.sty.c, strokeDasharray: s.sty.d || undefined }}
-                    />
-                  ))}
+                <g key={viewRange}>
+                  {ordered.map((s) => {
+                    const runs = splitRuns(s.vis, holeMs);
+                    const cls = `${s.on ? "" : " off"}${focus === s.mint ? " hi" : ""}`;
+                    return (
+                      <g key={s.mint}>
+                        <path
+                          className={`ln ${s.sty.d ? "fade" : "anim"}${cls}`}
+                          d={runs
+                            .filter((run) => run.length > 1)
+                            .map((run) => smooth(run.map((p) => [x(p.t), y(p.g)] as Point)))
+                            .join("")}
+                          pathLength={s.sty.d ? undefined : 1}
+                          style={{ stroke: s.sty.c, strokeWidth: s.sty.w, strokeDasharray: s.sty.d || undefined }}
+                        />
+                        {runs
+                          .filter((run) => run.length === 1)
+                          .map(([p]) => (
+                            <circle key={p.k} className={`pt${cls}`} cx={x(p.t).toFixed(1)} cy={y(p.g).toFixed(1)} r={s.sty.w + 0.5} style={{ fill: s.sty.c }} />
+                          ))}
+                      </g>
+                    );
+                  })}
                 </g>
-                <line className="cx" x1={0} x2={0} y1={PAD.t} y2={H - PAD.b} style={{ transform: `translateX(${xs.toFixed(1)}px)`, ...snap }} />
+                <line className="cx" x1={0} x2={0} y1={PAD.t} y2={plotBottom} style={{ transform: `translateX(${xs.toFixed(1)}px)`, ...snap }} />
                 {live.map((s) => {
                   const p = inspect && !inspect.hole ? s.vis.find((q) => q.k === inspect.k) : undefined;
                   return (
@@ -358,26 +489,26 @@ export function GapChart({ series, ranges, bands, sessions, now, openLabel }: Ga
               <div className={`ctip${inspect ? " on" : ""}`} ref={tipRef} aria-hidden="true">
                 <small>
                   <span className="tw">{tipTitle ? <Roll value={tipTitle} /> : "No data"}</span>
-                  <i>{inspect && !inspect.hole ? sessionName(sessions[inspect.k], openLabel) : ""}</i>
+                  <i>{inspect && !inspect.hole ? sessionName(view.sessions[inspect.k], openLabel) : ""}</i>
                 </small>
                 {live
                   .filter((s) => s.on)
                   .map((s) => {
-                  const p = inspect && !inspect.hole ? s.vis.find((q) => q.k === inspect.k) : undefined;
-                  return (
-                    <div key={s.mint}>
-                      <IssuerLogo name={s.issuerName} size={18} />
-                      <span>{s.issuerName}</span>
-                      {p ? (
-                        <b className={isUp(p.g) ? "up" : "down"}>
-                          <Roll value={`${isUp(p.g) ? "▲ " : "▼ "}${pct(p.g)}`} />
-                        </b>
-                      ) : (
-                        <b className="na">–</b>
-                      )}
-                    </div>
-                  );
-                })}
+                    const p = inspect && !inspect.hole ? s.vis.find((q) => q.k === inspect.k) : undefined;
+                    return (
+                      <div key={s.mint}>
+                        <IssuerLogo name={s.issuerName} size={18} />
+                        <span>{s.issuerName}</span>
+                        {p ? (
+                          <b className={isUp(p.g) ? "up" : "down"}>
+                            <Roll value={`${isUp(p.g) ? "▲ " : "▼ "}${pct(p.g)}`} />
+                          </b>
+                        ) : (
+                          <b className="na">–</b>
+                        )}
+                      </div>
+                    );
+                  })}
               </div>
               <p className="sr" id="chSum">
                 {summary}
@@ -388,15 +519,15 @@ export function GapChart({ series, ranges, bands, sessions, now, openLabel }: Ga
       <div className="ch-f">
         <span>
           <span className="leg">
-            <i />
+            <i className="ob" />
             {openLabel}
           </span>
-          <span>15 min avg</span>
+          <span className="leg">
+            <i className="nd" />
+            No data
+          </span>
         </span>
-        <span className="leg">
-          <i className="nd" />
-          No data
-        </span>
+        <span>{bucketText(bucketMs)} · our snapshots</span>
       </div>
     </section>
   );

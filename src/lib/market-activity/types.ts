@@ -1,5 +1,7 @@
 export type PriceUnit = "share" | "token";
 
+export type CandleInterval = "5m" | "15m" | "1h" | "4h" | "1d";
+
 export interface TapeTrade {
   id: string;
   t: number;
@@ -50,13 +52,17 @@ export interface TokenRef {
 
 export type Section<T> = ({ status: "ok" } & T) | { status: "unavailable" } | { status: "unsupported" };
 
-export type TapeSection = Section<{ trades: TapeTrade[]; tokens: TokenRef[] }>;
-export type CandleSection = Section<{ token: TokenRef; unit: PriceUnit; candles: Candle[]; reference: ReferencePoint[]; referenceLabel: string | null }>;
+export type TapeSection = Section<{ at: number; trades: TapeTrade[]; tokens: TokenRef[] }>;
+export type CandleSection = Section<{ interval: CandleInterval; token: TokenRef; unit: PriceUnit; candles: Candle[]; perShareFrom: number | null; reference: ReferencePoint[]; referenceLabel: string | null }>;
 export type HolderSection = Section<{ token: TokenRef; count: number | null; countChange: number | null; top10Pct: number | null; top: HolderRow[]; chart: HolderCountPoint[]; updatedAt: number | null }>;
 
 export interface ActivityResponse {
   asOf: number;
   tape: TapeSection;
-  candles: CandleSection;
   holders: HolderSection;
+}
+
+export interface CandleResponse {
+  asOf: number;
+  candles: CandleSection;
 }

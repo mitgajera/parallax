@@ -9,6 +9,7 @@ import { verdictView } from "@/lib/verdict";
 import { BigGapChart } from "./gap-sparkline";
 import { type Company, classLabel } from "./markets-model";
 import { ArrowIcon, StarIcon, TokenRows } from "./market-rows";
+import "./quick-view.css";
 
 interface QuickViewProps {
   company: Company | null;
@@ -63,7 +64,7 @@ export function QuickView({ company, now, starred, onStar, onClose }: QuickViewP
     <>
       <aside
         ref={panel}
-        className={`drawer${open ? " on" : ""}`}
+        className={`drawer qv${open ? " on" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="qv-title"
@@ -114,9 +115,15 @@ function Body({ company, now, starred, onStar, onClose }: { company: Company; no
       <div className="dr-c">
         <div className="dr-ch">
           <span>Gap · last 72 hours</span>
-          <span className="leg">
-            <i />
-            NYSE open
+          <span className="legs">
+            <span className="leg">
+              <i className="ob" />
+              NYSE open
+            </span>
+            <span className="leg">
+              <i className="nd" />
+              No data
+            </span>
           </span>
         </div>
         {company.gap === null ? <div className="nochart">No real-world price to compare against, so there is no gap to chart.</div> : <BigGapChart mint={group.best.mint} now={now} />}

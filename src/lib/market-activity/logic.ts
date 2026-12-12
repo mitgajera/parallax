@@ -117,10 +117,10 @@ export function toCandles(rows: OhlcvRow[]): Candle[] {
   return [...byTime.values()].sort((a, b) => a.t - b.t);
 }
 
-export function scaleCandles(candles: Candle[], mode: ScaleMode | null, history: MultiplierPoint[], fallback: number): Candle[] {
+export function scaleCandles(candles: Candle[], mode: ScaleMode | null, history: MultiplierPoint[], fallback: number, stepMs = HOUR_MS): Candle[] {
   if (mode !== "multiplier") return candles;
   return candles.map((candle) => {
-    const m = multiplierAt(history, candle.t + HOUR_MS - 1, fallback);
+    const m = multiplierAt(history, candle.t + stepMs - 1, fallback);
     return { ...candle, o: candle.o / m, h: candle.h / m, l: candle.l / m, c: candle.c / m };
   });
 }

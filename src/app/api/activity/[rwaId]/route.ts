@@ -16,5 +16,6 @@ export async function GET(request: Request, context: { params: Promise<{ rwaId: 
     return Response.json({ error: "Market activity unavailable" }, { status: 503 });
   }
   if (!body) return Response.json({ error: "Unknown asset" }, { status: 404 });
-  return Response.json(body, { headers: { "cache-control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60" } });
+  const complete = body.tape.status === "ok" && body.holders.status !== "unavailable";
+  return Response.json(body, { headers: { "cache-control": complete ? "public, max-age=5, s-maxage=10, stale-while-revalidate=30" : "no-store" } });
 }
