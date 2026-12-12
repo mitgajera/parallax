@@ -99,6 +99,15 @@ export function MarketExplorer({ rows, series, now, initialTab, initialQuery, in
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [tipId, setTipId] = useState<string | null>(null);
   const [popStar, setPopStar] = useState<string | null>(null);
+
+  useEffect(
+    () => () => {
+      setQuickId(null);
+      setMenu(null);
+      setPop(null);
+    },
+    [],
+  );
   const [showAll, setShowAll] = useState(false);
 
   const input = useRef<HTMLInputElement>(null);
