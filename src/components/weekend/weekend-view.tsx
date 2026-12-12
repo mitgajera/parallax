@@ -10,7 +10,7 @@ import { DataTip, Dropdown, nb, Seg } from "@/components/opportunities/controls"
 import type { WeekendResult } from "@/lib/queries/weekend";
 import type { MarketClosure } from "@/lib/session/us-equity";
 import { type ScoredRow, WEEKEND_LIQUID_USD, type WeekendRow } from "@/lib/weekend/model";
-import { excludedSummary, formatClosureRange, formatNyDay, symmetricAxis } from "./weekend-format";
+import { excludedSummary, formatClosureRange, formatClosureWindow, formatNyDay, scatterAxis } from "./weekend-format";
 
 type PendingRow = Extract<WeekendRow, { status: "pending" }>;
 
@@ -138,7 +138,7 @@ function Hero({ weekend }: { weekend: WeekendResult | undefined }) {
   return (
     <section className="card hero" aria-labelledby="heroH">
       <div className="card-h">
-        <span>{formatClosureRange(weekend.closure)}</span>
+        <span className="ch">Scorecard</span>
         <span data-tip={`Companies with at least ${LIQUID_LABEL} of token liquidity`}>≥ {LIQUID_LABEL} liquidity</span>
       </div>
       <h2 className="big" id="heroH">
@@ -207,55 +207,44 @@ function Hero({ weekend }: { weekend: WeekendResult | undefined }) {
 
 function lockState(closure: MarketClosure, now: number, lockMs: number) {
   const lock = closure.openAt - lockMs;
-  const at = ` · locks ${weekday(lock)} ${etTime(lock)} ET`;
-  const span = closure.openAt - closure.closeAt;
-  if (now < closure.closeAt) return { lock, big: dur(closure.closeAt - now), sub: `until the last close${at}`, prog: 0 };
-  if (now < lock) return { lock, big: dur(lock - now), sub: "until the forecast locks", prog: (now - closure.closeAt) / span };
-  if (now < closure.openAt) return { lock, big: dur(closure.openAt - now), sub: "Locked · scoring at the open", prog: (now - closure.closeAt) / span };
-  return { lock, big: "Open", sub: "Waiting for opening quotes", prog: 1 };
+  const lockAt = `${weekday(lock)} ${etTime(lock)} ET, ${Math.round(lockMs / 60_000)} min before the open`;
+  const prog = (now - closure.closeAt) / (closure.openAt - closure.closeAt);
+  if (now < closure.closeAt) return { lock, label: "Weekend starts in", big: dur(closure.closeAt - now), sub: `Friday close ${etTime(closure.closeAt)} ET`, prog: 0 };
+  if (now < lock) return { lock, label: "Forecast locks in", big: dur(lock - now), sub: lockAt, prog };
+  if (now < closure.openAt) return { lock, label: "Locked. Market opens in", big: dur(closure.openAt - now), sub: "Scored against the real open", prog };
+  return { lock, label: "Market is open", big: "Open", sub: "Waiting for opening quotes to score", prog: 1 };
 }
 
-function NextLock({ closure, serverNow, lockMs }: { closure: MarketClosure | null; serverNow: number; lockMs: number }) {
-  const now = useNow(serverNow);
+function LockPanel({ closure, now, lockMs, receipt, empty }: { closure: MarketClosure; now: number; lockMs: number; receipt: ReactNode; empty: boolean }) {
   const armed = useArmed();
-  if (!closure) {
-    return (
-      <section className="card" aria-labelledby="nextH">
-        <div className="card-h">
-          <h2 id="nextH">Next weekend lock</h2>
-        </div>
-        <p className="dim">No weekend scheduled yet.</p>
-      </section>
-    );
-  }
   const state = lockState(closure, now, lockMs);
   const lockPct = ((state.lock - closure.closeAt) / (closure.openAt - closure.closeAt)) * 100;
   return (
-    <section className="card" aria-labelledby="nextH">
-      <div className="card-h">
-        <h2 id="nextH">Next weekend lock</h2>
-        <span>
-          {formatNyDay(closure.closeAt)} to {formatNyDay(closure.openAt)}
-        </span>
-      </div>
+    <div className="lk">
+      <small>{state.label}</small>
       <div className="cd-big mono">
         <Roll value={nb(state.big)} />
       </div>
       <p className="cd-sub">{state.sub}</p>
+      {empty && <p className="cd-sub dimmer">Nothing to lock: no Friday close recorded.</p>}
       <div className="tl" aria-hidden>
         <span className="ln" />
         <span className="pr" style={{ width: armed ? `${Math.max(0, Math.min(1, state.prog)) * 100}%` : 0 }} />
         <span className="pt" style={{ left: 0 }} />
         <span className="pt lock" style={{ left: `${lockPct}%` }} />
         <span className="pt" style={{ left: "100%" }} />
+        <span className="lb t" style={{ left: `${lockPct}%` }}>
+          Lock {etTime(state.lock)}
+        </span>
         <span className="lb l" style={{ left: 0 }}>
-          {weekday(closure.closeAt)} {etTime(closure.closeAt)}
+          {weekday(closure.closeAt)} {etTime(closure.closeAt)} close
         </span>
         <span className="lb r" style={{ left: "100%" }}>
-          {weekday(closure.openAt)} {etTime(closure.openAt)}
+          {weekday(closure.openAt)} {etTime(closure.openAt)} open
         </span>
       </div>
-    </section>
+      {receipt && <div className="rc">{receipt}</div>}
+    </div>
   );
 }
 
@@ -352,67 +341,119 @@ function Receipt({ weekend, signing, lockMs, commitBase }: { weekend: WeekendRes
   );
 }
 
-function LiveBlock({
+function LiveEmpty({ weekend }: { weekend: WeekendResult | undefined }) {
+  if (!weekend) {
+    return (
+      <p className="lv-e">
+        {ICON.info}
+        <span>Implied opens appear after Friday&apos;s close.</span>
+      </p>
+    );
+  }
+  if (!weekend.closeRecorded) {
+    return (
+      <p className="lv-e" role="status">
+        {ICON.warn}
+        <span>
+          <b>No Friday close recorded.</b> No prices were recorded around the {weekday(weekend.closure.closeAt)} {etTime(weekend.closure.closeAt)}{" "}
+          ET close, so this weekend has no baseline and will not be forecast or scored.
+        </span>
+      </p>
+    );
+  }
+  if (!weekend.rows.length) {
+    return (
+      <p className="lv-e" role="status">
+        {ICON.warn}
+        <span>
+          <b>No recent token prices.</b> Nothing was recorded lately, so there is no live forecast right now.
+        </span>
+      </p>
+    );
+  }
+  return (
+    <p className="lv-e" role="status">
+      {ICON.info}
+      <span>{excludedSummary(weekend.rows, "No forecast yet")}</span>
+    </p>
+  );
+}
+
+function ThisWeekend({
   weekend,
+  closure,
   serverNow,
   images,
+  lockMs,
   receipt,
 }: {
-  weekend: WeekendResult;
+  weekend: WeekendResult | undefined;
+  closure: MarketClosure | null;
   serverNow: number;
   images: Record<string, string>;
+  lockMs: number;
   receipt: ReactNode;
 }) {
   const now = useNow(serverNow);
-  const pending = weekend.rows.filter((row): row is PendingRow => row.status === "pending");
+  const pending = weekend ? weekend.rows.filter((row): row is PendingRow => row.status === "pending") : [];
   const liquid = pending.filter((row) => row.liquid);
   const shown = (liquid.length ? liquid : pending).slice(0, 8);
-  const awaiting = weekend.phase === "awaiting_open";
+  const asOf = shown.reduce((latest, row) => Math.max(latest, row.tokenLatestAt), 0);
+  const locked = weekend ? now >= weekend.closure.openAt - lockMs : false;
   return (
-    <section className="card live-c" aria-labelledby="liveH">
+    <section className={`card tw${weekend ? " on" : ""}`} aria-labelledby="twH">
       <div className="card-h">
-        <h2 id="liveH">{awaiting ? "Market open, scoring soon" : "Live: implied Monday open"}</h2>
-        <span>{awaiting ? "Waiting for opening quotes" : `Opens in ${dur(weekend.closure.openAt - now)}`}</span>
+        <h2 id="twH">
+          {weekend && <i className="lv-dot" aria-hidden />}
+          {weekend ? "This weekend" : "Next weekend"}
+        </h2>
+        <span>{closure ? formatClosureWindow(closure) : "No weekend scheduled"}</span>
       </div>
-      <div className="rc">{receipt}</div>
-      {shown.length ? (
-        <div className="hist" style={{ marginTop: 12 }}>
-          <div className="th">
-            <span>Company</span>
-            <span className="r">Last close</span>
-            <span className="r">Implied open</span>
-            <span className="r">Implied move</span>
+      <div className="tw-b">
+        {closure && <LockPanel closure={closure} now={now} lockMs={lockMs} receipt={receipt} empty={weekend?.closeRecorded === false} />}
+        <div className="tw-r">
+          <div className="tw-h">
+            <span>{locked ? "Locked forecast" : "Implied Monday open"}</span>
+            {shown.length > 0 && <span>Token prices as of {etTime(asOf)} ET</span>}
           </div>
-          {shown.map((row) => (
-            <div className="hr" key={row.mint}>
-              <span className="co">
-                <Logo ticker={row.ticker} image={images[row.mint]} size={24} />
-                <span className="nm">
-                  <b>{row.ticker}</b>
-                </span>
-              </span>
-              <span className="r mono">{usd(row.fridayClose)}</span>
-              <span className="r mono tokc">{usd(row.impliedOpen)}</span>
-              <span className="r">
-                <Move value={row.impliedMovePct} outline />
-              </span>
+          {shown.length ? (
+            <div className="hist lv">
+              <div className="th">
+                <span>Company</span>
+                <span className="r hide-s">Friday close</span>
+                <span className="r">Implied open</span>
+                <span className="r">Implied move</span>
+              </div>
+              {shown.map((row) => (
+                <div className="hr" key={row.mint}>
+                  <span className="co">
+                    <Logo ticker={row.ticker} image={images[row.mint]} size={22} />
+                    <span className="nm">
+                      <b>{row.ticker}</b>
+                    </span>
+                  </span>
+                  <span className="r mono hide-s">{usd(row.fridayClose)}</span>
+                  <span className="r mono tokc">{usd(row.impliedOpen)}</span>
+                  <span className="r">
+                    <Move value={row.impliedMovePct} outline />
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
+          ) : (
+            <LiveEmpty weekend={weekend} />
+          )}
         </div>
-      ) : (
-        <p className="dim" style={{ marginTop: 12 }}>
-          No token has moved since Friday&apos;s close yet.
-        </p>
-      )}
+      </div>
     </section>
   );
 }
 
-const S = 360;
-const PL = 46;
-const PB = 36;
-const PT = 8;
-const PR = 10;
+const PL = 40;
+const PB = 34;
+const PT = 10;
+const PR = 12;
+const MAX_CHART = 440;
 
 interface Highlight {
   mint: string;
@@ -432,9 +473,10 @@ function Scatter({
   onHighlight: (h: Highlight | null) => void;
   onOpen: (row: ScoredRow) => void;
 }) {
+  const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [done, setDone] = useState(false);
-  const [width, setWidth] = useState(S);
+  const [width, setWidth] = useState(MAX_CHART);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDone(true), rows.length * 8 + 700);
@@ -442,22 +484,31 @@ function Scatter({
   }, [rows.length]);
 
   useEffect(() => {
-    const el = svg.current;
+    const el = box.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => setWidth(el.getBoundingClientRect().width || S));
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth || MAX_CHART));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
   if (!rows.length) return <div className="nochart">No scored companies to plot yet.</div>;
 
-  const { domain, ticks } = symmetricAxis(rows.flatMap((row) => [row.impliedMovePct, row.actualMovePct]));
+  const S = Math.max(240, Math.min(width, MAX_CHART));
+  const { domain, ticks } = scatterAxis(rows.flatMap((row) => [row.impliedMovePct, row.actualMovePct]));
   const bound = domain[1];
   const iw = S - PL - PR;
   const ih = S - PT - PB;
-  const x = (v: number) => PL + ((v + bound) / (2 * bound)) * iw;
-  const y = (v: number) => PT + (1 - (v + bound) / (2 * bound)) * ih;
-  const points = rows.map((row) => ({ row, px: x(row.impliedMovePct), py: y(row.actualMovePct) }));
+  const diag = bound * 0.55;
+  const clamp = (v: number) => Math.max(-bound, Math.min(bound, v));
+  const x = (v: number) => PL + ((clamp(v) + bound) / (2 * bound)) * iw;
+  const y = (v: number) => PT + (1 - (clamp(v) + bound) / (2 * bound)) * ih;
+  const points = rows.map((row) => ({
+    row,
+    px: x(row.impliedMovePct),
+    py: y(row.actualMovePct),
+    off: Math.abs(row.impliedMovePct) > bound || Math.abs(row.actualMovePct) > bound,
+  }));
+  const offScale = points.filter((p) => p.off).length;
   const label = (t: number) => `${t > 0 ? "+" : t < 0 ? "−" : ""}${Math.abs(t)}%`;
   const active = highlight ? points.find((p) => p.row.mint === highlight.mint) : undefined;
 
@@ -478,16 +529,17 @@ function Scatter({
     return best;
   };
 
-  const k = width / S;
-  const tipLeft = active ? (active.px * k + 14 + 180 > width ? active.px * k - 194 : active.px * k + 14) : 0;
-  const tipTop = active ? Math.max(0, Math.min(active.py * k - 10, width - 120)) : 0;
+  const tipLeft = active ? (active.px + 14 + 180 > S ? active.px - 194 : active.px + 14) : 0;
+  const tipTop = active ? Math.max(0, Math.min(active.py - 10, S - 130)) : 0;
   const r = active?.row;
 
   return (
-    <>
+    <div className="scb" ref={box}>
       <svg
         ref={svg}
         className={`sc${active ? " dim hov" : ""}`}
+        width={S}
+        height={S}
         viewBox={`0 0 ${S} ${S}`}
         role="img"
         aria-label={`Scatter of implied versus actual Monday move for ${rows.length} companies. ${hits} had the direction right.`}
@@ -513,9 +565,12 @@ function Scatter({
         <line className="ax" x1={x(0)} x2={x(0)} y1={PT} y2={PT + ih} />
         <line className="ax" x1={PL} x2={PL + iw} y1={y(0)} y2={y(0)} />
         <line className="yx" x1={x(-bound)} y1={y(-bound)} x2={x(bound)} y2={y(bound)} />
+        <text className="yl" transform={`translate(${x(diag)} ${y(diag)}) rotate(-45)`} dy={-6} textAnchor="middle">
+          Implied = actual
+        </text>
         {ticks.map((t) => (
           <g key={t}>
-            <text x={x(t)} y={PT + ih + 14} textAnchor="middle">
+            <text x={x(t)} y={PT + ih + 15} textAnchor="middle">
               {label(t)}
             </text>
             <text x={PL - 6} y={y(t) + 3} textAnchor="end">
@@ -526,13 +581,13 @@ function Scatter({
         <text className="al" x={PL + iw / 2} y={S - 2} textAnchor="middle">
           Implied by weekend token move
         </text>
-        <text className="al" transform={`translate(10 ${PT + ih / 2}) rotate(-90)`} textAnchor="middle">
+        <text className="al" transform={`translate(9 ${PT + ih / 2}) rotate(-90)`} textAnchor="middle">
           Actual Monday open
         </text>
         <line className="cx" x1={active?.px ?? 0} x2={active?.px ?? 0} y1={PT} y2={PT + ih} />
         <line className="cx" x1={PL} x2={PL + iw} y1={active?.py ?? 0} y2={active?.py ?? 0} />
         {points.map((p, i) => (
-          <g key={p.row.mint} className={`pt${done ? " done" : ""}${active === p ? " on" : ""}`} style={{ "--i": i } as CSSProperties}>
+          <g key={p.row.mint} className={`pt${done ? " done" : ""}${active === p ? " on" : ""}${p.off ? " off" : ""}`} style={{ "--i": i } as CSSProperties}>
             {p.row.directionCorrect ? (
               <circle className="hit" cx={p.px.toFixed(1)} cy={p.py.toFixed(1)} r={4.2} />
             ) : (
@@ -547,9 +602,8 @@ function Scatter({
       <div className={`sct${r ? " on" : ""}`} style={{ left: tipLeft, top: tipTop }} aria-hidden>
         {r && (
           <>
-            <b>
-              {r.ticker} · {r.assetName}
-            </b>
+            <b>{r.assetName}</b>
+            <em>{r.ticker}</em>
             <div>
               <span>Implied</span>
               <span className={r.impliedMovePct >= 0 ? "up" : "down"}>
@@ -590,10 +644,18 @@ function Scatter({
           <svg viewBox="0 0 14 10" aria-hidden>
             <path d="M0 5h14" stroke="var(--tok)" strokeDasharray="3 3" />
           </svg>
-          Perfect forecast
+          Implied = actual
         </span>
+        {offScale > 0 && (
+          <span>
+            <svg viewBox="0 0 14 10" aria-hidden>
+              <circle cx="7" cy="5" r="3.5" fill="none" stroke="var(--muted)" strokeWidth="1.5" />
+            </svg>
+            {offScale} beyond ±{bound}%, pinned to edge
+          </span>
+        )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -852,12 +914,21 @@ export function WeekendView({ weekends, nextClosure, serverNow, signing, images,
 
   const excluded = current ? excludedSummary(current.rows) : null;
   const countdownClosure = open?.closure ?? nextClosure;
-  const verifyDate = current?.closure.closeDate ?? nextClosure?.closeDate ?? "YYYY-MM-DD";
 
   return (
     <>
-      {scored.length > 1 && (
-        <div className="wsel">
+      <ThisWeekend
+        weekend={open}
+        closure={countdownClosure}
+        serverNow={serverNow}
+        images={images}
+        lockMs={lockMs}
+        receipt={open && (open.commit || signing) ? <Receipt weekend={open} signing={signing} lockMs={lockMs} commitBase={commitBase} /> : null}
+      />
+
+      <div className="sec">
+        <h2>Last scored weekend</h2>
+        {scored.length > 1 ? (
           <Dropdown
             label="Weekend"
             options={scored.map((w, i) => [i, formatClosureRange(w.closure)] as const)}
@@ -867,24 +938,16 @@ export function WeekendView({ weekends, nextClosure, serverNow, signing, images,
               setHighlight(null);
             }}
           />
-        </div>
-      )}
-      {open && (
-        <LiveBlock
-          weekend={open}
-          serverNow={serverNow}
-          images={images}
-          receipt={<Receipt weekend={open} signing={signing} lockMs={lockMs} commitBase={commitBase} />}
-        />
-      )}
-      <div className="grid2">
-        <Hero key={current?.closure.closeDate ?? "none"} weekend={current} />
+        ) : (
+          <p>{current ? formatClosureRange(current.closure) : "None yet"}</p>
+        )}
+      </div>
+      <div className="grid2 sg">
         <div className="col">
-          <NextLock closure={countdownClosure} serverNow={serverNow} lockMs={lockMs} />
+          <Hero key={current?.closure.closeDate ?? "none"} weekend={current} />
           <section className="card" aria-labelledby="rcH">
             <div className="card-h">
               <h2 id="rcH">Onchain receipt</h2>
-              <span>{current ? `${formatNyDay(current.closure.closeAt)} weekend` : ""}</span>
             </div>
             <div className="rc">
               {current ? (
@@ -896,50 +959,41 @@ export function WeekendView({ weekends, nextClosure, serverNow, signing, images,
                 </div>
               )}
             </div>
+            {current?.commit && (
+              <ol className="vf">
+                <li>
+                  <span>
+                    Download <code>{commitBase + current.closure.closeDate}</code>
+                  </span>
+                </li>
+                <li>
+                  <span>Hash it with SHA-256</span>
+                </li>
+                <li>
+                  <span>
+                    Match the memo on Solscan:{" "}
+                    <code>
+                      parallax weekend-forecast v{commitVersion} {current.closure.closeDate} sha256:…
+                    </code>
+                  </span>
+                </li>
+              </ol>
+            )}
           </section>
         </div>
-      </div>
-
-      <div className="grid2" style={{ marginTop: 16, alignItems: "start" }}>
         <section className="card" aria-labelledby="chH">
           <div className="card-h">
             <h2 id="chH">Implied vs actual move</h2>
-            <span>Liquid companies</span>
+            <span>{liquid.length} liquid companies</span>
           </div>
-          <div className="scw">
-            <Scatter
-              key={current?.closure.closeDate ?? "none"}
-              rows={liquid}
-              hits={current?.summary.directionHits ?? 0}
-              highlight={highlight}
-              onHighlight={setHighlight}
-              onOpen={openDrawer}
-            />
-          </div>
-        </section>
-        <section className="card" aria-labelledby="vfH">
-          <div className="card-h">
-            <h2 id="vfH">Verify it yourself</h2>
-            <span>Only committed assets are scored</span>
-          </div>
-          <ol className="vf">
-            <li>
-              <span>
-                Download <code>{commitBase + verifyDate}</code>
-              </span>
-            </li>
-            <li>
-              <span>Hash it with SHA-256</span>
-            </li>
-            <li>
-              <span>
-                Match the memo on Solscan:{" "}
-                <code>
-                  parallax weekend-forecast v{commitVersion} {verifyDate} sha256:…
-                </code>
-              </span>
-            </li>
-          </ol>
+          <Scatter
+            key={current?.closure.closeDate ?? "none"}
+            rows={liquid}
+            hits={current?.summary.directionHits ?? 0}
+            highlight={highlight}
+            onHighlight={setHighlight}
+            onOpen={openDrawer}
+          />
         </section>
       </div>
 

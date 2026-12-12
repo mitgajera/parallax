@@ -63,6 +63,7 @@ describe("weekendCard", () => {
       rows: [],
       summary: { scored: 76, directionHits: 53, directionHitPct: 69.7, medianAbsErrorPct: 0.81, meanAbsErrorPct: 1, baselineMeanAbsErrorPct: 1.7, errorReductionPct: 41.2, alwaysUpHits: 40, alwaysUpHitPct: 52.6 },
       commit: null,
+      closeRecorded: true,
     } as WeekendResult;
     const card = weekendCard(weekend, NOW);
     expect(card).toMatchObject({ value: "70%", valueLabel: "direction right, 53 of 76", subtitle: "Fri, Dec 4 close to Mon, Dec 7 open" });

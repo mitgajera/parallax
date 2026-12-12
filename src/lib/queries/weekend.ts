@@ -32,6 +32,7 @@ export interface WeekendResult {
   rows: WeekendRow[];
   summary: WeekendSummary;
   commit: WeekendCommitView | null;
+  closeRecorded: boolean;
 }
 
 interface CommitRecord {
@@ -166,16 +167,26 @@ export async function weekendForecastRows(db: Sql, closure: MarketClosure, now: 
   return buildWeekendRows(tokens, references);
 }
 
+async function closeRecorded(db: Sql, closure: MarketClosure): Promise<boolean> {
+  const [row] = await db<{ recorded: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM snapshots
+      WHERE observed_at BETWEEN ${new Date(closure.closeAt - CLOSE_WINDOW_MS)} AND ${new Date(closure.closeAt + CLOSE_WINDOW_MS)}
+    ) AS recorded`;
+  return Boolean(row?.recorded);
+}
+
 async function weekendResult(db: Sql, closure: MarketClosure, now: number): Promise<WeekendResult> {
-  const [tokens, references, commit] = await Promise.all([
+  const [tokens, references, commit, recorded] = await Promise.all([
     weekendTokens(db, closure, Math.min(now, lockAtFor(closure))),
     weekendReferences(db, closure, now),
     weekendCommit(db, closure),
+    closeRecorded(db, closure),
   ]);
   const committed = commit?.view.status === "confirmed" && commit.view.landedBeforeOpen ? commit.moves : null;
   const rows = buildWeekendRows(tokens, references, committed);
   const phase: WeekendPhase = now < closure.openAt ? "live" : rows.some((row) => row.status === "scored") ? "scored" : "awaiting_open";
-  return { closure, phase, rows, summary: summarizeWeekend(rows), commit: commit?.view ?? null };
+  return { closure, phase, rows, summary: summarizeWeekend(rows), commit: commit?.view ?? null, closeRecorded: recorded };
 }
 
 export async function getWeekendSignal(db: Sql, now: number): Promise<WeekendSignalData> {

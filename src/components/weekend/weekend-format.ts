@@ -31,14 +31,14 @@ const EXCLUDED_LABELS: Record<ExcludedReason, [string, string]> = {
 
 const EXCLUDED_ORDER: ExcludedReason[] = ["no_weekend_trading", "implausible_move", "no_close", "close_mismatch", "not_committed"];
 
-export function excludedSummary(rows: WeekendRow[]): string | null {
+export function excludedSummary(rows: WeekendRow[], lead = "Not scored"): string | null {
   const counts = new Map<ExcludedReason, number>();
   for (const row of rows) if (row.status === "excluded") counts.set(row.reason, (counts.get(row.reason) ?? 0) + 1);
   const parts = EXCLUDED_ORDER.filter((reason) => counts.has(reason)).map((reason) => {
     const count = counts.get(reason)!;
     return `${count} ${EXCLUDED_LABELS[reason][count === 1 ? 0 : 1]}`;
   });
-  return parts.length === 0 ? null : `Not scored: ${parts.join(", ")}.`;
+  return parts.length === 0 ? null : `${lead}: ${parts.join(", ")}.`;
 }
 
 export function symmetricAxis(values: number[], floor = 1): { domain: [number, number]; ticks: number[] } {
@@ -48,4 +48,12 @@ export function symmetricAxis(values: number[], floor = 1): { domain: [number, n
   const ticks: number[] = [];
   for (let tick = -bound; tick <= bound + 1e-9; tick += step) ticks.push(Number(tick.toFixed(2)));
   return { domain: [-bound, bound], ticks };
+}
+
+export function scatterAxis(values: number[]): { domain: [number, number]; ticks: number[] } {
+  const full = symmetricAxis(values);
+  if (values.length < 10) return full;
+  const sorted = values.map(Math.abs).sort((a, b) => a - b);
+  const trimmed = symmetricAxis([sorted[Math.floor(0.95 * (sorted.length - 1))] * 1.2]);
+  return trimmed.domain[1] < full.domain[1] ? trimmed : full;
 }
