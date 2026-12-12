@@ -10,8 +10,8 @@ import type { BoardRow } from "@/lib/queries/board";
 import { loadBoard } from "@/lib/queries/load-board";
 import { loadWeekendSignal, type WeekendLoad } from "@/lib/queries/load-weekend";
 import { loadMarketSessions } from "@/lib/queries/session";
-import { groupByAsset, LIQUID_GROUP_USD, paramsFromRecord, parseFilters } from "./board-model";
-import { packHourly } from "./gap-chart-geometry";
+import { type AssetGroup, groupByAsset, LIQUID_GROUP_USD, paramsFromRecord, parseFilters } from "./board-model";
+import { packHourly, type PackedSeries } from "./gap-chart-geometry";
 import { type GapSeries, MarketExplorer } from "./market-explorer";
 import { type ClassTab, toCompany } from "./markets-model";
 import { MarketsRetry } from "./markets-retry";
@@ -168,13 +168,14 @@ export async function MarketsBody({ searchParams }: { searchParams: Promise<Sear
   }
 
   const groups = groupByAsset(board.rows);
-  const mints = [...new Set(groups.filter((group) => group.best.gapPct !== null).flatMap((group) => [group.best.mint, group.lead.mint]))];
+  const priced = groups.filter((group) => group.best.gapPct !== null);
+  const mints = [...new Set(priced.flatMap((group) => [group.best.mint, group.lead.mint, ...group.tokens.map((token) => token.mint)]))];
   const [loaded, tokenSeries] = await Promise.all([loadGapSeries(mints, board.now), getTokenSeries(sql(), mints, board.now).catch(() => null)]);
   const series: GapSeries | null = loaded && {};
   if (loaded && series) {
     for (const group of groups) {
-      const mint = loaded[group.best.mint] ? group.best.mint : group.lead.mint;
-      if (loaded[mint]) series[mint] = loaded[mint];
+      const pick = historyFor(group, loaded);
+      if (pick) series[group.best.mint] = pick;
     }
   }
   const issuers = [...new Set(board.rows.map((row) => row.issuerName))];
@@ -231,4 +232,16 @@ export function MarketsSkeleton() {
       </div>
     </div>
   );
+}
+
+const MIN_HISTORY_POINTS = 3;
+
+function filled(packed: PackedSeries | undefined): number {
+  return packed ? packed.g.filter((gap) => gap !== null).length : 0;
+}
+
+function historyFor(group: AssetGroup, loaded: Record<string, PackedSeries>): PackedSeries | null {
+  for (const mint of [group.best.mint, group.lead.mint]) if (filled(loaded[mint]) >= MIN_HISTORY_POINTS) return loaded[mint];
+  const longest = group.tokens.map((token) => loaded[token.mint]).sort((x, y) => filled(y) - filled(x))[0];
+  return filled(longest) >= MIN_HISTORY_POINTS ? longest : null;
 }

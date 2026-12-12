@@ -567,3 +567,5 @@ html[data-pp-side="min"] .pp .side .wallet { font-size: 0; gap: 0; }
 .pp .side .search svg { color: var(--dim); }
 html[data-pp-side="min"] .pp .side :is(.brand, .search, .nav a, .nav a:hover, .nav a.on) { color: transparent; }
 }
+.pp .nm em .thin { margin-left: 6px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--text-3); font: 500 10px/15px var(--font-geist), system-ui, sans-serif; font-style: normal; letter-spacing: .02em; vertical-align: 1px; }
+.pp .thin-gap { opacity: .5; }

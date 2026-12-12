@@ -11,6 +11,7 @@ import type { GapPoint } from "./gap-chart-geometry";
 import { RowSpark } from "./gap-sparkline";
 import { TokenSpark } from "./token-spark";
 import type { TokenSeries } from "@/lib/queries/token-series";
+import { LIQUID_GROUP_USD } from "./board-model";
 import { type Company, noGapLabel, shownGap, tokenPerShare } from "./markets-model";
 
 export function StarIcon() {
@@ -99,7 +100,10 @@ export function CompanyRow(props: CompanyRowProps) {
           <Logo ticker={company.ticker} image={company.image} size={30} />
           <span className="nm">
             <b>{company.name}</b>
-            <em>{company.ticker}</em>
+            <em>
+              {company.ticker}
+              {company.liquidityUsd < LIQUID_GROUP_USD ? <i className="thin" title="Under $25K liquidity: gaps here are not reliable">Thin</i> : null}
+            </em>
           </span>
         </button>
         <span className="r mono" data-c="real">
@@ -108,7 +112,7 @@ export function CompanyRow(props: CompanyRowProps) {
         <span className="r mono tokc" data-c="tok">
           {company.tok === null ? <span className="na">–</span> : <Tick value={usd(company.tok)} num={company.tok} />}
         </span>
-        <span className="r" data-gap>
+        <span className={`r${company.liquidityUsd < LIQUID_GROUP_USD ? " thin-gap" : ""}`} data-gap>
           {company.gap === null ? <span className="nref">{company.noGapLabel}</span> : <GapPill live gap={company.gap} tradable={company.tradable} />}
         </span>
         <span className="sp" data-c="tok24">

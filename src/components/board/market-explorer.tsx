@@ -511,7 +511,7 @@ export function MarketExplorer({ rows, series, tokenSeries, now, initialTab, ini
               </button>
             </>
           ) : (
-            `${visible.length} ${visible.length === 1 ? "company" : "companies"}${prefs.thin || tab === "watchlist" ? "" : " · thin markets under $25K hidden"}`
+            `${visible.length} ${visible.length === 1 ? "company" : "companies"}${prefs.thin || tab === "watchlist" ? "" : " · thin markets under $25K hidden, turn on in Display"}`
           )}
         </div>
       </div>

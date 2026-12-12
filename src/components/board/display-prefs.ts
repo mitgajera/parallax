@@ -15,7 +15,7 @@ export const DEFAULT_DISPLAY: DisplayPrefs = {
   ordering: "liquidity",
   grouping: "none",
   compact: false,
-  thin: false,
+  thin: true,
   cols: { real: true, tok: true, tok24: true, spark: true, iss: true, liq: true },
 };
 
@@ -27,7 +27,7 @@ let cached: DisplayPrefs = DEFAULT_DISPLAY;
 function parse(raw: string | null): DisplayPrefs {
   if (!raw) return DEFAULT_DISPLAY;
   try {
-    const value = JSON.parse(raw) as Partial<Record<keyof DisplayPrefs, unknown>>;
+    const value = JSON.parse(raw) as Partial<Record<keyof DisplayPrefs | "hideThin", unknown>>;
     const cols = { ...DEFAULT_DISPLAY.cols };
     if (value.cols && typeof value.cols === "object") {
       for (const [key] of COLUMNS) {
@@ -39,7 +39,7 @@ function parse(raw: string | null): DisplayPrefs {
       ordering: ORDERINGS.some(([key]) => key === value.ordering) ? (value.ordering as Ordering) : DEFAULT_DISPLAY.ordering,
       grouping: GROUPINGS.some(([key]) => key === value.grouping) ? (value.grouping as Grouping) : DEFAULT_DISPLAY.grouping,
       compact: value.compact === true,
-      thin: value.thin === true,
+      thin: value.hideThin !== true,
       cols,
     };
   } catch {
@@ -73,7 +73,8 @@ function subscribe(listener: () => void) {
 
 export function setDisplay(next: DisplayPrefs) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(next));
+    const { thin, ...rest } = next;
+    window.localStorage.setItem(KEY, JSON.stringify({ ...rest, hideThin: !thin }));
   } catch {}
   listeners.forEach((listener) => listener());
 }
