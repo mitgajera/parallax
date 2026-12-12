@@ -64,8 +64,8 @@ function columnTemplate(cols: Record<ColumnKey, boolean>, narrow: boolean): stri
   const parts = ["34px", "minmax(190px, 1.6fr)"];
   if (on("real")) parts.push(".8fr");
   if (on("tok")) parts.push(".8fr");
-  if (on("tok24")) parts.push(narrow ? "150px" : "170px");
   parts.push(narrow ? "110px" : "120px");
+  if (on("tok24")) parts.push(narrow ? "150px" : "170px");
   if (on("spark")) parts.push(narrow ? "120px" : "140px");
   if (on("iss")) parts.push("96px");
   if (on("liq")) parts.push("86px");
