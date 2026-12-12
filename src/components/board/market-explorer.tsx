@@ -1,5 +1,6 @@
 "use client";
 
+import type { TokenSeries } from "@/lib/queries/token-series";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePageShortcuts } from "@/components/app/page-keys";
@@ -31,6 +32,7 @@ import { LIVE_MAX_MINTS, useLivePrices } from "./use-live-prices";
 import { DisplayIcon, DisplayPanel, FilterIcon, FilterPanel, Popover } from "./toolbar-popovers";
 
 export type GapSeries = Record<string, PackedSeries>;
+export type TokenSeriesMap = Record<string, TokenSeries>;
 
 const PAGE = 60;
 const NARROW = "(max-width: 1180px)";
@@ -62,6 +64,7 @@ function columnTemplate(cols: Record<ColumnKey, boolean>, narrow: boolean): stri
   const parts = ["34px", "minmax(190px, 1.6fr)"];
   if (on("real")) parts.push(".8fr");
   if (on("tok")) parts.push(".8fr");
+  if (on("tok24")) parts.push(narrow ? "150px" : "170px");
   parts.push(narrow ? "110px" : "120px");
   if (on("spark")) parts.push(narrow ? "120px" : "140px");
   if (on("iss")) parts.push("96px");
@@ -77,13 +80,14 @@ function isTyping(target: EventTarget | null): boolean {
 interface MarketExplorerProps {
   rows: BoardRow[];
   series: GapSeries | null;
+  tokenSeries: TokenSeriesMap | null;
   now: number;
   initialTab: ClassTab;
   initialQuery: string;
   initialIssuer: string | null;
 }
 
-export function MarketExplorer({ rows, series, now, initialTab, initialQuery, initialIssuer }: MarketExplorerProps) {
+export function MarketExplorer({ rows, series, tokenSeries, now, initialTab, initialQuery, initialIssuer }: MarketExplorerProps) {
   const router = useRouter();
   const watchlist = useWatchlist();
   const prefs = useDisplay();
@@ -443,6 +447,7 @@ export function MarketExplorer({ rows, series, now, initialTab, initialQuery, in
             Token
           </span>
           <span className="r">Gap</span>
+          <span data-c="tok24">Token · 24h</span>
           <span data-c="spark">Gap · 72h</span>
           <span className="r hide-m" data-c="iss">
             Issuers
@@ -476,6 +481,7 @@ export function MarketExplorer({ rows, series, now, initialTab, initialQuery, in
                     index={indexOf.get(company.rwaId) ?? 0}
                     now={now}
                     points={points.get(company.group.best.mint) ?? points.get(company.group.lead.mint)}
+                    tok24={tokenSeries?.[company.group.best.mint] ?? tokenSeries?.[company.group.lead.mint]}
                     starred={watchlist.items.has(company.rwaId)}
                     popStar={popStar === company.rwaId}
                     expanded={expanded.has(company.rwaId)}

@@ -9,6 +9,8 @@ import type { BoardRow } from "@/lib/queries/board";
 import { verdictView } from "@/lib/verdict";
 import type { GapPoint } from "./gap-chart-geometry";
 import { RowSpark } from "./gap-sparkline";
+import { TokenSpark } from "./token-spark";
+import type { TokenSeries } from "@/lib/queries/token-series";
 import { type Company, noGapLabel, shownGap, tokenPerShare } from "./markets-model";
 
 export function StarIcon() {
@@ -62,6 +64,7 @@ interface CompanyRowProps {
   index: number;
   now: number;
   points: readonly GapPoint[] | undefined;
+  tok24: TokenSeries | undefined;
   starred: boolean;
   popStar: boolean;
   expanded: boolean;
@@ -107,6 +110,9 @@ export function CompanyRow(props: CompanyRowProps) {
         </span>
         <span className="r" data-gap>
           {company.gap === null ? <span className="nref">{company.noGapLabel}</span> : <GapPill live gap={company.gap} tradable={company.tradable} />}
+        </span>
+        <span className="sp" data-c="tok24">
+          {company.tok === null ? null : <TokenSpark series={props.tok24} />}
         </span>
         <span className="sp" data-c="spark">
           {company.gap === null ? null : <RowSpark points={props.points} now={props.now} />}

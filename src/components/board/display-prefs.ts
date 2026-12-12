@@ -16,7 +16,7 @@ export const DEFAULT_DISPLAY: DisplayPrefs = {
   grouping: "none",
   compact: false,
   thin: false,
-  cols: { real: true, tok: true, spark: true, iss: true, liq: true },
+  cols: { real: true, tok: true, tok24: true, spark: true, iss: true, liq: true },
 };
 
 const KEY = "pp-display";

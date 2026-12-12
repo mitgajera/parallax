@@ -8,7 +8,7 @@ export type ClassTab = "all" | AssetClass | "watchlist";
 export type Ordering = "liquidity" | "gap" | "prem" | "disc" | "ticker";
 export type Grouping = "none" | "class" | "dir";
 export type Direction = "up" | "down" | null;
-export type ColumnKey = "real" | "tok" | "spark" | "iss" | "liq";
+export type ColumnKey = "real" | "tok" | "tok24" | "spark" | "iss" | "liq";
 
 export const CLASS_TABS: readonly (readonly [ClassTab, string])[] = [
   ["all", "All"],
@@ -35,6 +35,7 @@ export const GROUPINGS: readonly (readonly [Grouping, string])[] = [
 export const COLUMNS: readonly (readonly [ColumnKey, string])[] = [
   ["real", "Real share"],
   ["tok", "Token"],
+  ["tok24", "Token 24h"],
   ["spark", "72h chart"],
   ["iss", "Issuers"],
   ["liq", "Liquidity"],

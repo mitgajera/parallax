@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { getTokenSeries } from "@/lib/queries/token-series";
 import type { ReactNode } from "react";
 import { IssuerLogo, Logo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
@@ -168,7 +169,7 @@ export async function MarketsBody({ searchParams }: { searchParams: Promise<Sear
 
   const groups = groupByAsset(board.rows);
   const mints = [...new Set(groups.filter((group) => group.best.gapPct !== null).flatMap((group) => [group.best.mint, group.lead.mint]))];
-  const loaded = await loadGapSeries(mints, board.now);
+  const [loaded, tokenSeries] = await Promise.all([loadGapSeries(mints, board.now), getTokenSeries(sql(), mints, board.now).catch(() => null)]);
   const series: GapSeries | null = loaded && {};
   if (loaded && series) {
     for (const group of groups) {
@@ -182,7 +183,7 @@ export async function MarketsBody({ searchParams }: { searchParams: Promise<Sear
   return (
     <>
       <Kpis rows={board.rows} equities={sessions?.equities ?? null} weekend={weekend} />
-      <MarketExplorer rows={board.rows} series={series} now={board.now} initialTab={start.tab} initialQuery={start.query} initialIssuer={start.issuer} />
+      <MarketExplorer rows={board.rows} series={series} tokenSeries={tokenSeries} now={board.now} initialTab={start.tab} initialQuery={start.query} initialIssuer={start.issuer} />
     </>
   );
 }
