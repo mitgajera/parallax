@@ -256,3 +256,14 @@
 .pp .as .cc .pdot { fill: var(--tok); }
 .pp .as .cc .pdot.on { stroke: var(--bg); stroke-width: 2; }
 .pp .as .ch-f .leg i.ma-k.tok { background: var(--tok); }
+.pp .as .ma-meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pp .as .ma-tks { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+.pp .as .ma-tks em { font: 500 11px var(--font-geist-mono), ui-monospace, monospace; font-style: normal; color: var(--muted); padding: 2px 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--hair); white-space: nowrap; }
+.pp .as .ma-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--text); background: var(--f1); box-shadow: inset 0 0 0 1px var(--hair); white-space: nowrap; }
+.pp .as .ma-pill .ma-dot { position: static; width: 6px; height: 6px; border-radius: 50%; background: var(--up); animation: pp-livefade 2.4s ease-in-out infinite; }
+.pp .as .ma-pill .ma-dot::after { content: none; }
+.pp .as .ma-pill.stale .ma-dot { background: var(--dim); animation: none; }
+.pp .as .ma-pill.stale { color: var(--muted); }
+.pp .as .ma-ago { font: 500 11.5px var(--font-geist-mono), ui-monospace, monospace; color: var(--dim); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .pp .as .ma-tks { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pp .as .ma-pill .ma-dot { animation: none; } }

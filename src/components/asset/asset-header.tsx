@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Logo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
 import { toast } from "@/components/app/toast";
-import { BlinkButton } from "@/components/share/blink-button";
+import { ShareMenu } from "@/components/share/share-menu";
 import { useWatchlist } from "@/components/watchlist";
 import type { AssetSummary } from "@/lib/queries/asset";
 import { imageForAsset } from "@/lib/token-images";
@@ -16,12 +16,6 @@ export function AssetHeader({ asset, tokenCount, blink }: { asset: AssetSummary;
   const starred = items.has(asset.rwaId);
   const [pops, setPops] = useState(0);
   const showRef = asset.referenceSymbol && asset.referenceSymbol !== asset.ticker;
-
-  function share() {
-    const done = () => toast(`Link to ${asset.ticker} copied`);
-    if (!navigator.clipboard) return toast("Copy is blocked in this browser");
-    navigator.clipboard.writeText(window.location.href).then(done, () => toast("Copy is blocked in this browser"));
-  }
 
   function star() {
     toggle(asset.rwaId);
@@ -51,10 +45,7 @@ export function AssetHeader({ asset, tokenCount, blink }: { asset: AssetSummary;
         </div>
       </div>
       <div className="ah-r">
-        {blink && <BlinkButton mint={blink.mint} symbol={blink.symbol} className="btn blink" />}
-        <button type="button" className="ib" aria-label="Copy link to this page" onClick={share}>
-          <Glyph name="share" />
-        </button>
+        <ShareMenu symbol={asset.ticker} mint={blink?.mint ?? null} label={`${asset.name} (${asset.ticker})`} />
         <button
           type="button"
           className={`ib star${starred ? " on" : ""}${pops > 0 ? " bump" : ""}`}

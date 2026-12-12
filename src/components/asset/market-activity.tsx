@@ -163,16 +163,25 @@ function Tape({ section, stale, fresh }: { section: TapeSection | null; stale: b
     <section className="panel ma-tape" aria-labelledby="ma-tape-h">
       <div className="tt-h">
         <h2 id="ma-tape-h">Live trades</h2>
-        <p>
-          {section?.status === "ok" ? `${section.tokens.map((t) => t.symbol).join(", ")} · ` : ""}
+        <div className="ma-meta">
+          {section?.status === "ok" && (
+            <span className="ma-tks" title={section.tokens.map((t) => t.symbol).join(", ")}>
+              {section.tokens.slice(0, 3).map((t) => (
+                <em key={t.symbol}>{t.symbol}</em>
+              ))}
+              {section.tokens.length > 3 && <em>+{section.tokens.length - 3}</em>}
+            </span>
+          )}
           {at ? (
-            <span className={stale ? "ma-stale" : "ma-live"} title={`${etTime(at, { second: "2-digit" })} ET`}>
-              {!stale && <i className="ma-dot" aria-hidden />}
-              {stale ? "Stale, updated " : "Live, updated "}
-              <Ago at={at} />
+            <span className={`ma-pill${stale ? " stale" : ""}`} title={`Updated ${etTime(at, { second: "2-digit" })} ET`}>
+              <i className="ma-dot" aria-hidden />
+              {stale ? "Stale" : "Live"}
+              <span className="ma-ago">
+                <Ago at={at} />
+              </span>
             </span>
           ) : null}
-        </p>
+        </div>
       </div>
       {!section ? (
         <Skeleton rows={6} />

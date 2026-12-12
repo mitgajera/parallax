@@ -60,6 +60,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M4 4l6-2 1 2" />
     </>
   ),
+  user: (
+    <>
+      <circle cx="8" cy="5.5" r="2.8" />
+      <path d="M2.8 13.6a5.4 5.4 0 0 1 10.4 0" />
+    </>
+  ),
   close: <path d="m4 4 8 8M12 4l-8 8" />,
   menu: <path d="M2.5 5h11M2.5 8h11M2.5 11h11" />,
   info: (
@@ -87,6 +93,10 @@ const PATHS: Record<string, ReactNode> = {
   external: <path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" />,
   logout: <path d="M6 13.5H3.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1H6M10.5 11l3-3-3-3M13.5 8H6" />,
   key: <path d="M10 2.5a3.5 3.5 0 1 1-2.6 5.85L2.5 13.25V15h2v-1.5H6V12h1.5l.9-.9A3.5 3.5 0 0 1 10 2.5ZM11 5.25h.01" />,
+  share: <path d="M8 10V2.5M5 5.5l3-3 3 3M3.5 8.5v4a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-4" />,
+  link: <path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.6 3.6L10.6 8M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.6-3.6L5.4 8" />,
+  bolt: <path d="M9 1.5 3.5 9h4L7 14.5 12.5 7h-4L9 1.5Z" />,
+  xlogo: <path d="M3 2.5h2.6l7.4 11H10.4L3 2.5ZM12.6 2.5 8.9 6.7M3.4 13.5l3.8-4.3" />,
   mail: (
     <>
       <rect x="2" y="3.5" width="12" height="9" rx="1.6" />
