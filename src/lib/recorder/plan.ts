@@ -2,7 +2,7 @@ import type { Asset, TokenListing } from "@/lib/domain/types";
 import type { StoredReference } from "@/lib/db/repo";
 
 export const LIQUID_THRESHOLD_USD = 25_000;
-export const LIQUID_SLICES = 2;
+export const LIQUID_SLICES = 1;
 export const ILLIQUID_SLICES = 60;
 export const OPEN_LIQUID_REFRESH_MS = 4 * 60 * 1000;
 export const OPEN_ILLIQUID_REFRESH_MS = 30 * 60 * 1000;
