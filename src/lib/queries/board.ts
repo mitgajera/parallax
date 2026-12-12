@@ -71,6 +71,12 @@ function toRow(record: BoardRecord): BoardRow {
   };
 }
 
+// Anchored on the newest snapshot, so a paused recorder shows the last prices (labelled stale) instead of nothing.
+export async function getLatestBoardRows(db: Sql, now: number): Promise<BoardRow[]> {
+  const latest = await getLastRecordedAt(db);
+  return latest === null ? [] : getBoardRows(db, Math.min(latest, now));
+}
+
 export async function getBoardRows(db: Sql, now: number): Promise<BoardRow[]> {
   const since = new Date(now - BOARD_LOOKBACK_HOURS * 60 * 60 * 1000);
   const records = await db<BoardRecord[]>`

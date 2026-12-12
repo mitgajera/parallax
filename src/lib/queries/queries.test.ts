@@ -3,7 +3,7 @@ import { insertSnapshots, syncRegistry, type SnapshotRow } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset } from "@/lib/domain/types";
 import { getAsset, getGapHistory } from "./asset";
-import { getBoardRows, getLastRecordedAt } from "./board";
+import { getBoardRows, getLastRecordedAt, getLatestBoardRows } from "./board";
 
 const db = await connectTestDb("test_queries");
 
@@ -87,7 +87,16 @@ describe.runIf(db)("queries (requires local Postgres: pnpm db:up)", () => {
     expect(row).toMatchObject({ mint: TSLAX, referenceSymbol: "TSLA", referencePrice: null, gapPct: null });
   });
 
+  it("keeps showing the last recorded board when the recorder has paused", async () => {
+    await insertSnapshots(conn, [snap(NVDAX, "nvidia", 60 * 16, { tokenPriceUsd: 150 }), snap(TSLAX, "tesla", 60 * 30, {})]);
+    expect(await getBoardRows(conn, NOW)).toEqual([]);
+    const rows = await getLatestBoardRows(conn, NOW);
+    expect(rows.map((r) => r.mint)).toEqual([NVDAX]);
+    expect(rows[0]).toMatchObject({ tokenPriceUsd: 150, observedAt: NOW - 16 * 60 * 60_000 });
+  });
+
   it("returns an empty board and null last-recorded time without data", async () => {
+    expect(await getLatestBoardRows(conn, NOW)).toEqual([]);
     expect(await getBoardRows(conn, NOW)).toEqual([]);
     expect(await getLastRecordedAt(conn)).toBeNull();
   });

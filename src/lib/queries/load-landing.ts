@@ -1,6 +1,6 @@
 import { sql, type Sql } from "@/lib/db/client";
 import { HERO_PICKS, type LandingRow, liquidRows, type SparkPoint, WINDOW_ROWS, widestGaps } from "@/lib/landing/model";
-import { getBoardRows, getLastRecordedAt } from "@/lib/queries/board";
+import { getLastRecordedAt, getLatestBoardRows } from "@/lib/queries/board";
 import { loadRadar } from "@/lib/queries/load-radar";
 import { loadWeekendSignal } from "@/lib/queries/load-weekend";
 import { getMarketSessions } from "@/lib/queries/session";
@@ -117,7 +117,7 @@ export async function loadLanding(): Promise<LandingData | null> {
   const now = Date.now();
   const db = sql();
   try {
-    const [board, sessions, recordedAt] = await Promise.all([getBoardRows(db, now), getMarketSessions(db, now), getLastRecordedAt(db)]);
+    const [board, sessions, recordedAt] = await Promise.all([getLatestBoardRows(db, now), getMarketSessions(db, now), getLastRecordedAt(db)]);
     const liquid = liquidRows(board.map((row) => liveVerdict(row, row.assetClass, sessions, now)));
     const windowRows = liquid.slice(0, WINDOW_ROWS);
     const widest = widestGaps(liquid, HERO_PICKS);
