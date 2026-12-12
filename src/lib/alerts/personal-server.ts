@@ -1,20 +1,32 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
 import registry from "@/data/registry.json";
+import { bearerToken, privyVerifier, type PrivyVerifier } from "@/lib/auth/privy";
 import { sql, type Sql } from "@/lib/db/client";
 import type { Asset } from "@/lib/domain/types";
+import { createTelegramClient, type TelegramClient } from "@/lib/sources/telegram";
 import { clientIp, createIpRateLimiter, type IpRateLimiter } from "@/lib/trade/rate-limit";
 import { BodyError, firstIssue, isWalletAddress, readJsonBody } from "@/lib/trade/validate";
-import { LINK_TOKEN_PATTERN } from "./bot";
+import { UNLINKED } from "./bot";
 import { alertsConfig, type AlertsConfig } from "./config";
+import { esc } from "./format";
 import { MAX_FOLLOWS, MAX_THRESHOLD_BPS, MIN_THRESHOLD_BPS } from "./model";
-import { shortAddress, type FollowDirection, type QuietHours } from "./personal";
-import { countSetups, createSetup, deleteExpiredSetups, forgetByManageToken, getPrefsByManageToken, hasPendingSetup } from "./prefs-repo";
-import { PENDING_TTL_MS } from "./repo";
+import { describeDirection, shortAddress, type FollowDirection, type QuietHours } from "./personal";
+import {
+  confirmSetup,
+  countSetups,
+  createSetup,
+  deleteExpiredSetups,
+  forgetByUser,
+  getPrefsByUser,
+  type NewSetup,
+  pendingSetup,
+  SETUP_TTL_MS,
+} from "./prefs-repo";
 import { MAX_PENDING_ALERTS, MAX_PENDING_PER_CREATOR } from "./server";
 
 export const PERSONAL_REQUESTS_PER_MINUTE = 20;
-export const MANAGE_HEADER = "x-alerts-manage";
+export const CONFIRMS_PER_MINUTE = 10;
 const NO_STORE = { "cache-control": "no-store" };
 
 export const setupSchema = z.strictObject({
@@ -27,18 +39,19 @@ export const setupSchema = z.strictObject({
 });
 
 export const forgetSchema = z.strictObject({ scope: z.enum(["wallet", "all"]) });
+export const confirmSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code the bot sent you") });
 
 export interface SetupResponse {
   link: string;
   expiresAt: number;
-  manageToken: string;
 }
 
 export type SetupStatus =
   | { status: "none" }
-  | { status: "pending" }
+  | { status: "pending"; awaitingCode: boolean; telegram: string | null }
   | {
       status: "linked";
+      telegram: string | null;
       followed: string[];
       held: string[];
       wallet: string | null;
@@ -55,6 +68,9 @@ export interface PersonalDeps {
   config: AlertsConfig | null;
   companies: Map<string, string>;
   limiter: IpRateLimiter;
+  confirmLimiter: IpRateLimiter;
+  verify: PrivyVerifier | null;
+  telegram: TelegramClient | null;
   now(): number;
   token(): string;
 }
@@ -63,9 +79,19 @@ function fail(status: number, error: string): Response {
   return Response.json({ error }, { status, headers: NO_STORE });
 }
 
-function manageToken(request: Request): string | null {
-  const value = request.headers.get(MANAGE_HEADER);
-  return value && LINK_TOKEN_PATTERN.test(value) ? value : null;
+type Auth = { ok: true; user: string } | { ok: false; response: Response };
+
+async function authenticate(request: Request, deps: PersonalDeps): Promise<Auth> {
+  if (!deps.verify) return { ok: false, response: fail(503, "Sign-in is not available right now") };
+  const token = bearerToken(request.headers);
+  if (!token) return { ok: false, response: fail(401, "Sign in to connect Telegram") };
+  try {
+    const user = await deps.verify(token);
+    return user ? { ok: true, user } : { ok: false, response: fail(401, "Your session expired. Sign in again.") };
+  } catch {
+    console.error("privy verification unavailable");
+    return { ok: false, response: fail(503, "Sign-in is not available right now") };
+  }
 }
 
 export function companyIndex(assets: Asset[]): Map<string, string> {
@@ -76,6 +102,8 @@ export async function handleCreateSetup(request: Request, deps: PersonalDeps = d
   if (!deps.config) return fail(503, "Alerts are not available yet");
   const ip = clientIp(request.headers);
   if (!deps.limiter.take(ip)) return fail(429, "Too many requests, slow down");
+  const auth = await authenticate(request, deps);
+  if (!auth.ok) return auth.response;
   let body: unknown;
   try {
     body = await readJsonBody(request, 4096);
@@ -91,35 +119,35 @@ export async function handleCreateSetup(request: Request, deps: PersonalDeps = d
 
   const now = deps.now();
   const link = deps.token();
-  const manage = deps.token();
   try {
     const creator = createHmac("sha256", deps.config.webhookSecret).update(`setup:${ip}`).digest("hex");
     await deleteExpiredSetups(deps.db, now);
     const pending = await countSetups(deps.db, creator, now);
-    if (pending.mine >= MAX_PENDING_PER_CREATOR) return fail(429, `You have ${MAX_PENDING_PER_CREATOR} setups waiting in Telegram. Open one of those links or wait 30 minutes.`);
+    if (pending.mine >= MAX_PENDING_PER_CREATOR) return fail(429, `You have ${MAX_PENDING_PER_CREATOR} setups waiting in Telegram. Open one of those links or wait 10 minutes.`);
     if (pending.total >= MAX_PENDING_ALERTS) return fail(503, "Alerts are busy, retry in a few minutes");
-    await createSetup(deps.db, { ...parsed.data, rwaIds }, link, manage, creator, now);
+    await createSetup(deps.db, { ...parsed.data, rwaIds }, link, auth.user, creator, now);
   } catch (error) {
     console.error("create alert setup failed:", { name: error instanceof Error ? error.name : "unknown" });
     return fail(503, "Alerts are unavailable right now");
   }
   return Response.json(
-    { link: `https://t.me/${deps.config.botUsername}?start=${link}`, expiresAt: now + PENDING_TTL_MS, manageToken: manage } satisfies SetupResponse,
+    { link: `https://t.me/${deps.config.botUsername}?start=${link}`, expiresAt: now + SETUP_TTL_MS } satisfies SetupResponse,
     { headers: NO_STORE },
   );
 }
 
 export async function handleSetupStatus(request: Request, deps: PersonalDeps = defaultPersonalDeps()): Promise<Response> {
   if (!deps.limiter.take(clientIp(request.headers))) return fail(429, "Too many requests, slow down");
-  const token = manageToken(request);
-  if (!token) return fail(400, "Missing or invalid manage token");
+  const auth = await authenticate(request, deps);
+  if (!auth.ok) return auth.response;
   try {
-    const prefs = await getPrefsByManageToken(deps.db, token);
+    const prefs = await getPrefsByUser(deps.db, auth.user);
     const ticker = (id: string) => deps.companies.get(id) ?? id;
     let status: SetupStatus;
     if (prefs) {
       status = {
         status: "linked",
+        telegram: prefs.chatName,
         followed: prefs.followed.map(ticker),
         held: prefs.held.map(ticker),
         wallet: prefs.wallet ? shortAddress(prefs.wallet) : null,
@@ -131,7 +159,8 @@ export async function handleSetupStatus(request: Request, deps: PersonalDeps = d
         timeZone: prefs.timeZone,
       };
     } else {
-      status = (await hasPendingSetup(deps.db, token, deps.now())) ? { status: "pending" } : { status: "none" };
+      const pending = await pendingSetup(deps.db, auth.user, deps.now());
+      status = pending ? { status: "pending", ...pending } : { status: "none" };
     }
     return Response.json(status, { headers: NO_STORE });
   } catch (error) {
@@ -142,8 +171,8 @@ export async function handleSetupStatus(request: Request, deps: PersonalDeps = d
 
 export async function handleForget(request: Request, deps: PersonalDeps = defaultPersonalDeps()): Promise<Response> {
   if (!deps.limiter.take(clientIp(request.headers))) return fail(429, "Too many requests, slow down");
-  const token = manageToken(request);
-  if (!token) return fail(400, "Missing or invalid manage token");
+  const auth = await authenticate(request, deps);
+  if (!auth.ok) return auth.response;
   let body: unknown;
   try {
     body = await readJsonBody(request, 256);
@@ -154,7 +183,7 @@ export async function handleForget(request: Request, deps: PersonalDeps = defaul
   const parsed = forgetSchema.safeParse(body);
   if (!parsed.success) return fail(400, firstIssue(parsed.error));
   try {
-    const removed = await forgetByManageToken(deps.db, token, parsed.data.scope);
+    const removed = await forgetByUser(deps.db, auth.user, parsed.data.scope);
     return Response.json({ removed }, { headers: NO_STORE });
   } catch (error) {
     console.error("alert forget failed:", { name: error instanceof Error ? error.name : "unknown" });
@@ -162,14 +191,70 @@ export async function handleForget(request: Request, deps: PersonalDeps = defaul
   }
 }
 
+function linkedMessage(setup: NewSetup, companies: Map<string, string>): string {
+  const lines = ["Linked to your Parallax account. Personal alerts are on."];
+  if (setup.rwaIds.length) lines.push(`Following: ${esc(setup.rwaIds.map((id) => companies.get(id) ?? id).join(", "))}`);
+  lines.push(`Trigger: ${setup.thresholdBps} bps ${describeDirection(setup.direction)} real, while the market is open.`);
+  if (setup.wallet) lines.push(`Wallet ${esc(shortAddress(setup.wallet))} linked, read only. Parallax reads its holdings shortly.`);
+  lines.push("/status shows your settings. /stop deletes everything.");
+  return lines.join("\n");
+}
+
+export async function handleConfirm(request: Request, deps: PersonalDeps = defaultPersonalDeps()): Promise<Response> {
+  if (!deps.config) return fail(503, "Alerts are not available yet");
+  if (!deps.limiter.take(clientIp(request.headers))) return fail(429, "Too many requests, slow down");
+  const auth = await authenticate(request, deps);
+  if (!auth.ok) return auth.response;
+  if (!deps.confirmLimiter.take(auth.user)) return fail(429, "Too many attempts, wait a minute");
+  let body: unknown;
+  try {
+    body = await readJsonBody(request, 256);
+  } catch (error) {
+    if (error instanceof BodyError) return fail(error.status, error.message);
+    throw error;
+  }
+  const parsed = confirmSchema.safeParse(body);
+  if (!parsed.success) return fail(400, firstIssue(parsed.error));
+  let result: Awaited<ReturnType<typeof confirmSetup>>;
+  try {
+    result = await confirmSetup(deps.db, auth.user, parsed.data.code, deps.config.webhookSecret, deps.now());
+  } catch (error) {
+    console.error("alert link confirm failed:", { name: error instanceof Error ? error.name : "unknown" });
+    return fail(503, "Alerts are unavailable right now");
+  }
+  switch (result.status) {
+    case "none":
+      return fail(404, "No Telegram link is waiting for a code. Tap Start in the bot first.");
+    case "expired":
+      return fail(410, "That code expired. Create a new link.");
+    case "locked":
+      return fail(429, "Too many wrong codes. Create a new link.");
+    case "wrong":
+      return fail(400, `Wrong code. ${result.remaining} ${result.remaining === 1 ? "try" : "tries"} left.`);
+    case "chat_taken":
+      return fail(409, "That Telegram account is already linked to another Parallax account. Send /stop in the bot first.");
+    case "linked":
+      if (deps.telegram) {
+        if (result.movedFrom !== null) await deps.telegram.sendMessage(result.movedFrom, UNLINKED).catch(() => undefined);
+        await deps.telegram.sendMessage(result.chatId, linkedMessage(result.setup, deps.companies)).catch(() => undefined);
+      }
+      return Response.json({ linked: true }, { headers: NO_STORE });
+  }
+}
+
 let shared: PersonalDeps | null = null;
 
 export function defaultPersonalDeps(): PersonalDeps {
-  shared ??= {
+  if (shared) return shared;
+  const config = alertsConfig();
+  shared = {
     db: sql(),
-    config: alertsConfig(),
+    config,
     companies: companyIndex(registry as Asset[]),
     limiter: createIpRateLimiter({ capacity: PERSONAL_REQUESTS_PER_MINUTE, refillPerMinute: PERSONAL_REQUESTS_PER_MINUTE }),
+    confirmLimiter: createIpRateLimiter({ capacity: CONFIRMS_PER_MINUTE, refillPerMinute: CONFIRMS_PER_MINUTE }),
+    verify: privyVerifier(),
+    telegram: config ? createTelegramClient(config.botToken) : null,
     now: Date.now,
     token: () => randomBytes(32).toString("base64url"),
   };

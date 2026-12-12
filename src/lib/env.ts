@@ -20,3 +20,10 @@ export function serverEnv(): ServerEnv {
   cached = parsed.data;
   return cached;
 }
+
+const PRIVY_APP_ID_PATTERN = /^[A-Za-z0-9]{10,64}$/;
+
+export function privyAppId(): string | null {
+  const value = process.env.NEXT_PUBLIC_PRIVY_APP_ID || process.env.PRIVY_APP_ID || "";
+  return PRIVY_APP_ID_PATTERN.test(value) ? value : null;
+}

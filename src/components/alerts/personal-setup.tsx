@@ -2,28 +2,28 @@
 
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { type FormEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { z } from "zod";
 import { Logo } from "@/components/app/logo";
+import { openWallet } from "@/components/app/stores";
 import { Roll } from "@/components/app/roll";
 import { useWatchlist } from "@/components/watchlist";
+import { PRIVY_APP_ID, privyAccessToken, usePrivyBridge } from "@/components/wallet/privy-store";
 import { MAX_FOLLOWS, MAX_THRESHOLD_BPS, MIN_THRESHOLD_BPS } from "@/lib/alerts/model";
 import { type AlertCompany, logoSrc, Picker, Quick } from "./parts";
 import { type FollowDirection, quietLabel } from "./preview";
 import { type MarketInfo, RuleSummary, type RuleStatus } from "./summary";
 
-const MANAGE_KEY = "parallax:alerts-manage";
-const MANAGE_EVENT = "parallax:alerts-manage";
 const BPS_CHIPS = [25, 50, 100, 200];
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
-const setupSchema = z.object({ link: z.url().startsWith("https://t.me/"), expiresAt: z.number(), manageToken: z.string().regex(TOKEN) });
+const setupSchema = z.object({ link: z.url().startsWith("https://t.me/"), expiresAt: z.number() });
 const statusSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("none") }),
-  z.object({ status: z.literal("pending") }),
+  z.object({ status: z.literal("pending"), awaitingCode: z.boolean(), telegram: z.string().nullable() }),
   z.object({
     status: z.literal("linked"),
+    telegram: z.string().nullable(),
     followed: z.array(z.string()),
     held: z.array(z.string()),
     wallet: z.string().nullable(),
@@ -39,39 +39,25 @@ const errorSchema = z.object({ error: z.string() });
 
 export type Status = z.infer<typeof statusSchema>;
 type Linked = Extract<Status, { status: "linked" }>;
-type Submit = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "ready"; link: string; expiresAt: number };
+type Submit = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "ready"; link: string; expiresAt: number; userId: string };
 type Lookup = { key: string; result: { ok: true; data: Status } | { ok: false; message: string } };
-type Conn = "none" | "checking" | "error" | "pending" | "ready" | "linked";
+type Conn = "signin" | "none" | "checking" | "error" | "pending" | "code" | "ready" | "linked";
+export type PersonalAccount = { checking: boolean; userId: string | null };
 
-export function readManage(): string | null {
-  const value = window.localStorage.getItem(MANAGE_KEY);
-  return value && TOKEN.test(value) ? value : null;
+export function usePersonalAccount(): PersonalAccount {
+  const privy = usePrivyBridge();
+  const checking = PRIVY_APP_ID !== "" && !privy?.ready;
+  return { checking, userId: privy?.ready && privy.authenticated ? privy.userId : null };
 }
 
-function writeManage(value: string | null) {
-  if (value) window.localStorage.setItem(MANAGE_KEY, value);
-  else window.localStorage.removeItem(MANAGE_KEY);
-  window.dispatchEvent(new Event(MANAGE_EVENT));
-}
-
-export function subscribeManage(onChange: () => void): () => void {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === MANAGE_KEY) onChange();
-  };
-  window.addEventListener("storage", onStorage);
-  window.addEventListener(MANAGE_EVENT, onChange);
-  return () => {
-    window.removeEventListener("storage", onStorage);
-    window.removeEventListener(MANAGE_EVENT, onChange);
-  };
-}
-
-async function call(method: string, manage: string | null, body?: unknown): Promise<{ ok: true; json: unknown } | { ok: false; message: string }> {
+async function call(method: string, body?: unknown, path = "/api/alerts/personal"): Promise<{ ok: true; json: unknown } | { ok: false; message: string }> {
+  const token = await privyAccessToken();
+  if (!token) return { ok: false, message: "Sign in to connect Telegram." };
   let response: Response;
   try {
-    response = await fetch("/api/alerts/personal", {
+    response = await fetch(path, {
       method,
-      headers: { "content-type": "application/json", ...(manage ? { "x-alerts-manage": manage } : {}) },
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
     });
@@ -84,8 +70,8 @@ async function call(method: string, manage: string | null, body?: unknown): Prom
   return { ok: false, message: parsed.success ? parsed.data.error : "Something went wrong. Try again in a minute." };
 }
 
-export async function fetchPersonalStatus(manage: string): Promise<{ ok: true; data: Status } | { ok: false; message: string }> {
-  const result = await call("GET", manage);
+export async function fetchPersonalStatus(): Promise<{ ok: true; data: Status } | { ok: false; message: string }> {
+  const result = await call("GET");
   const parsed = result.ok ? statusSchema.safeParse(result.json) : null;
   return parsed?.success ? { ok: true, data: parsed.data } : { ok: false, message: result.ok ? "Unexpected response." : result.message };
 }
@@ -173,7 +159,8 @@ export function PersonalSetup({
   const { items: watched } = useWatchlist();
   const { publicKey, connected } = useWallet();
   const connectedAddress = connected && publicKey ? publicKey.toBase58() : null;
-  const manage = useSyncExternalStore(subscribeManage, readManage, () => null);
+  const account = usePersonalAccount();
+  const userId = account.userId;
   const byId = useMemo(() => new Map(companies.map((c) => [c.rwaId, c])), [companies]);
   const byTicker = useMemo(() => new Map(companies.map((c) => [c.ticker, c])), [companies]);
 
@@ -194,25 +181,28 @@ export function PersonalSetup({
   const walletRef = useRef<HTMLInputElement>(null);
   const bpsRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLAnchorElement>(null);
-  const ids = { pick: useId(), pickErr: useId(), wallet: useId(), walletErr: useId(), walletHelp: useId(), bps: useId(), bpsErr: useId(), bpsHelp: useId() };
+  const [code, setCode] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [codeError, setCodeError] = useState("");
+  const ids = { code: useId(), codeErr: useId(), pick: useId(), pickErr: useId(), wallet: useId(), walletErr: useId(), walletHelp: useId(), bps: useId(), bpsErr: useId(), bpsHelp: useId() };
 
-  const lookupKey = manage ? `${manage}:${refresh}` : null;
+  const lookupKey = userId ? `${userId}:${refresh}` : null;
   useEffect(() => {
-    if (!manage || !lookupKey) return;
+    if (!lookupKey) return;
     let live = true;
-    void fetchPersonalStatus(manage).then((result) => {
+    void fetchPersonalStatus().then((result) => {
       if (live) setLookup({ key: lookupKey, result });
     });
     return () => {
       live = false;
     };
-  }, [manage, lookupKey]);
+  }, [lookupKey]);
   const current = lookup && lookup.key === lookupKey ? lookup.result : null;
   const linked: Linked | null = current?.ok && current.data.status === "linked" ? current.data : null;
 
-  if (linked && manage && seeded !== manage) {
+  if (linked && userId && seeded !== userId) {
     const followedIds = linked.followed.map((t) => byTicker.get(t)?.rwaId).filter((id): id is string => !!id);
-    setSeeded(manage);
+    setSeeded(userId);
     setExtra(followedIds);
     setExcluded(new Set([...watched].filter((id) => !followedIds.includes(id))));
     setBps(String(linked.thresholdBps));
@@ -222,13 +212,18 @@ export function PersonalSetup({
     setSubmit({ status: "idle" });
   }
 
-  const conn: Conn = linked
-    ? "linked"
-    : submit.status === "ready"
-      ? "ready"
-      : !manage
-        ? "none"
-        : !current
+  const waiting = current?.ok && current.data.status === "pending" ? current.data : null;
+  const conn: Conn = account.checking
+    ? "checking"
+    : !userId
+      ? "signin"
+      : linked
+        ? "linked"
+        : waiting?.awaitingCode
+          ? "code"
+          : submit.status === "ready" && submit.userId === userId
+          ? "ready"
+          : !current
           ? "checking"
           : !current.ok
             ? "error"
@@ -237,7 +232,7 @@ export function PersonalSetup({
               : "none";
 
   useEffect(() => {
-    if (conn !== "ready" && conn !== "pending") return;
+    if (conn !== "ready" && conn !== "pending" && conn !== "code") return;
     const onVisible = () => {
       if (document.visibilityState === "visible") setRefresh((n) => n + 1);
     };
@@ -293,8 +288,9 @@ export function PersonalSetup({
     if (pickProblem) return searchRef.current?.focus();
     if (walletProblem) return walletRef.current?.focus();
     if (bpsProblem) return bpsRef.current?.focus();
+    if (!userId) return openWallet();
     setSubmit({ status: "loading" });
-    const result = await call("POST", null, {
+    const result = await call("POST", {
       rwaIds: selected.map((c) => c.rwaId),
       wallet: trimmed || null,
       thresholdBps: bpsValue,
@@ -307,26 +303,37 @@ export function PersonalSetup({
       setSubmit({ status: "error", message: result.ok ? "Unexpected response. Try again in a minute." : result.message });
       return;
     }
-    writeManage(parsed.data.manageToken);
-    setSubmit({ status: "ready", link: parsed.data.link, expiresAt: parsed.data.expiresAt });
+    setSubmit({ status: "ready", link: parsed.data.link, expiresAt: parsed.data.expiresAt, userId });
     requestAnimationFrame(() => openRef.current?.focus());
   }
 
-  async function forget(scope: "wallet" | "all") {
-    if (!manage) return;
-    setBusy(scope);
-    setForgetError("");
-    const result = await call("DELETE", manage, { scope });
-    setBusy(null);
-    if (!result.ok) return setForgetError(result.message);
-    if (scope === "all") {
-      writeManage(null);
-      setSeeded(null);
-    }
+  const digits = code.replace(/\D/g, "");
+
+  async function confirm() {
+    if (confirming) return;
+    if (digits.length !== 6) return setCodeError("Enter the 6-digit code the bot sent you.");
+    setConfirming(true);
+    setCodeError("");
+    const result = await call("POST", { code: digits }, "/api/alerts/personal/confirm");
+    setConfirming(false);
+    if (!result.ok) return setCodeError(result.message);
+    setCode("");
+    setSubmit({ status: "idle" });
     setRefresh((n) => n + 1);
   }
 
-  const status: RuleStatus = conn === "linked" ? (dirty ? "changed" : "active") : conn === "ready" || conn === "pending" ? "waiting" : "draft";
+  async function forget(scope: "wallet" | "all") {
+    if (!userId) return;
+    setBusy(scope);
+    setForgetError("");
+    const result = await call("DELETE", { scope });
+    setBusy(null);
+    if (!result.ok) return setForgetError(result.message);
+    if (scope === "all") setSeeded(null);
+    setRefresh((n) => n + 1);
+  }
+
+  const status: RuleStatus = conn === "linked" ? (dirty ? "changed" : "active") : conn === "ready" || conn === "pending" || conn === "code" ? "waiting" : "draft";
   const quiet = linked?.quiet ? quietLabel(linked.quiet, linked.timeZone ?? "America/New_York") : null;
   const summaryWallet = trimmed && !walletProblem ? `${trimmed.slice(0, 4)}…${trimmed.slice(-4)}` : (linked?.wallet ?? null);
   const summaryCompanies = useMemo(() => {
@@ -347,7 +354,7 @@ export function PersonalSetup({
 
         <form noValidate onSubmit={onSubmit} aria-labelledby="alert-per-h">
           <Step n={1} title="Telegram">
-            <div className={`conn ${conn}`} aria-live="polite">
+            <div className={`conn ${conn === "signin" ? "none" : conn === "code" ? "ready" : conn}`} aria-live="polite">
               <span className="tgi" aria-hidden>
                 <TelegramIcon />
               </span>
@@ -355,6 +362,7 @@ export function PersonalSetup({
                 {conn === "linked" && linked ? (
                   <>
                     <b>Connected</b>
+                    {linked.telegram && <span>Telegram account: {linked.telegram}</span>}
                     <span>
                       Following <span className="mono">{linked.followed.length}</span>
                       {linked.wallet && (
@@ -364,6 +372,11 @@ export function PersonalSetup({
                       )}
                     </span>
                   </>
+                ) : conn === "code" && waiting ? (
+                  <>
+                    <b>Enter the code from Telegram</b>
+                    <span>Telegram account: {waiting.telegram ?? "name hidden"}. Not yours? Do not enter the code. Create a new link.</span>
+                  </>
                 ) : conn === "ready" ? (
                   <>
                     <b>Open Telegram and tap Start</b>
@@ -372,12 +385,17 @@ export function PersonalSetup({
                 ) : conn === "pending" ? (
                   <>
                     <b>Waiting for Start</b>
-                    <span>Open your link in Telegram. Links expire after 30 minutes.</span>
+                    <span>Open your link in Telegram. Links expire after 10 minutes.</span>
                   </>
                 ) : conn === "checking" ? (
                   <>
                     <b>Checking your connection</b>
                     <span className="skel-line" aria-hidden />
+                  </>
+                ) : conn === "signin" ? (
+                  <>
+                    <b>Sign in to connect Telegram</b>
+                    <span>Alerts belong to your Parallax account, linked to one Telegram chat.</span>
                   </>
                 ) : conn === "error" && current && !current.ok ? (
                   <>
@@ -387,7 +405,7 @@ export function PersonalSetup({
                 ) : (
                   <>
                     <b>Not connected</b>
-                    <span>Set your rule below, then connect. No account or wallet needed.</span>
+                    <span>Set your rule below, then connect.</span>
                   </>
                 )}
               </div>
@@ -415,6 +433,42 @@ export function PersonalSetup({
                   </button>
                 )}
               </div>
+              {conn === "code" && (
+                <div className="conn-code">
+                  <label className="lbl" htmlFor={ids.code}>
+                    Enter the 6-digit code the bot sent you
+                  </label>
+                  <div className="wl">
+                    <input
+                      className="inp mono"
+                      id={ids.code}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={7}
+                      placeholder="123 456"
+                      value={code}
+                      aria-describedby={ids.codeErr}
+                      aria-invalid={codeError ? true : undefined}
+                      onChange={(e) => {
+                        setCode(e.target.value);
+                        setCodeError("");
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter") return;
+                        e.preventDefault();
+                        void confirm();
+                      }}
+                    />
+                    <button type="button" className="chg" disabled={confirming} aria-busy={confirming} onClick={() => void confirm()}>
+                      {confirming ? "Checking" : "Confirm"}
+                    </button>
+                  </div>
+                  <span className="err" id={ids.codeErr} role="alert">
+                    {codeError}
+                  </span>
+                </div>
+              )}
               {forgetError && (
                 <p className="ferr" role="alert">
                   {forgetError}
@@ -622,19 +676,26 @@ export function PersonalSetup({
                 </span>
               ) : conn === "ready" ? (
                 <span>Tap Start in the bot to turn it on. Editing above discards this link.</span>
+              ) : conn === "signin" ? (
+                <span>Sign in first. Your Telegram link is tied to your account.</span>
               ) : conn === "linked" ? (
                 <span>{dirty ? "Updating sends a new link. Your current rule stays until you tap Start." : "Your rule is live. Change anything above to update it."}</span>
               ) : (
                 <span>Opens a one-time link to the Parallax bot.</span>
               )}
             </div>
-            {conn === "ready" && submit.status === "ready" ? (
+            {conn === "signin" ? (
+              <button className="btn pri" type="button" onClick={openWallet}>
+                <TelegramIcon />
+                Sign in to connect Telegram
+              </button>
+            ) : conn === "ready" && submit.status === "ready" ? (
               <a className="btn pri" href={submit.link} target="_blank" rel="noopener noreferrer" ref={openRef}>
                 <TelegramIcon />
                 Open Telegram
               </a>
             ) : (
-              <button className="btn pri" type="submit" disabled={submit.status === "loading" || (conn === "linked" && !dirty)} aria-busy={submit.status === "loading"}>
+              <button className="btn pri" type="submit" disabled={submit.status === "loading" || account.checking || (conn === "linked" && !dirty)} aria-busy={submit.status === "loading"}>
                 <TelegramIcon />
                 {submit.status === "loading" ? (
                   "Creating link"

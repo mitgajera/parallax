@@ -5,6 +5,7 @@ export const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID || "";
 export type PrivyBridge = {
   ready: boolean;
   authenticated: boolean;
+  userId: string | null;
   email: string | null;
   method: "email" | "google" | null;
   walletReady: boolean;
@@ -12,6 +13,7 @@ export type PrivyBridge = {
   embedded: boolean;
   login: () => void;
   logout: () => Promise<void>;
+  getAccessToken: () => Promise<string | null>;
   exportWallet?: (address: string) => void;
 };
 
@@ -28,6 +30,11 @@ function subscribe(listener: () => void) {
   return () => {
     listeners.delete(listener);
   };
+}
+
+export async function privyAccessToken(): Promise<string | null> {
+  if (!state?.authenticated) return null;
+  return state.getAccessToken().catch(() => null);
 }
 
 export function usePrivyBridge() {

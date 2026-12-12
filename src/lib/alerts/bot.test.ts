@@ -4,7 +4,7 @@ import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset } from "@/lib/domain/types";
 import type { InlineKeyboard, TelegramBotClient } from "@/lib/sources/telegram";
 import { createIpRateLimiter } from "@/lib/trade/rate-limit";
-import { handleTelegramWebhook, parseCallback, reply, respond, type BotDeps } from "./bot";
+import { chatDisplayName, handleTelegramWebhook, parseCallback, reply, respond, type BotDeps } from "./bot";
 import { BOT_COMMANDS } from "./commands";
 import { ALERT_COOLDOWN_MS } from "./model";
 import { createPendingAlert } from "./repo";
@@ -307,5 +307,16 @@ describe.runIf(db)("bot (requires local Postgres: pnpm db:up)", () => {
       expect(telegram.answers[1].text).toBe("Too many taps. Try again in a minute.");
       expect(telegram.sent).toHaveLength(1);
     });
+  });
+});
+
+describe("chatDisplayName", () => {
+  it("prefers a valid username, else a cleaned first name", () => {
+    expect(chatDisplayName({ username: "alice_tg", first_name: "Alice" })).toBe("@alice_tg");
+    expect(chatDisplayName({ username: "a b", first_name: " Alice‮\u0007 " })).toBe("Alice (no username)");
+    expect(chatDisplayName({ first_name: "@victim_handle" })).toBe("victim_handle (no username)");
+    expect(chatDisplayName({ first_name: "x".repeat(200) })).toBe(`${"x".repeat(52)} (no username)`);
+    expect(chatDisplayName({ first_name: "​" })).toBeNull();
+    expect(chatDisplayName({})).toBeNull();
   });
 });

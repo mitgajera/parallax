@@ -1,4 +1,6 @@
+import { generateKeyPair, SignJWT } from "jose";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPrivyVerifier } from "@/lib/auth/privy";
 import { insertSnapshots, syncRegistry, type SnapshotRow } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset } from "@/lib/domain/types";
@@ -10,10 +12,11 @@ interface Sent {
   keyboard?: InlineKeyboard;
 }
 import { createIpRateLimiter } from "@/lib/trade/rate-limit";
-import { respond, type BotDeps } from "./bot";
+import { CHAT_TAKEN, respond, type BotDeps, UNLINKED } from "./bot";
 import { MAX_FOLLOWS } from "./model";
-import { companyIndex, handleCreateSetup, handleForget, handleSetupStatus, MANAGE_HEADER, type PersonalDeps } from "./personal-server";
-import { createPendingAlert, PENDING_TTL_MS } from "./repo";
+import { companyIndex, handleConfirm, handleCreateSetup, handleForget, handleSetupStatus, type PersonalDeps } from "./personal-server";
+import { LINK_CODE_TTL_MS, SETUP_TTL_MS } from "./prefs-repo";
+import { createPendingAlert } from "./repo";
 import { runAlerts, subjectIndex } from "./run";
 import type { WalletReader } from "./wallet";
 
@@ -27,6 +30,22 @@ const CHAT = 5_123_456_789;
 const HOLDER = 77;
 const SECRET = "s".repeat(40);
 const SITE = "https://parallax.test";
+const APP_ID = "testprivyapp0000000000001";
+const ALICE = "did:privy:alice0000000000000000001";
+const BOB = "did:privy:bob00000000000000000002";
+const keys = await generateKeyPair("ES256");
+const verify = createPrivyVerifier(APP_ID, keys.publicKey);
+
+function privyToken(sub: string, claims: { aud?: string; iss?: string; exp?: number } = {}): Promise<string> {
+  return new SignJWT({})
+    .setProtectedHeader({ alg: "ES256" })
+    .setIssuer(claims.iss ?? "privy.io")
+    .setAudience(claims.aud ?? APP_ID)
+    .setSubject(sub)
+    .setIssuedAt()
+    .setExpirationTime(claims.exp ?? "1h")
+    .sign(keys.privateKey);
+}
 
 function company(rwaId: string, ticker: string, mint: string, symbol: string): Asset {
   return { rwaId, name: ticker, ticker, assetClass: "stock", referenceSymbol: ticker, tokens: [{ coinId: `${rwaId}-x`, symbol, issuerId: "x", issuerName: "xStocks", mint }] };
@@ -166,6 +185,9 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
       config,
       companies: companyIndex(registry),
       limiter: createIpRateLimiter({ capacity: 100, refillPerMinute: 100 }),
+      confirmLimiter: createIpRateLimiter({ capacity: 100, refillPerMinute: 100 }),
+      verify,
+      telegram,
       now: () => clock,
       token: (() => {
         let n = 10;
@@ -173,29 +195,69 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
       })(),
       ...overrides,
     });
-    const request = (method: string, body?: unknown, manage?: string) =>
-      new Request("http://localhost/api/alerts/personal", {
+    const request = (method: string, body?: unknown, bearer?: string, path = "/api/alerts/personal") =>
+      new Request(`http://localhost${path}`, {
         method,
-        headers: { "content-type": "application/json", ...(manage ? { [MANAGE_HEADER]: manage } : {}) },
+        headers: { "content-type": "application/json", ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     const setup = { rwaIds: ["nvidia", "tesla"], wallet: WALLET, thresholdBps: 75, direction: "both", digest: true, weekend: false };
+    const create = async (d: PersonalDeps, user: string, body: unknown = setup) => {
+      const response = await handleCreateSetup(request("POST", body, await privyToken(user)), d);
+      expect(response.status).toBe(200);
+      return (await response.json()) as { link: string; expiresAt: number };
+    };
+    const startArg = (link: string) => `/start ${new URL(link).searchParams.get("start")}`;
+    const codeFrom = (reply: string) => {
+      const match = /^Enter this code on Parallax to finish linking: (\d{3}) (\d{3})\. Only enter it on Parallax yourself and never share it\. If you did not start this, ignore it\.$/.exec(reply);
+      expect(match).not.toBeNull();
+      return `${match![1]}${match![2]}`;
+    };
+    const status = async (d: PersonalDeps, user: string) => (await handleSetupStatus(request("GET", undefined, await privyToken(user)), d)).json();
+    const confirm = async (d: PersonalDeps, user: string, code: string) =>
+      handleConfirm(request("POST", { code }, await privyToken(user), "/api/alerts/personal/confirm"), d);
+    const wrongCode = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+    const link = async (d: PersonalDeps, user: string, chat: number, name: string, body: unknown = setup) => {
+      const code = codeFrom(await respond(bot(), chat, startArg((await create(d, user, body)).link), name));
+      expect((await confirm(d, user, code)).status).toBe(200);
+    };
+    const owners = () => conn`SELECT chat_id::text AS chat, privy_user_id AS user, chat_name AS name, wallet FROM alert_chats ORDER BY chat_id`;
 
-    it("creates a one-time link, links the chat on /start and reports status to the browser", async () => {
+    it("links only after the account owner enters the code the bot sent, and reports status to that account only", async () => {
       const d = deps();
-      const created = await handleCreateSetup(request("POST", setup), d);
-      expect(created.status).toBe(200);
-      const body = await created.json();
-      expect(body).toEqual({ link: `https://t.me/ParallaxAlertsBot?start=${token(10)}`, expiresAt: NOW + PENDING_TTL_MS, manageToken: token(11) });
-      expect(await (await handleSetupStatus(request("GET", undefined, body.manageToken), d)).json()).toEqual({ status: "pending" });
+      const body = await create(d, ALICE);
+      expect(body).toEqual({ link: `https://t.me/ParallaxAlertsBot?start=${token(10)}`, expiresAt: NOW + SETUP_TTL_MS });
+      expect(SETUP_TTL_MS).toBe(10 * 60 * 1000);
+      expect(await status(d, ALICE)).toEqual({ status: "pending", awaitingCode: false, telegram: null });
 
-      const reply = await respond(bot(), CHAT, `/start ${token(10)}`);
-      expect(reply).toContain("Personal alerts are on.\nFollowing: NVDA, TSLA\nTrigger: 75 bps above or below real");
-      expect(reply).toContain("Alerts now cover what it holds: TSLA.");
+      const code = codeFrom(await respond(bot(), CHAT, `/start ${token(10)}`, "@alice_tg"));
+      expect(await owners()).toEqual([]);
+      expect(await status(d, ALICE)).toEqual({ status: "pending", awaitingCode: true, telegram: "@alice_tg" });
+      expect(await status(d, BOB)).toEqual({ status: "none" });
+      expect((await confirm(d, BOB, code)).status).toBe(404);
+      expect(await owners()).toEqual([]);
+
+      expect((await confirm(d, ALICE, code)).status).toBe(200);
+      expect(await owners()).toEqual([{ chat: String(CHAT), user: ALICE, name: "@alice_tg", wallet: WALLET }]);
+      expect(telegram.sent).toEqual([
+        {
+          chatId: CHAT,
+          text: [
+            "Linked to your Parallax account. Personal alerts are on.",
+            "Following: NVDA, TSLA",
+            "Trigger: 75 bps above or below real, while the market is open.",
+            "Wallet 9WzD…AWWM linked, read only. Parallax reads its holdings shortly.",
+            "/status shows your settings. /stop deletes everything.",
+          ].join("\n"),
+        },
+      ]);
       expect(await respond(bot(), HOLDER, `/start ${token(10)}`)).toMatch(/expired or was already used/);
+      expect((await confirm(d, ALICE, code)).status).toBe(404);
 
-      expect(await (await handleSetupStatus(request("GET", undefined, body.manageToken), d)).json()).toEqual({
+      await run(NOW, wallets);
+      expect(await status(d, ALICE)).toEqual({
         status: "linked",
+        telegram: "@alice_tg",
         followed: ["NVDA", "TSLA"],
         held: ["TSLA"],
         wallet: "9WzD…AWWM",
@@ -206,45 +268,208 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
         quiet: null,
         timeZone: "America/New_York",
       });
-      const [stored] = await conn`SELECT manage_token_hash FROM alert_chats`;
-      expect(stored.manage_token_hash).toMatch(/^[0-9a-f]{64}$/);
-      expect(stored.manage_token_hash).not.toContain(body.manageToken);
+      expect(await status(d, BOB)).toEqual({ status: "none" });
 
-      expect((await handleForget(request("DELETE", { scope: "wallet" }, body.manageToken), d)).status).toBe(200);
+      expect(await (await handleForget(request("DELETE", { scope: "all" }, await privyToken(BOB)), d)).json()).toEqual({ removed: false });
+      expect((await handleForget(request("DELETE", { scope: "wallet" }, await privyToken(ALICE)), d)).status).toBe(200);
       expect(await conn`SELECT wallet FROM alert_chats`).toEqual([{ wallet: null }]);
       expect(await conn`SELECT rwa_id, held FROM alert_follows ORDER BY rwa_id`).toEqual([
         { rwa_id: "nvidia", held: false },
         { rwa_id: "tesla", held: false },
       ]);
-      expect(await (await handleForget(request("DELETE", { scope: "all" }, body.manageToken), d)).json()).toEqual({ removed: true });
+      expect(await (await handleForget(request("DELETE", { scope: "all" }, await privyToken(ALICE)), d)).json()).toEqual({ removed: true });
       expect(await conn`SELECT count(*)::int AS n FROM alert_chats`).toEqual([{ n: 0 }]);
-      expect(await (await handleSetupStatus(request("GET", undefined, body.manageToken), d)).json()).toEqual({ status: "none" });
+      expect(await status(d, ALICE)).toEqual({ status: "none" });
     });
 
-    it("removes a wallet from a setup that is not linked yet, and expires setups", async () => {
+    it("requires a valid Privy access token on every method", async () => {
       const d = deps();
-      const { manageToken } = await (await handleCreateSetup(request("POST", { ...setup, rwaIds: [] }), d)).json();
-      await handleForget(request("DELETE", { scope: "wallet" }, manageToken), d);
-      expect(await conn`SELECT count(*)::int AS n FROM alert_setups`).toEqual([{ n: 0 }]);
+      const bad = [
+        undefined,
+        "not-a-jwt",
+        await privyToken(ALICE, { exp: Math.floor(Date.now() / 1000) - 60 }),
+        await privyToken(ALICE, { aud: "someotherapp0000000000000" }),
+        await privyToken(ALICE, { iss: "evil.example" }),
+        `${(await privyToken(ALICE)).slice(0, -4)}AAAA`,
+      ];
+      for (const bearer of bad) {
+        expect((await handleCreateSetup(request("POST", setup, bearer), d)).status).toBe(401);
+        expect((await handleSetupStatus(request("GET", undefined, bearer), d)).status).toBe(401);
+        expect((await handleForget(request("DELETE", { scope: "all" }, bearer), d)).status).toBe(401);
+        expect((await handleConfirm(request("POST", { code: "123456" }, bearer, "/api/alerts/personal/confirm"), d)).status).toBe(401);
+      }
+      const legacy = new Request("http://localhost/api/alerts/personal", { method: "GET", headers: { "x-alerts-manage": token(1) } });
+      expect((await handleSetupStatus(legacy, d)).status).toBe(401);
 
-      await handleCreateSetup(request("POST", setup), d);
-      expect(await run(NOW + PENDING_TTL_MS + 1)).toMatchObject({ expiredPending: 1 });
+      const good = await privyToken(ALICE);
+      expect((await handleSetupStatus(request("GET", undefined, good), deps({ verify: null }))).status).toBe(503);
+      const down = deps({ verify: async () => Promise.reject(new Error("jwks down")) });
+      expect((await handleCreateSetup(request("POST", setup, good), down)).status).toBe(503);
       expect(await conn`SELECT count(*)::int AS n FROM alert_setups`).toEqual([{ n: 0 }]);
     });
 
-    it("validates input and the manage token", async () => {
+    it("keeps one setup per account, removes a wallet from it and expires the link 10 minutes after creation", async () => {
       const d = deps();
-      expect((await handleCreateSetup(request("POST", { ...setup, rwaIds: ["apple"] }), d)).status).toBe(404);
-      expect((await handleCreateSetup(request("POST", { ...setup, rwaIds: [], wallet: null }), d)).status).toBe(400);
-      expect((await handleCreateSetup(request("POST", { ...setup, rwaIds: filler.map((a) => a.rwaId).concat("nvidia") }), d)).status).toBe(400);
-      expect((await handleCreateSetup(request("POST", { ...setup, wallet: "not-a-wallet" }), d)).status).toBe(400);
-      expect((await handleCreateSetup(request("POST", { ...setup, thresholdBps: 5 }), d)).status).toBe(400);
-      expect((await handleCreateSetup(request("POST", { ...setup, chatId: 1 }), d)).status).toBe(400);
-      expect((await handleCreateSetup(request("POST", setup), deps({ config: null }))).status).toBe(503);
-      expect((await handleSetupStatus(request("GET"), d)).status).toBe(400);
-      expect((await handleSetupStatus(request("GET", undefined, "short"), d)).status).toBe(400);
-      expect((await handleForget(request("DELETE", { scope: "everything" }, token(1)), d)).status).toBe(400);
+      const first = await create(d, ALICE);
+      const second = await create(d, ALICE, { ...setup, rwaIds: [] });
+      expect(await conn`SELECT count(*)::int AS n FROM alert_setups`).toEqual([{ n: 1 }]);
+      expect(await respond(bot(), CHAT, startArg(first.link))).toMatch(/expired or was already used/);
+      await handleForget(request("DELETE", { scope: "wallet" }, await privyToken(ALICE)), d);
       expect(await conn`SELECT count(*)::int AS n FROM alert_setups`).toEqual([{ n: 0 }]);
+      expect(await respond(bot(), CHAT, startArg(second.link))).toMatch(/expired or was already used/);
+
+      const third = startArg((await create(d, ALICE)).link);
+      clock = NOW + 9 * 60_000;
+      codeFrom(await respond(bot(), CHAT, third, "@alice_tg"));
+      clock = NOW + SETUP_TTL_MS + 1;
+      expect(await respond(bot(), HOLDER, third, "@other")).toMatch(/expired or was already used/);
+      expect(await status(d, ALICE)).toEqual({ status: "pending", awaitingCode: true, telegram: "@alice_tg" });
+
+      clock = NOW;
+      await create(d, ALICE);
+      clock = NOW + SETUP_TTL_MS + 1;
+      expect(await respond(bot(), CHAT, startArg(`https://t.me/x?start=${token(13)}`))).toMatch(/expired or was already used/);
+      expect(await conn`SELECT count(*)::int AS n FROM alert_chats`).toEqual([{ n: 0 }]);
+      expect(await run(NOW + SETUP_TTL_MS + 1)).toMatchObject({ expiredPending: 1 });
+      expect(await conn`SELECT count(*)::int AS n FROM alert_setups`).toEqual([{ n: 0 }]);
+    });
+
+    it("expires the code 10 minutes after Start", async () => {
+      const d = deps();
+      const code = codeFrom(await respond(bot(), CHAT, startArg((await create(d, ALICE)).link), "@alice_tg"));
+      clock = NOW + LINK_CODE_TTL_MS + 1;
+      expect(await status(d, ALICE)).toEqual({ status: "none" });
+      expect((await confirm(d, ALICE, code)).status).toBe(410);
+      expect(await owners()).toEqual([]);
+    });
+
+    it("validates input", async () => {
+      const d = deps();
+      const bearer = await privyToken(ALICE);
+      expect((await handleCreateSetup(request("POST", { ...setup, rwaIds: ["apple"] }, bearer), d)).status).toBe(404);
+      expect((await handleCreateSetup(request("POST", { ...setup, rwaIds: [], wallet: null }, bearer), d)).status).toBe(400);
+      expect((await handleCreateSetup(request("POST", { ...setup, rwaIds: filler.map((a) => a.rwaId).concat("nvidia") }, bearer), d)).status).toBe(400);
+      expect((await handleCreateSetup(request("POST", { ...setup, wallet: "not-a-wallet" }, bearer), d)).status).toBe(400);
+      expect((await handleCreateSetup(request("POST", { ...setup, thresholdBps: 5 }, bearer), d)).status).toBe(400);
+      expect((await handleCreateSetup(request("POST", { ...setup, chatId: 1 }, bearer), d)).status).toBe(400);
+      expect((await handleCreateSetup(request("POST", { ...setup, privyUserId: BOB }, bearer), d)).status).toBe(400);
+      expect((await handleCreateSetup(request("POST", setup, bearer), deps({ config: null }))).status).toBe(503);
+      expect((await handleForget(request("DELETE", { scope: "everything" }, bearer), d)).status).toBe(400);
+      for (const code of ["12345", "1234567", "12345a", "123 456", 123456]) {
+        expect((await handleConfirm(request("POST", { code }, bearer, "/api/alerts/personal/confirm"), d)).status).toBe(400);
+      }
+      expect((await handleConfirm(request("POST", { code: "123456", chatId: CHAT }, bearer, "/api/alerts/personal/confirm"), d)).status).toBe(400);
+      expect(await conn`SELECT count(*)::int AS n FROM alert_setups`).toEqual([{ n: 0 }]);
+    });
+
+    it("does not let a leaked link bind someone else's chat: the code goes to that chat and only the owner's session can submit", async () => {
+      const d = deps();
+      const leaked = startArg((await create(d, ALICE)).link);
+      const attackerCode = codeFrom(await respond(bot(), HOLDER, leaked, "@mallory"));
+      expect(await status(d, ALICE)).toEqual({ status: "pending", awaitingCode: true, telegram: "@mallory" });
+      expect((await confirm(d, BOB, attackerCode)).status).toBe(404);
+      expect(await owners()).toEqual([]);
+
+      const ownCode = codeFrom(await respond(bot(), CHAT, leaked, "@alice_tg"));
+      expect(await status(d, ALICE)).toEqual({ status: "pending", awaitingCode: true, telegram: "@alice_tg" });
+      if (attackerCode !== ownCode) expect((await confirm(d, ALICE, attackerCode)).status).toBe(400);
+      expect((await confirm(d, ALICE, ownCode)).status).toBe(200);
+      expect(await owners()).toEqual([{ chat: String(CHAT), user: ALICE, name: "@alice_tg", wallet: WALLET }]);
+    });
+
+    it("never binds a victim who taps an attacker's link without the victim's code, and locks after 5 wrong codes", async () => {
+      const d = deps();
+      const reply = await respond(bot(), CHAT, startArg((await create(d, BOB, { ...setup, wallet: null })).link), "@victim");
+      expect(reply).toContain("If you did not start this, ignore it.");
+      const victimCode = codeFrom(reply);
+      expect(await status(d, ALICE)).toEqual({ status: "none" });
+
+      const wrong = wrongCode(victimCode);
+      for (const remaining of [4, 3, 2, 1]) {
+        const response = await confirm(d, BOB, wrong);
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: `Wrong code. ${remaining} ${remaining === 1 ? "try" : "tries"} left.` });
+      }
+      expect((await confirm(d, BOB, wrong)).status).toBe(429);
+      expect((await confirm(d, BOB, victimCode)).status).toBe(429);
+      expect(await status(d, BOB)).toEqual({ status: "pending", awaitingCode: false, telegram: null });
+      expect(await owners()).toEqual([]);
+    });
+
+    it("rate limits confirm attempts per account", async () => {
+      const d = deps({ confirmLimiter: createIpRateLimiter({ capacity: 2, refillPerMinute: 1 }) });
+      expect((await confirm(d, ALICE, "123456")).status).toBe(404);
+      expect((await confirm(d, ALICE, "123456")).status).toBe(404);
+      expect((await confirm(d, ALICE, "123456")).status).toBe(429);
+      expect((await confirm(d, BOB, "123456")).status).toBe(404);
+    });
+
+    it("moves an account to a new chat, carries its settings and tells both chats", async () => {
+      const d = deps();
+      await link(d, ALICE, CHAT, "@alice_old");
+      await respond(bot(), CHAT, "/quiet 22-7");
+      telegram.sent.length = 0;
+
+      await link(d, ALICE, HOLDER, "@alice_new", { ...setup, rwaIds: ["tesla"] });
+      expect(telegram.sent.map((m) => [m.chatId, m.text.split("\n")[0]])).toEqual([
+        [CHAT, UNLINKED],
+        [HOLDER, "Linked to your Parallax account. Personal alerts are on."],
+      ]);
+      expect(await owners()).toEqual([{ chat: String(HOLDER), user: ALICE, name: "@alice_new", wallet: WALLET }]);
+      expect(await conn`SELECT count(*)::int AS n FROM alert_follows WHERE chat_id = ${CHAT}`).toEqual([{ n: 0 }]);
+      expect(await respond(bot(), HOLDER, "/list")).toContain("Quiet hours: 22-7 America/New_York");
+      expect(await status(d, ALICE)).toMatchObject({ status: "linked", telegram: "@alice_new", followed: ["TSLA"] });
+    });
+
+    it("refuses a chat linked to another account, at Start and at confirm, until /stop", async () => {
+      const d = deps();
+      await link(d, ALICE, CHAT, "@alice_tg");
+      const bobLink = startArg((await create(d, BOB, { ...setup, wallet: null })).link);
+      expect(await respond(bot(), CHAT, bobLink, "@alice_tg")).toBe(CHAT_TAKEN);
+      expect(await status(d, BOB)).toEqual({ status: "pending", awaitingCode: false, telegram: null });
+
+      const bobCode = codeFrom(await respond(bot(), HOLDER, bobLink, "@holder"));
+      await link(d, ALICE, HOLDER, "@holder");
+      expect(await owners()).toEqual([{ chat: String(HOLDER), user: ALICE, name: "@holder", wallet: WALLET }]);
+      const taken = await confirm(d, BOB, bobCode);
+      expect(taken.status).toBe(409);
+      expect(await owners()).toEqual([{ chat: String(HOLDER), user: ALICE, name: "@holder", wallet: WALLET }]);
+
+      await respond(bot(), HOLDER, "/stop");
+      expect(await status(d, ALICE)).toEqual({ status: "none" });
+      expect((await confirm(d, BOB, bobCode)).status).toBe(200);
+      expect(await owners()).toEqual([{ chat: String(HOLDER), user: BOB, name: "@holder", wallet: null }]);
+    });
+
+    it("lets several chats watch the same public wallet", async () => {
+      const d = deps();
+      expect(await respond(bot(), HOLDER, `/wallet ${WALLET}`)).toMatch(/linked, read only/);
+      await link(d, ALICE, CHAT, "@alice_tg");
+      expect(await respond(bot(), 99, `/wallet ${WALLET}`)).toMatch(/linked, read only/);
+      expect(await owners()).toEqual([
+        { chat: "77", user: null, name: null, wallet: WALLET },
+        { chat: "99", user: null, name: null, wallet: WALLET },
+        { chat: String(CHAT), user: ALICE, name: "@alice_tg", wallet: WALLET },
+      ]);
+    });
+  });
+
+  describe("account link constraints", () => {
+    it("allows one chat per account and one live setup per account", async () => {
+      await conn`INSERT INTO alert_chats (chat_id, privy_user_id) VALUES (1, ${ALICE})`;
+      await expect(conn`INSERT INTO alert_chats (chat_id, privy_user_id) VALUES (2, ${ALICE})`).rejects.toMatchObject({ code: "23505", constraint_name: "alert_chats_privy_user_key" });
+      await expect(conn`INSERT INTO alert_chats (chat_id, privy_user_id) VALUES (4, 'alice')`).rejects.toMatchObject({ code: "23514" });
+      await conn`INSERT INTO alert_chats (chat_id, wallet) VALUES (5, ${WALLET}), (6, ${WALLET})`;
+      expect(await conn`SELECT count(*)::int AS n FROM alert_chats WHERE privy_user_id IS NULL`).toEqual([{ n: 2 }]);
+
+      const setupRow = (hash: string, user: string | null) => conn`
+        INSERT INTO alert_setups (link_token_hash, privy_user_id, creator_hash, rwa_ids, threshold_bps, direction, digest, weekend, expires_at)
+        VALUES (${hash}, ${user}, 'c', '{nvidia}', 100, 'both', false, false, now())`;
+      await setupRow("a".repeat(64), ALICE);
+      await expect(setupRow("b".repeat(64), ALICE)).rejects.toMatchObject({ code: "23505", constraint_name: "alert_setups_privy_user_key" });
+      await expect(setupRow("c".repeat(64), null)).rejects.toMatchObject({ code: "23502" });
+      await expect(conn`UPDATE alert_setups SET pending_chat_id = 1`).rejects.toMatchObject({ code: "23514" });
+      expect(await conn`SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND column_name = 'manage_token_hash'`).toEqual([]);
     });
   });
 

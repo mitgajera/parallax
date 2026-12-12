@@ -28,7 +28,7 @@ const CONFIG: PrivyClientConfig = {
 };
 
 function Bridge() {
-  const { ready, authenticated, user, login, logout } = usePrivy();
+  const { ready, authenticated, user, login, logout, getAccessToken } = usePrivy();
   const { wallets } = useStandardWallets();
   const { exportWallet } = useExportWallet();
   const embedded = wallets.find((w) => "privy:" in w.features);
@@ -40,6 +40,7 @@ function Bridge() {
     return getWallets().register(embedded);
   }, [embedded, walletReady]);
 
+  const userId = user?.id ?? null;
   const email = user?.email?.address ?? user?.google?.email ?? null;
   const method = user?.email ? "email" : user?.google ? "google" : null;
   const linked = user?.wallet ?? null;
@@ -47,8 +48,8 @@ function Bridge() {
   const walletName = external ?? (walletReady && embedded ? embedded.name : null);
 
   useEffect(() => {
-    setPrivyBridge({ ready, authenticated, email, method, walletReady, walletName, embedded: !external, login: () => login(), logout, exportWallet: (address: string) => void exportWallet({ address }).catch(() => {}) });
-  }, [ready, authenticated, email, method, walletReady, walletName, external, login, logout, exportWallet]);
+    setPrivyBridge({ ready, authenticated, userId, email, method, walletReady, walletName, embedded: !external, login: () => login(), logout, getAccessToken, exportWallet: (address: string) => void exportWallet({ address }).catch(() => {}) });
+  }, [ready, authenticated, userId, email, method, walletReady, walletName, external, login, logout, getAccessToken, exportWallet]);
 
   useEffect(() => () => setPrivyBridge(null), []);
 

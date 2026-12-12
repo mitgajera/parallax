@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { Sql } from "@/lib/db/client";
 import type { Asset } from "@/lib/domain/types";
@@ -36,13 +36,13 @@ import {
   shortAddress,
 } from "./personal";
 import {
-  activateSetup,
   deleteChat,
   followCompany,
   getChatPrefs,
   loadCompanyTokens,
   muteChat,
   setWallet,
+  startSetup,
   syncHeld,
   unfollowCompany,
   updateChat,
@@ -56,7 +56,7 @@ export const MARKET_READS_PER_MINUTE = 60;
 export const LINK_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const MIN_WEBHOOK_SECRET_LENGTH = 32;
 
-const chatSchema = z.object({ id: z.number().int(), type: z.string() });
+const chatSchema = z.object({ id: z.number().int(), type: z.string(), first_name: z.string().max(256).optional(), username: z.string().max(64).optional() });
 
 const updateSchema = z.object({
   update_id: z.number().int(),
@@ -217,7 +217,20 @@ async function statusMessage(deps: BotDeps, chatId: number): Promise<BotMessage>
   return withPage(deps, [bold("Your Parallax settings"), ...lines], [GAPS_BUTTON, MUTE_BUTTON]);
 }
 
-async function start(deps: BotDeps, chatId: number, arg: string | undefined): Promise<BotMessage> {
+export const UNLINKED = "Unlinked: this Parallax account is now connected to another Telegram account.";
+export const CHAT_TAKEN = "This Telegram account is already linked to another Parallax account. Send /stop first.";
+
+export function chatDisplayName(chat: { first_name?: string; username?: string }): string | null {
+  if (chat.username && /^[A-Za-z0-9_]{4,32}$/.test(chat.username)) return `@${chat.username}`;
+  const name = (chat.first_name ?? "").replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/^[@\s]+/, "").trim().slice(0, 52).trim();
+  return name ? `${name} (no username)` : null;
+}
+
+function linkCode(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+async function start(deps: BotDeps, chatId: number, arg: string | undefined, chatName: string | null): Promise<BotMessage> {
   if (!arg) return onboarding(deps);
   if (!LINK_TOKEN_PATTERN.test(arg)) return withPage(deps, ["That link is not valid. Create a new one on Parallax."]);
   const result = await activateAlert(deps.db, arg, chatId, deps.now());
@@ -230,16 +243,11 @@ async function start(deps: BotDeps, chatId: number, arg: string | undefined): Pr
       keyboard([STATUS_BUTTON, HELP_BUTTON]),
     );
   }
-  const setup = await activateSetup(deps.db, arg, chatId, deps.now());
-  if (!setup) return withPage(deps, ["That link has expired or was already used. Create a new one on Parallax."]);
-  const lines = [
-    "Personal alerts are on.",
-    setup.rwaIds.length ? `Following: ${tickers(setup.rwaIds, deps.assets)}` : "",
-    `Trigger: ${setup.thresholdBps} bps ${describeDirection(setup.direction)} real, while the market is open.`,
-  ];
-  if (setup.wallet) lines.push(walletReply(deps, setup.wallet, await refreshWallet(deps, chatId, setup.wallet)));
-  lines.push("/status shows your settings. /stop deletes everything.");
-  return plain(lines.filter(Boolean).join("\n"), keyboard([STATUS_BUTTON, GAPS_BUTTON], [HELP_BUTTON]));
+  const code = linkCode();
+  const pending = await startSetup(deps.db, arg, chatId, chatName, code, deps.webhookSecret, deps.now());
+  if (pending.status === "invalid") return withPage(deps, ["That link has expired or was already used. Create a new one on Parallax."]);
+  if (pending.status === "chat_taken") return plain(CHAT_TAKEN);
+  return plain(`Enter this code on Parallax to finish linking: ${code.slice(0, 3)} ${code.slice(3)}. Only enter it on Parallax yourself and never share it. If you did not start this, ignore it.`);
 }
 
 async function gaps(deps: BotDeps, chatId: number): Promise<BotMessage> {
@@ -298,14 +306,14 @@ async function unfollow(deps: BotDeps, chatId: number, arg: string | undefined):
   return `You do not follow ${ticker}.`;
 }
 
-export async function reply(deps: BotDeps, chatId: number, text: string): Promise<BotMessage> {
+export async function reply(deps: BotDeps, chatId: number, text: string, chatName: string | null = null): Promise<BotMessage> {
   const parsed = parseCommand(text);
   if (!parsed) return helpMessage(deps);
   const { command, args } = parsed;
 
   switch (command) {
     case "start":
-      return args.length > 1 ? helpMessage(deps) : start(deps, chatId, args[0]);
+      return args.length > 1 ? helpMessage(deps) : start(deps, chatId, args[0], chatName);
     case "help":
       return helpMessage(deps);
     case "list":
@@ -377,8 +385,8 @@ export async function reply(deps: BotDeps, chatId: number, text: string): Promis
   }
 }
 
-export async function respond(deps: BotDeps, chatId: number, text: string): Promise<string> {
-  return (await reply(deps, chatId, text)).text;
+export async function respond(deps: BotDeps, chatId: number, text: string, chatName: string | null = null): Promise<string> {
+  return (await reply(deps, chatId, text, chatName)).text;
 }
 
 export async function answerCallback(deps: BotDeps, chatId: number, action: CallbackAction): Promise<{ toast?: string; reply?: BotMessage }> {
@@ -439,7 +447,7 @@ export async function handleTelegramWebhook(request: Request, deps: BotDeps): Pr
   if (!deps.chatLimiter.take(String(message.chat.id))) return Response.json({ ok: true });
 
   try {
-    const answer = await reply(deps, message.chat.id, message.text);
+    const answer = await reply(deps, message.chat.id, message.text, chatDisplayName(message.chat));
     await deps.telegram.sendMessage(message.chat.id, answer.text, answer.keyboard);
   } catch (error) {
     console.error("telegram webhook failed:", { name: error instanceof Error ? error.name : "unknown" });

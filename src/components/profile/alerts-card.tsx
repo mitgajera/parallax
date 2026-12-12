@@ -1,7 +1,8 @@
 "use client";
 
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
-import { fetchPersonalStatus, readManage, type Status, subscribeManage } from "@/components/alerts/personal-setup";
+import { type ReactNode, useEffect, useState } from "react";
+import { fetchPersonalStatus, type Status, usePersonalAccount } from "@/components/alerts/personal-setup";
+import { openWallet } from "@/components/app/stores";
 import { Card, SkelLines } from "./card";
 import { useHydrated } from "./use-local";
 
@@ -9,27 +10,41 @@ type Lookup = { key: string; result: { ok: true; data: Status } | { ok: false; m
 
 export function AlertsCard() {
   const hydrated = useHydrated();
-  const manage = useSyncExternalStore(subscribeManage, readManage, () => null);
+  const account = usePersonalAccount();
+  const userId = account.userId;
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const key = manage ? `${manage}:${attempt}` : null;
+  const key = userId ? `${userId}:${attempt}` : null;
 
   useEffect(() => {
-    if (!manage || !key) return;
+    if (!key) return;
     let live = true;
-    void fetchPersonalStatus(manage).then((result) => {
+    void fetchPersonalStatus().then((result) => {
       if (live) setLookup({ key, result });
     });
     return () => {
       live = false;
     };
-  }, [manage, key]);
+  }, [key]);
 
   const current = lookup && lookup.key === key ? lookup.result : null;
 
   let body: ReactNode = null;
-  if (!hydrated || (manage && !current)) body = <SkelLines n={2} />;
-  else if (!manage || (current?.ok && current.data.status === "none")) {
+  if (!hydrated || account.checking || (userId && !current)) body = <SkelLines n={2} />;
+  else if (!userId) {
+    body = (
+      <div className="pf-line">
+        <span className="pf-status off">
+          <i aria-hidden />
+          Telegram not connected
+        </span>
+        <p>Sign in to connect Telegram and get a message when a company you follow or hold trades away from its real price.</p>
+        <button type="button" className="btn" onClick={openWallet}>
+          Sign in to connect Telegram
+        </button>
+      </div>
+    );
+  } else if (current?.ok && current.data.status === "none") {
     body = (
       <Line state="off" title="Telegram not connected" detail="Get a message when a company you follow or hold trades away from its real price." />
     );
@@ -43,7 +58,11 @@ export function AlertsCard() {
       </div>
     );
   } else if (current?.ok && current.data.status === "pending") {
-    body = <Line state="wait" title="Telegram pending" detail="Waiting for you to tap Start in the Parallax bot." />;
+    body = current.data.awaitingCode ? (
+      <Line state="wait" title="Telegram pending" detail="Enter the code the Parallax bot sent you on the Alerts page." />
+    ) : (
+      <Line state="wait" title="Telegram pending" detail="Waiting for you to tap Start in the Parallax bot." />
+    );
   } else if (current?.ok && current.data.status === "linked") {
     const n = current.data.followed.length;
     body = (
@@ -52,7 +71,7 @@ export function AlertsCard() {
         title="Telegram connected"
         detail={
           <>
-            Following <b className="mono">{n}</b> compan{n === 1 ? "y" : "ies"}
+            {current.data.telegram ? <>{current.data.telegram} · </> : null}Following <b className="mono">{n}</b> compan{n === 1 ? "y" : "ies"}
             {current.data.wallet ? " and a wallet" : ""}
           </>
         }
@@ -61,7 +80,7 @@ export function AlertsCard() {
   }
 
   return (
-    <Card title="Alerts" link={[manage ? "Manage" : "Set up", "/alerts"]}>
+    <Card title="Alerts" link={[current?.ok && current.data.status !== "none" ? "Manage" : "Set up", "/alerts"]}>
       {body}
     </Card>
   );

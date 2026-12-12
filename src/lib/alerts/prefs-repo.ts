@@ -1,9 +1,10 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Sql } from "@/lib/db/client";
 import type { AssetClass, DriftReason } from "@/lib/domain/types";
 import { liveVerdict, type LiveSessions } from "@/lib/live-verdict";
 import { MAX_FOLLOWS } from "./model";
 import { DEFAULT_TIME_ZONE, type ChatRule, type CompanyToken, type FollowDirection, type FollowState, type QuietHours } from "./personal";
-import { hashLinkToken, PENDING_TTL_MS } from "./repo";
+import { hashLinkToken } from "./repo";
 
 export interface ChatPrefs {
   chatId: number;
@@ -17,6 +18,7 @@ export interface ChatPrefs {
   timeZone: string;
   followed: string[];
   held: string[];
+  chatName: string | null;
 }
 
 interface ChatRecord {
@@ -30,6 +32,7 @@ interface ChatRecord {
   quiet_start: number | null;
   quiet_end: number | null;
   time_zone: string;
+  chat_name: string | null;
 }
 
 function quietOf(row: Pick<ChatRecord, "quiet_start" | "quiet_end">): QuietHours | null {
@@ -51,20 +54,21 @@ async function prefsOf(db: Sql, row: ChatRecord): Promise<ChatPrefs> {
     timeZone: row.time_zone,
     followed: follows.filter((f) => f.followed).map((f) => f.rwa_id),
     held: follows.filter((f) => f.held).map((f) => f.rwa_id),
+    chatName: row.chat_name,
   };
 }
 
 export async function getChatPrefs(db: Sql, chatId: number): Promise<ChatPrefs | null> {
   const [row] = await db<ChatRecord[]>`
-    SELECT chat_id, threshold_bps, direction, digest, weekend, wallet, wallet_checked_at, quiet_start, quiet_end, time_zone
+    SELECT chat_id, threshold_bps, direction, digest, weekend, wallet, wallet_checked_at, quiet_start, quiet_end, time_zone, chat_name
     FROM alert_chats WHERE chat_id = ${chatId}`;
   return row ? prefsOf(db, row) : null;
 }
 
-export async function getPrefsByManageToken(db: Sql, manageToken: string): Promise<ChatPrefs | null> {
+export async function getPrefsByUser(db: Sql, privyUserId: string): Promise<ChatPrefs | null> {
   const [row] = await db<ChatRecord[]>`
-    SELECT chat_id, threshold_bps, direction, digest, weekend, wallet, wallet_checked_at, quiet_start, quiet_end, time_zone
-    FROM alert_chats WHERE manage_token_hash = ${hashLinkToken(manageToken)}`;
+    SELECT chat_id, threshold_bps, direction, digest, weekend, wallet, wallet_checked_at, quiet_start, quiet_end, time_zone, chat_name
+    FROM alert_chats WHERE privy_user_id = ${privyUserId}`;
   return row ? prefsOf(db, row) : null;
 }
 
@@ -161,6 +165,11 @@ export async function deleteChat(db: Sql, chatId: number): Promise<{ prefs: bool
   });
 }
 
+export const SETUP_TTL_MS = 10 * 60 * 1000;
+export const LINK_CODE_TTL_MS = 10 * 60 * 1000;
+export const MAX_CODE_ATTEMPTS = 5;
+const ACCOUNT_LOCK_SPACE = 7007;
+
 export interface NewSetup {
   rwaIds: string[];
   wallet: string | null;
@@ -170,11 +179,19 @@ export interface NewSetup {
   weekend: boolean;
 }
 
-export async function createSetup(db: Sql, setup: NewSetup, linkToken: string, manageToken: string, creatorHash: string, now: number): Promise<void> {
+export function linkCodeHash(secret: string, setupId: string, chatId: number, code: string): string {
+  return createHmac("sha256", secret).update(`link-code:${setupId}:${chatId}:${code}`).digest("hex");
+}
+
+export async function createSetup(db: Sql, setup: NewSetup, linkToken: string, privyUserId: string, creatorHash: string, now: number): Promise<void> {
   await db`
-    INSERT INTO alert_setups (link_token_hash, manage_token_hash, creator_hash, rwa_ids, wallet, threshold_bps, direction, digest, weekend, created_at, expires_at)
-    VALUES (${hashLinkToken(linkToken)}, ${hashLinkToken(manageToken)}, ${creatorHash}, ${setup.rwaIds}, ${setup.wallet}, ${setup.thresholdBps},
-      ${setup.direction}, ${setup.digest}, ${setup.weekend}, ${new Date(now)}, ${new Date(now + PENDING_TTL_MS)})`;
+    INSERT INTO alert_setups (link_token_hash, privy_user_id, creator_hash, rwa_ids, wallet, threshold_bps, direction, digest, weekend, created_at, expires_at)
+    VALUES (${hashLinkToken(linkToken)}, ${privyUserId}, ${creatorHash}, ${setup.rwaIds}, ${setup.wallet}, ${setup.thresholdBps},
+      ${setup.direction}, ${setup.digest}, ${setup.weekend}, ${new Date(now)}, ${new Date(now + SETUP_TTL_MS)})
+    ON CONFLICT (privy_user_id) DO UPDATE SET link_token_hash = EXCLUDED.link_token_hash, creator_hash = EXCLUDED.creator_hash, rwa_ids = EXCLUDED.rwa_ids,
+      wallet = EXCLUDED.wallet, threshold_bps = EXCLUDED.threshold_bps, direction = EXCLUDED.direction, digest = EXCLUDED.digest, weekend = EXCLUDED.weekend,
+      created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at, pending_chat_id = NULL, pending_chat_name = NULL, code_hash = NULL,
+      code_expires_at = NULL, code_attempts = 0`;
 }
 
 export async function countSetups(db: Sql, creatorHash: string, now: number): Promise<{ total: number; mine: number }> {
@@ -189,49 +206,142 @@ export async function deleteExpiredSetups(db: Sql, now: number): Promise<number>
   return rows.length;
 }
 
-export async function hasPendingSetup(db: Sql, manageToken: string, now: number): Promise<boolean> {
-  const rows = await db`SELECT 1 FROM alert_setups WHERE manage_token_hash = ${hashLinkToken(manageToken)} AND expires_at > ${new Date(now)}`;
-  return rows.length > 0;
+export async function pendingSetup(db: Sql, privyUserId: string, now: number): Promise<{ telegram: string | null; awaitingCode: boolean } | null> {
+  const [row] = await db<{ pending_chat_name: string | null; open: boolean }[]>`
+    SELECT pending_chat_name, (code_expires_at > ${new Date(now)} AND code_attempts < ${MAX_CODE_ATTEMPTS}) IS TRUE AS open
+    FROM alert_setups WHERE privy_user_id = ${privyUserId} AND expires_at > ${new Date(now)}`;
+  if (!row) return null;
+  return row.open ? { telegram: row.pending_chat_name, awaitingCode: true } : { telegram: null, awaitingCode: false };
 }
 
-export async function activateSetup(db: Sql, linkToken: string, chatId: number, now: number): Promise<NewSetup | null> {
-  return db.begin(async (tx) => {
-    const [setup] = await tx<{ id: string; manage_token_hash: string; rwa_ids: string[]; wallet: string | null; threshold_bps: number; direction: FollowDirection; digest: boolean; weekend: boolean }[]>`
-      DELETE FROM alert_setups
-      WHERE link_token_hash = ${hashLinkToken(linkToken)} AND expires_at > ${new Date(now)}
-      RETURNING id, manage_token_hash, rwa_ids, wallet, threshold_bps, direction, digest, weekend`;
-    if (!setup) return null;
+export type StartResult = { status: "invalid" } | { status: "chat_taken" } | { status: "code" };
+
+export async function startSetup(db: Sql, linkToken: string, chatId: number, chatName: string | null, code: string, secret: string, now: number): Promise<StartResult> {
+  return db.begin(async (tx): Promise<StartResult> => {
+    const [setup] = await tx<{ id: string; privy_user_id: string }[]>`
+      SELECT id, privy_user_id FROM alert_setups
+      WHERE link_token_hash = ${hashLinkToken(linkToken)} AND created_at > ${new Date(now - SETUP_TTL_MS)} AND expires_at > ${new Date(now)}
+      FOR UPDATE`;
+    if (!setup) return { status: "invalid" };
+    const [chat] = await tx<{ privy_user_id: string | null }[]>`SELECT privy_user_id FROM alert_chats WHERE chat_id = ${chatId}`;
+    if (chat?.privy_user_id && chat.privy_user_id !== setup.privy_user_id) return { status: "chat_taken" };
+    const codeExpiresAt = new Date(now + LINK_CODE_TTL_MS);
     await tx`
-      INSERT INTO alert_chats (chat_id, threshold_bps, direction, digest, weekend, wallet, manage_token_hash)
-      VALUES (${chatId}, ${setup.threshold_bps}, ${setup.direction}, ${setup.digest}, ${setup.weekend}, ${setup.wallet}, ${setup.manage_token_hash})
+      UPDATE alert_setups SET pending_chat_id = ${chatId}, pending_chat_name = ${chatName}, code_hash = ${linkCodeHash(secret, setup.id, chatId, code)},
+        code_expires_at = ${codeExpiresAt}, expires_at = GREATEST(expires_at, ${codeExpiresAt})
+      WHERE id = ${setup.id}`;
+    return { status: "code" };
+  });
+}
+
+export type ConfirmResult =
+  | { status: "none" }
+  | { status: "expired" }
+  | { status: "locked" }
+  | { status: "wrong"; remaining: number }
+  | { status: "chat_taken" }
+  | { status: "linked"; chatId: number; setup: NewSetup; movedFrom: number | null };
+
+interface SetupRecord {
+  id: string;
+  rwa_ids: string[];
+  wallet: string | null;
+  threshold_bps: number;
+  direction: FollowDirection;
+  digest: boolean;
+  weekend: boolean;
+  pending_chat_id: string;
+  pending_chat_name: string | null;
+  code_hash: string;
+  code_expires_at: Date;
+  code_attempts: number;
+}
+
+interface CarriedRecord {
+  chat_id: string;
+  quiet_start: number | null;
+  quiet_end: number | null;
+  time_zone: string;
+  last_digest_open_at: Date | null;
+  last_weekend_locked_at: Date | null;
+  last_weekend_scored_at: Date | null;
+}
+
+function sameHash(expected: string, actual: string): boolean {
+  const a = Buffer.from(expected, "hex");
+  const b = Buffer.from(actual, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function confirmSetup(db: Sql, privyUserId: string, code: string, secret: string, now: number): Promise<ConfirmResult> {
+  return db.begin(async (tx): Promise<ConfirmResult> => {
+    await tx`SELECT pg_advisory_xact_lock(${ACCOUNT_LOCK_SPACE}::int, hashtext(${privyUserId}))`;
+    const [setup] = await tx<SetupRecord[]>`
+      SELECT id, rwa_ids, wallet, threshold_bps, direction, digest, weekend, pending_chat_id, pending_chat_name, code_hash, code_expires_at, code_attempts
+      FROM alert_setups WHERE privy_user_id = ${privyUserId} AND pending_chat_id IS NOT NULL
+      FOR UPDATE`;
+    if (!setup) return { status: "none" };
+    if (setup.code_expires_at.getTime() <= now) return { status: "expired" };
+    if (setup.code_attempts >= MAX_CODE_ATTEMPTS) return { status: "locked" };
+    const chatId = Number(setup.pending_chat_id);
+    if (!sameHash(setup.code_hash, linkCodeHash(secret, setup.id, chatId, code))) {
+      await tx`UPDATE alert_setups SET code_attempts = code_attempts + 1 WHERE id = ${setup.id}`;
+      const remaining = MAX_CODE_ATTEMPTS - setup.code_attempts - 1;
+      return remaining > 0 ? { status: "wrong", remaining } : { status: "locked" };
+    }
+
+    await tx`SELECT pg_advisory_xact_lock(${chatId}::bigint)`;
+    const [current] = await tx<{ privy_user_id: string | null }[]>`SELECT privy_user_id FROM alert_chats WHERE chat_id = ${chatId} FOR UPDATE`;
+    if (current?.privy_user_id && current.privy_user_id !== privyUserId) return { status: "chat_taken" };
+    const [previous] = await tx<CarriedRecord[]>`
+      SELECT chat_id, quiet_start, quiet_end, time_zone, last_digest_open_at, last_weekend_locked_at, last_weekend_scored_at
+      FROM alert_chats WHERE privy_user_id = ${privyUserId} AND chat_id <> ${chatId} FOR UPDATE`;
+
+    await tx`DELETE FROM alert_setups WHERE id = ${setup.id}`;
+    if (previous) await tx`DELETE FROM alert_chats WHERE chat_id = ${previous.chat_id}`;
+    await tx`
+      INSERT INTO alert_chats (chat_id, threshold_bps, direction, digest, weekend, wallet, privy_user_id, chat_name)
+      VALUES (${chatId}, ${setup.threshold_bps}, ${setup.direction}, ${setup.digest}, ${setup.weekend}, ${setup.wallet}, ${privyUserId}, ${setup.pending_chat_name})
       ON CONFLICT (chat_id) DO UPDATE SET threshold_bps = EXCLUDED.threshold_bps, direction = EXCLUDED.direction, digest = EXCLUDED.digest,
-        weekend = EXCLUDED.weekend, wallet = EXCLUDED.wallet, wallet_checked_at = NULL, manage_token_hash = EXCLUDED.manage_token_hash, updated_at = now()`;
+        weekend = EXCLUDED.weekend, wallet = EXCLUDED.wallet, wallet_checked_at = NULL, privy_user_id = EXCLUDED.privy_user_id,
+        chat_name = EXCLUDED.chat_name, updated_at = now()`;
+    if (previous) {
+      await tx`
+        UPDATE alert_chats SET quiet_start = ${previous.quiet_start}, quiet_end = ${previous.quiet_end}, time_zone = ${previous.time_zone},
+          last_digest_open_at = ${previous.last_digest_open_at}, last_weekend_locked_at = ${previous.last_weekend_locked_at},
+          last_weekend_scored_at = ${previous.last_weekend_scored_at}
+        WHERE chat_id = ${chatId}`;
+    }
     await tx`DELETE FROM alert_follows WHERE chat_id = ${chatId}`;
     await tx`
       INSERT INTO alert_follows (chat_id, rwa_id, followed)
       SELECT ${chatId}, rwa_id, true FROM assets WHERE rwa_id = ANY(${setup.rwa_ids}) LIMIT ${MAX_FOLLOWS}`;
     return {
-      rwaIds: setup.rwa_ids,
-      wallet: setup.wallet,
-      thresholdBps: setup.threshold_bps,
-      direction: setup.direction,
-      digest: setup.digest,
-      weekend: setup.weekend,
+      status: "linked",
+      chatId,
+      setup: {
+        rwaIds: setup.rwa_ids,
+        wallet: setup.wallet,
+        thresholdBps: setup.threshold_bps,
+        direction: setup.direction,
+        digest: setup.digest,
+        weekend: setup.weekend,
+      },
+      movedFrom: previous ? Number(previous.chat_id) : null,
     };
   });
 }
 
-export async function forgetByManageToken(db: Sql, manageToken: string, scope: "wallet" | "all"): Promise<boolean> {
-  const hash = hashLinkToken(manageToken);
+export async function forgetByUser(db: Sql, privyUserId: string, scope: "wallet" | "all"): Promise<boolean> {
   return db.begin(async (tx) => {
     let pending = 0;
     if (scope === "all") {
-      pending += (await tx`DELETE FROM alert_setups WHERE manage_token_hash = ${hash} RETURNING 1`).length;
+      pending += (await tx`DELETE FROM alert_setups WHERE privy_user_id = ${privyUserId} RETURNING 1`).length;
     } else {
-      pending += (await tx`UPDATE alert_setups SET wallet = NULL WHERE manage_token_hash = ${hash} AND wallet IS NOT NULL AND cardinality(rwa_ids) > 0 RETURNING 1`).length;
-      pending += (await tx`DELETE FROM alert_setups WHERE manage_token_hash = ${hash} AND wallet IS NOT NULL RETURNING 1`).length;
+      pending += (await tx`UPDATE alert_setups SET wallet = NULL WHERE privy_user_id = ${privyUserId} AND wallet IS NOT NULL AND cardinality(rwa_ids) > 0 RETURNING 1`).length;
+      pending += (await tx`DELETE FROM alert_setups WHERE privy_user_id = ${privyUserId} AND wallet IS NOT NULL RETURNING 1`).length;
     }
-    const [chat] = await tx<{ chat_id: string }[]>`SELECT chat_id FROM alert_chats WHERE manage_token_hash = ${hash} FOR UPDATE`;
+    const [chat] = await tx<{ chat_id: string }[]>`SELECT chat_id FROM alert_chats WHERE privy_user_id = ${privyUserId} FOR UPDATE`;
     if (!chat) return pending > 0;
     if (scope === "all") {
       await tx`DELETE FROM alert_chats WHERE chat_id = ${chat.chat_id}`;
