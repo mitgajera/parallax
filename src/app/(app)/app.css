@@ -548,3 +548,10 @@ html[data-pp-side="min"] .pp .app .wallet { font-size: 0; gap: 0; }
 .pp .tm-a { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .pp .tm-a .btn { height: 40px; }
 .pp .tm-a .btn:disabled { opacity: .45; cursor: not-allowed; }
+.pp .live { height: 28px; padding: 0 10px; gap: 7px; border-radius: 8px; font: 500 12px var(--font-geist), system-ui, sans-serif; color: var(--text); background: var(--f1); box-shadow: inset 0 0 0 1px var(--hair); }
+.pp .live .ldot { width: 6px; height: 6px; border-radius: 50%; background: var(--up); box-shadow: none; animation: pp-livefade 2s ease-in-out infinite; }
+.pp .live .ldot::after { display: none; }
+.pp .live.stale { color: var(--muted); }
+.pp .live.stale .ldot { background: var(--dim); animation: none; }
+@keyframes pp-livefade { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .pp .live .ldot { animation: none; } }
