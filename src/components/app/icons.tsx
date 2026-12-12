@@ -77,6 +77,21 @@ const PATHS: Record<string, ReactNode> = {
   moon: <path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" />,
   arrow: <path d="M4 8h8M8 4l4 4-4 4" />,
   trade: <path d="M3 5.5h9l-2.5-2.5M13 10.5H4l2.5 2.5" />,
+  copy: (
+    <>
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1.6" />
+      <path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />
+    </>
+  ),
+  check: <path d="m3 8.5 3 3 7-7" />,
+  external: <path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" />,
+  logout: <path d="M6 13.5H3.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1H6M10.5 11l3-3-3-3M13.5 8H6" />,
+  mail: (
+    <>
+      <rect x="2" y="3.5" width="12" height="9" rx="1.6" />
+      <path d="m2.5 4.5 5.5 4.5 5.5-4.5" />
+    </>
+  ),
 };
 
 export type IconName = keyof typeof PATHS;

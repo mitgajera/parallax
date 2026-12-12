@@ -1,0 +1,59 @@
+"use client";
+
+import { PrivyProvider, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
+import { useStandardWallets } from "@privy-io/react-auth/solana";
+import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
+import { getWallets } from "@wallet-standard/app";
+import { useEffect } from "react";
+import { PRIVY_APP_ID, setPrivyBridge } from "./privy-store";
+
+const RPC_URL = process.env.NEXT_PUBLIC_SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
+
+const CONFIG: PrivyClientConfig = {
+  loginMethods: ["email", "google"],
+  appearance: { theme: "dark", walletChainType: "solana-only", showWalletLoginFirst: false },
+  embeddedWallets: {
+    ethereum: { createOnLogin: "off" },
+    solana: { createOnLogin: "users-without-wallets" },
+  },
+  externalWallets: { disableAllExternalWallets: true, walletConnect: { enabled: false } },
+  solana: {
+    rpcs: {
+      "solana:mainnet": {
+        rpc: createSolanaRpc(RPC_URL),
+        rpcSubscriptions: createSolanaRpcSubscriptions(RPC_URL.replace(/^http/, "ws")),
+      },
+    },
+  },
+};
+
+function Bridge() {
+  const { ready, authenticated, user, login, logout } = usePrivy();
+  const { wallets } = useStandardWallets();
+  const embedded = wallets.find((w) => "privy:" in w.features);
+  const accounts = embedded?.accounts.length ?? 0;
+  const walletReady = Boolean(embedded && authenticated && accounts > 0);
+
+  useEffect(() => {
+    if (!embedded || !walletReady) return;
+    return getWallets().register(embedded);
+  }, [embedded, walletReady]);
+
+  const email = user?.email?.address ?? user?.google?.email ?? null;
+
+  useEffect(() => {
+    setPrivyBridge({ ready, authenticated, email, walletReady, login: () => login(), logout });
+  }, [ready, authenticated, email, walletReady, login, logout]);
+
+  useEffect(() => () => setPrivyBridge(null), []);
+
+  return null;
+}
+
+export default function PrivyBridgeProvider() {
+  return (
+    <PrivyProvider appId={PRIVY_APP_ID} config={CONFIG}>
+      <Bridge />
+    </PrivyProvider>
+  );
+}

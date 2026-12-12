@@ -1,0 +1,32 @@
+import { useSyncExternalStore } from "react";
+
+export const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID || "";
+export const PRIVY_WALLET_NAME = "Privy";
+
+export type PrivyBridge = {
+  ready: boolean;
+  authenticated: boolean;
+  email: string | null;
+  walletReady: boolean;
+  login: () => void;
+  logout: () => Promise<void>;
+};
+
+let state: PrivyBridge | null = null;
+const listeners = new Set<() => void>();
+
+export function setPrivyBridge(next: PrivyBridge | null) {
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function usePrivyBridge() {
+  return useSyncExternalStore(subscribe, () => state, () => null);
+}
