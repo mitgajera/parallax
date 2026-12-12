@@ -70,7 +70,23 @@ Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 
 ## Screenshots
 
-_Add 2 to 4 screenshots here: Markets, an asset page, Trade, Weekend Signal._
+**Markets**: every tokenized stock against its real share price, live.
+
+![Markets](screenshots/markets.png)
+
+**Company page**: gap history per issuer and the best way to buy.
+
+![Company page](screenshots/asset.png)
+
+**Trade**: a Jupiter swap your own wallet signs, with paper mode by default.
+
+![Trade](screenshots/trade.png)
+
+**Weekend Signal**: the Monday open forecast from weekend token prices, scored after the open.
+
+![Weekend Signal](screenshots/weekend.png)
+
+Retake them with `pnpm screenshots` (set `SCREENSHOT_BASE_URL` to point at another deployment).
 
 ## Disclaimer
 
