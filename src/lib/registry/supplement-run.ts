@@ -5,6 +5,7 @@ import { ASSET_CLASSES } from "@/lib/sources/coingecko/registry";
 import type { FinnhubClient } from "@/lib/sources/finnhub/client";
 import type { JupiterClient } from "@/lib/sources/jupiter/client";
 import type { MintAuthorities } from "@/lib/sources/solana/mint";
+import type { Creation } from "@/lib/sources/helius/creation";
 import {
   JUPITER_COIN_PREFIX,
   planSupplement,
@@ -24,7 +25,10 @@ export interface SupplementDeps {
   readAccounts: (addresses: string[]) => Promise<Map<string, ProgramAccount>>;
   issuerLists: Array<() => Promise<Candidate[]>>;
   allowlist?: Map<string, AllowEntry>;
+  readCreations?: (mints: string[]) => Promise<Map<string, Creation>>;
 }
+
+const MAX_PASSES = 4;
 
 export function reviewedAllowlist(): Map<string, AllowEntry> {
   return new Map(Object.entries(allowlistJson as Record<string, AllowEntry>));
@@ -51,7 +55,13 @@ export async function supplementRegistry(assets: Asset[], deps: SupplementDeps):
       candidates.push(candidate);
     }
   }
-  const authorities = await deps.readAuthorities([...issuerMints, ...candidates.map((token) => token.mint)]);
+  const admittedMints = deps.readCreations
+    ? assets
+        .flatMap((asset) => asset.tokens)
+        .filter((token) => token.issuerId !== null && issuerIds.has(token.issuerId) && token.coinId.startsWith(JUPITER_COIN_PREFIX))
+        .map((token) => token.mint)
+    : [];
+  const authorities = await deps.readAuthorities([...issuerMints, ...candidates.map((token) => token.mint), ...admittedMints]);
   const mintAuthorities = [...authorities.values()].map((value) => value.mintAuthority).filter((value): value is string => value !== null);
   const authorityAccounts = await deps.readAccounts(mintAuthorities);
   const lists = await Promise.all(ASSET_CLASSES.map((assetClass: AssetClass) => deps.coingecko.listRwas(assetClass)));
@@ -65,12 +75,23 @@ export async function supplementRegistry(assets: Asset[], deps: SupplementDeps):
     rwas,
     profileNames: new Map<string, string>(),
     allowlist: deps.allowlist ?? reviewedAllowlist(),
+    creations: deps.readCreations ? new Map<string, Creation>() : undefined,
   };
-  const first = planSupplement(input);
-  if (first.needsProfile.length === 0) return first;
-  for (const symbol of [...new Set(first.needsProfile)]) {
-    const profile = await deps.finnhub.getProfile(symbol).catch(() => null);
-    input.profileNames.set(symbol, profile?.name ?? "");
+  let result = planSupplement(input);
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    const profiles = [...new Set(result.needsProfile)].filter((symbol) => !input.profileNames.has(symbol));
+    const creations = deps.readCreations ? result.needsCreation : [];
+    if (profiles.length === 0 && creations.length === 0) break;
+    if (creations.length > 0 && deps.readCreations && input.creations) {
+      const known = input.creations;
+      for (const [mint, creation] of await deps.readCreations(creations)) known.set(mint, creation);
+      for (const mint of creations) if (!known.has(mint)) known.set(mint, { ok: false, reason: "creation not read" });
+    }
+    for (const symbol of profiles) {
+      const profile = await deps.finnhub.getProfile(symbol).catch(() => null);
+      input.profileNames.set(symbol, profile?.name ?? "");
+    }
+    result = planSupplement(input);
   }
-  return planSupplement(input);
+  return result;
 }

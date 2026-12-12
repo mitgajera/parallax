@@ -3,7 +3,11 @@ import type { Asset, TokenListing } from "@/lib/domain/types";
 import type { TaggedToken } from "@/lib/sources/jupiter/client";
 import type { MintAuthorities } from "@/lib/sources/solana/mint";
 import { base58Decode, base58Encode } from "@/lib/sources/solana/base58";
+import type { Creation } from "@/lib/sources/helius/creation";
 import {
+  SUPPLEMENT_ISSUERS,
+  confirmedCreators,
+  creatorSample,
   issuerCreators,
   issuerFreezeAuthorities,
   issuerMintProgram,
@@ -510,5 +514,281 @@ describe("supplementRegistry", () => {
     expect(readAccounts).toHaveBeenCalledWith(["RaceAuth"]);
     expect(result.proposed).toEqual([]);
     expect(result.rejected).toEqual([{ mint: "bpRace", symbol: "RACE", reason: "not verified on Jupiter" }]);
+  });
+});
+
+describe("creator attestation", () => {
+  const XS = "xstocks-ecosystem";
+  const XS_FREEZE = "XsFreeze1111111111111111111111111111111111";
+  const XS_DEV = SUPPLEMENT_ISSUERS.find((issuer) => issuer.issuerId === XS)!.creatorKeys[0];
+  const SOURCED = ["xsApple", "xsTesla", "xsNvidia"];
+  const assets = (extra: TokenListing[] = []) => [
+    asset("apple", "Apple Inc.", "AAPL", [token("xsApple", XS, "xStocks")]),
+    asset("tesla", "Tesla, Inc.", "TSLA", [token("xsTesla", XS, "xStocks")]),
+    asset("nvidia", "NVIDIA Corporation", "NVDA", [token("xsNvidia", XS, "xStocks")]),
+    asset("american-express", "American Express", "AXP", []),
+    asset("caterpillar", "Caterpillar Inc.", "CAT", extra),
+  ];
+  const sourcedXs = SOURCED.map((mint) => cand(mint, "T", "T xStock", "xstocks", XS_DEV));
+  const freeze = Object.fromEntries([...SOURCED, "xsAxp", "xsCat"].map((mint) => [mint, auth(XS_FREEZE)]));
+  const axp = cand("xsAxp", "AXPx", "American Express xStock", "xstocks", XS_DEV);
+  const signed = (...signers: string[]): Creation => ({ ok: true, signature: "sig", signers });
+  const creations = (extra: Record<string, Creation> = {}, sourcedSigner = XS_DEV) =>
+    new Map<string, Creation>([...SOURCED.map((mint): [string, Creation] => [mint, signed(sourcedSigner, mint)]), ...Object.entries(extra)]);
+  const run = (map: Map<string, Creation> | undefined, options: { allow?: Record<string, AllowEntry>; extra?: TokenListing[]; authorities?: Record<string, MintAuthorities> } = {}) =>
+    planSupplement({
+      assets: assets(options.extra),
+      candidates: [...sourcedXs, axp],
+      authorities: baseAuthorities({ ...freeze, ...options.authorities }),
+      authorityAccounts: new Map(),
+      rwas: [],
+      profileNames: new Map(),
+      allowlist: new Map(Object.entries(options.allow ?? {})),
+      creations: map,
+    });
+
+  it("confirms a creator key only when it signed the creation of three sourced mints", () => {
+    expect([...confirmedCreators(assets(), XS, creations())]).toEqual([XS_DEV]);
+    const two = creations({ xsNvidia: signed(ATTACKER, "xsNvidia") });
+    expect(confirmedCreators(assets(), XS, two).size).toBe(0);
+    const failed = creations({ xsNvidia: { ok: false, reason: "creation transaction not found" } });
+    expect(confirmedCreators(assets(), XS, failed).size).toBe(0);
+    const needs = new Set<string>();
+    expect(confirmedCreators(assets(), XS, new Map(), needs).size).toBe(0);
+    expect([...needs].sort()).toEqual([...SOURCED].sort());
+  });
+
+  it("samples sourced mints evenly, ignores Jupiter-admitted ones and needs at least three", () => {
+    const many = Array.from({ length: 20 }, (_, i) => asset(`a${i}`, `A${i}`, `A${i}`, [token(`m${String(i).padStart(2, "0")}`, XS, "xStocks")]));
+    expect(creatorSample(many, XS)).toEqual(["m00", "m02", "m05", "m07", "m10", "m12", "m15", "m17"]);
+    const jupiter = assets().map((a) => ({ ...a, tokens: a.tokens.map((t) => ({ ...t, coinId: `jupiter:${t.mint}` })) }));
+    expect(creatorSample(jupiter, XS)).toEqual([]);
+    expect(creatorSample(assets().slice(0, 2), XS)).toEqual([]);
+  });
+
+  it("admits a mint whose creation a confirmed creator key signed, without the allowlist", () => {
+    const result = run(creations({ xsAxp: signed(XS_DEV, "xsAxp") }));
+    expect(result.proposed).toEqual([]);
+    expect(result.added).toMatchObject([{ mint: "xsAxp", symbol: "AXPX", rwaId: "american-express" }]);
+    expect(result.admitted).toEqual([{ mint: "xsAxp", symbol: "AXPX", issuerId: XS, proof: "creator" }]);
+    expect(result.needsCreation).toEqual([]);
+  });
+
+  it("falls back to proposing when another key signed the creation", () => {
+    const result = run(creations({ xsAxp: signed(ATTACKER, "xsAxp") }));
+    expect(result.added).toEqual([]);
+    expect(result.proposed).toMatchObject([{ mint: "xsAxp" }]);
+    expect(result.unproven).toContainEqual({ mint: "xsAxp", symbol: "AXPX", issuerId: XS, reason: "creation not signed by a confirmed creator key" });
+  });
+
+  it("passes a failed creation lookup through as the reason and never admits", () => {
+    for (const reason of ["earliest transaction does not initialize a mint", "earliest transaction initializes a different mint", "creation transaction not found within bounds"]) {
+      const result = run(creations({ xsAxp: { ok: false, reason } }));
+      expect(result.added).toEqual([]);
+      expect(result.unproven).toContainEqual({ mint: "xsAxp", symbol: "AXPX", issuerId: XS, reason });
+    }
+  });
+
+  it("does not trust a creator key that is not confirmed onchain", () => {
+    const scattered = new Map<string, Creation>([
+      ["xsApple", signed("K1", "xsApple")],
+      ["xsTesla", signed("K2", "xsTesla")],
+      ["xsNvidia", signed("K3", "xsNvidia")],
+      ["xsAxp", signed(XS_DEV, "xsAxp")],
+    ]);
+    const result = run(scattered);
+    expect(result.added).toEqual([]);
+    expect(result.unproven).toContainEqual({ mint: "xsAxp", symbol: "AXPX", issuerId: XS, reason: "no creator key is confirmed onchain" });
+  });
+
+  it("still rejects a creator-signed mint whose freeze authority differs", () => {
+    const result = run(creations({ xsAxp: signed(XS_DEV, "xsAxp") }), { authorities: { xsAxp: auth(ATTACKER) } });
+    expect(result.added).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: "xsAxp", symbol: "AXPX", reason: "freeze authority differs from the issuer's verified mints" });
+  });
+
+  it("asks for the creations it needs and admits nothing until they are read", () => {
+    const result = run(new Map());
+    expect(result.added).toEqual([]);
+    expect(result.needsCreation).toEqual([...SOURCED, "xsAxp"].sort());
+  });
+
+  it("labels tokens already admitted from the allowlist with the proof they now have", () => {
+    const existing = token("xsCat", XS, "xStocks", "jupiter:xsCat");
+    const result = run(creations({ xsAxp: signed(ATTACKER, "xsAxp"), xsCat: signed(XS_DEV, "xsCat") }), { extra: [existing] });
+    expect(result.admitted).toEqual([{ mint: "xsCat", symbol: "T", issuerId: XS, proof: "creator" }]);
+    const unproven = run(creations({ xsCat: { ok: false, reason: "creation transaction not found" } }), { extra: [existing] });
+    expect(unproven.admitted).toEqual([{ mint: "xsCat", symbol: "T", issuerId: XS, proof: "allowlist" }]);
+    expect(unproven.assets.flatMap((a) => a.tokens).map((t) => t.mint)).toContain("xsCat");
+  });
+
+  it("behaves exactly as before when creations are not available", () => {
+    const allow = allowAll([axp], XS);
+    const without = run(undefined, { allow });
+    expect(without.added).toMatchObject([{ mint: "xsAxp" }]);
+    expect(without.needsCreation).toEqual([]);
+    expect(without.unproven).toEqual([]);
+    expect(without.admitted).toEqual([{ mint: "xsAxp", symbol: "AXPX", issuerId: XS, proof: "allowlist" }]);
+    expect(run(undefined).proposed).toMatchObject([{ mint: "xsAxp" }]);
+  });
+
+  it("reads creations between passes in supplementRegistry and never calls Helius without a reader", async () => {
+    const deps = {
+      jupiter: { listTaggedTokens: async () => [...sourcedXs, axp].map((c) => ({ ...c, liquidityUsd: null })) },
+      coingecko: { listRwas: async () => [] },
+      finnhub: { getProfile: vi.fn(async () => null) },
+      readAuthorities: async () => new Map(Object.entries(freeze)),
+      readAccounts: async () => new Map<string, ProgramAccount>(),
+      issuerLists: [],
+      allowlist: new Map<string, AllowEntry>(),
+    };
+    const baseline = await supplementRegistry(assets(), deps);
+    expect(baseline.proposed).toMatchObject([{ mint: "xsAxp" }]);
+    const readCreations = vi.fn(async (mints: string[]) => new Map(mints.map((mint) => [mint, signed(XS_DEV, mint)])));
+    const proven = await supplementRegistry(assets(), { ...deps, readCreations });
+    expect(readCreations).toHaveBeenCalledTimes(1);
+    expect(readCreations.mock.calls[0][0]).toEqual([...SOURCED, "xsAxp"].sort());
+    expect(proven.added).toMatchObject([{ mint: "xsAxp", rwaId: "american-express" }]);
+    expect({ ...proven, added: [], admitted: [] }).toEqual({ ...baseline, proposed: [], added: [], admitted: [], assets: proven.assets });
+  });
+});
+
+describe("issuers with per-mint authorities", () => {
+  const SEC = "securitize-ecosystem";
+  const SEC_DEV = SUPPLEMENT_ISSUERS.find((issuer) => issuer.issuerId === SEC)!.creatorKeys[0];
+  const SOURCED = ["secApple", "secTesla", "secNvidia"];
+  const assets = () => [
+    asset("apple", "Apple Inc.", "AAPL", [token("secApple", SEC, "Securitize")]),
+    asset("tesla", "Tesla, Inc.", "TSLA", [token("secTesla", SEC, "Securitize")]),
+    asset("nvidia", "NVIDIA Corporation", "NVDA", [token("secNvidia", SEC, "Securitize")]),
+    asset("uber", "Uber Technologies", "UBER", []),
+  ];
+  const uber = cand("secUber", "UBER", "Uber - Securitize", "securitize", null, false);
+  const authorities = Object.fromEntries([...SOURCED, "secUber"].map((mint) => [mint, auth(`${mint}Freeze`)]));
+  const signed = (...signers: string[]): Creation => ({ ok: true, signature: "sig", signers });
+  const creations = (candidateSigner: string) =>
+    new Map<string, Creation>([...SOURCED.map((mint): [string, Creation] => [mint, signed(SEC_DEV, mint)]), ["secUber", signed(candidateSigner, "secUber")]]);
+  const run = (map: Map<string, Creation> | undefined, allow: Record<string, AllowEntry> = {}) =>
+    planSupplement({
+      assets: assets(),
+      candidates: [uber],
+      authorities: new Map(Object.entries(authorities)),
+      authorityAccounts: new Map(),
+      rwas: [],
+      profileNames: new Map(),
+      allowlist: new Map(Object.entries(allow)),
+      creations: map,
+    });
+
+  it("admits a mint the issuer's creator key created even though no freeze authority is shared", () => {
+    const result = run(creations(SEC_DEV));
+    expect(result.added).toMatchObject([{ mint: "secUber", symbol: "UBER", rwaId: "uber", issuerId: SEC }]);
+    expect(result.admitted).toEqual([{ mint: "secUber", symbol: "UBER", issuerId: SEC, proof: "creator" }]);
+  });
+
+  it("never falls back to the allowlist when the creator proof fails", () => {
+    const result = run(creations(ATTACKER), allowAll([uber], SEC));
+    expect(result.added).toEqual([]);
+    expect(result.proposed).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: "secUber", symbol: "UBER", reason: "creation not signed by the issuer's creator key" });
+  });
+
+  it("rejects every candidate when creations are not available", () => {
+    const result = run(undefined, allowAll([uber], SEC));
+    expect(result.added).toEqual([]);
+    expect(result.rejected).toEqual([{ mint: "secUber", symbol: "UBER", reason: "issuer provenance is not established" }]);
+  });
+});
+
+describe("Tessera names", () => {
+  it("strips the T- prefix before placing a pre-IPO token, and has no reviewed creator key to attest with", () => {
+    const TS = "tessera-tokenized-pre-ipo-assets";
+    const DEV = "TsDev111111111111111111111111111111111111111";
+    const preIpo = (id: string, name: string, mint: string) => asset(id, name, null, [token(mint, TS, "Tessera Tokenized Pre-IPO Assets")], id.toUpperCase());
+    const assets = [
+      preIpo("openai-pre-ipo", "OpenAI (Pre-IPO)", "tsOpenai"),
+      preIpo("kalshi-pre-ipo", "Kalshi (Pre-IPO)", "tsKalshi"),
+      preIpo("spacex-pre-ipo", "SpaceX (Pre-IPO)", "tsSpacex"),
+      asset("databricks-pre-ipo", "Databricks (Pre-IPO)", null, [], "DATABRICKS"),
+    ];
+    const signed = (mint: string): Creation => ({ ok: true, signature: "sig", signers: [DEV, mint] });
+    const mints = ["tsOpenai", "tsKalshi", "tsSpacex", "tsDbx"];
+    const sourcedTs = mints.slice(0, 3).map((mint) => cand(mint, "T", "T", "tessera", DEV));
+    const result = planSupplement({
+      assets,
+      candidates: [...sourcedTs, cand("tsDbx", "tDatabrcks", "T-Databricks", "tessera", DEV)],
+      authorities: new Map(mints.map((mint) => [mint, auth("TsFreeze1111111111111111111111111111111111")])),
+      authorityAccounts: new Map(),
+      rwas: [],
+      profileNames: new Map(),
+      allowlist: new Map(),
+      creations: new Map(mints.map((mint) => [mint, signed(mint)])),
+    });
+    expect(result.added).toEqual([]);
+    expect(result.proposed).toMatchObject([{ mint: "tsDbx", rwaId: "databricks-pre-ipo", name: "Databricks", placement: "existing" }]);
+  });
+});
+
+describe("reviewed creator keys", () => {
+  const XS = "xstocks-ecosystem";
+  const PINNED = SUPPLEMENT_ISSUERS.find((issuer) => issuer.issuerId === XS)!.creatorKeys[0];
+  const RELAYER = "Relayer111111111111111111111111111111111111";
+  const FREEZE = "XsFreeze1111111111111111111111111111111111";
+  const SOURCED = ["xsApple", "xsTesla", "xsNvidia"];
+  const assets = () => [
+    asset("apple", "Apple Inc.", "AAPL", [token("xsApple", XS, "xStocks")]),
+    asset("tesla", "Tesla, Inc.", "TSLA", [token("xsTesla", XS, "xStocks")]),
+    asset("nvidia", "NVIDIA Corporation", "NVDA", [token("xsNvidia", XS, "xStocks")]),
+    asset("american-express", "American Express", "AXP", []),
+  ];
+  const axp = cand("xsAxp", "AXPx", "American Express xStock", "xstocks", null, false);
+  const run = (sourcedSigners: string[], candidateSigners: string[]) =>
+    planSupplement({
+      assets: assets(),
+      candidates: [axp],
+      authorities: new Map([...SOURCED, "xsAxp"].map((mint) => [mint, auth(FREEZE)])),
+      authorityAccounts: new Map(),
+      rwas: [],
+      profileNames: new Map(),
+      allowlist: new Map(),
+      creations: new Map<string, Creation>([
+        ...SOURCED.map((mint): [string, Creation] => [mint, { ok: true, signature: "s", signers: [...sourcedSigners, mint] }]),
+        ["xsAxp", { ok: true, signature: "s", signers: candidateSigners }],
+      ]),
+    });
+
+  it("never trusts a co-signer that is not a reviewed key, even when it signed every sampled creation", () => {
+    const result = run([RELAYER, PINNED], [RELAYER, "xsAxp"]);
+    expect(result.added).toEqual([]);
+    expect(result.unproven).toContainEqual({ mint: "xsAxp", symbol: "AXPX", issuerId: XS, reason: "creation not signed by a confirmed creator key" });
+    expect(result.warnings).toContain(`xStocks: unreviewed key ${RELAYER} co-signed sampled creations`);
+  });
+
+  it("warns and attests nothing when the reviewed key no longer matches the sourced creations", () => {
+    const result = run([RELAYER], [PINNED, "xsAxp"]);
+    expect(result.added).toEqual([]);
+    expect(result.warnings).toContain("xStocks: no reviewed creator key signed 3 sampled creations, so no mint is creator-attested");
+  });
+
+  it("admits when the reviewed key signed alongside a relayer", () => {
+    expect(run([RELAYER, PINNED], [RELAYER, PINNED, "xsAxp"]).added).toMatchObject([{ mint: "xsAxp" }]);
+  });
+
+  it("requires the issuer's name affix for per-mint issuers", () => {
+    const SEC = "securitize-ecosystem";
+    const key = SUPPLEMENT_ISSUERS.find((issuer) => issuer.issuerId === SEC)!.creatorKeys[0];
+    const sec = ["s1", "s2", "s3"];
+    const result = planSupplement({
+      assets: [...sec.map((mint) => asset(mint, mint, mint.toUpperCase(), [token(mint, SEC, "Securitize")])), asset("uber", "Uber Technologies", "UBER", [])],
+      candidates: [cand("sFund", "UBER", "Uber Money Market Fund", "securitize", null, false)],
+      authorities: new Map([...sec, "sFund"].map((mint) => [mint, auth(`${mint}F`)])),
+      authorityAccounts: new Map(),
+      rwas: [],
+      profileNames: new Map(),
+      allowlist: new Map(),
+      creations: new Map([...sec, "sFund"].map((mint): [string, Creation] => [mint, { ok: true, signature: "s", signers: [key, mint] }])),
+    });
+    expect(result.added).toEqual([]);
+    expect(result.rejected).toEqual([{ mint: "sFund", symbol: "UBER", reason: "name lacks the Securitize affix" }]);
   });
 });

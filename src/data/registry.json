@@ -4026,6 +4026,13 @@
         "mint": "MzfS4jCbihsjBBXktuNNT8HvvE5ZujSTRHuCZNtfpZV"
       },
       {
+        "coinId": "jupiter:J34dWMwNUa4oTHe7bLDNWzA8iJNM6Zgv4eLrUnLv7bch",
+        "symbol": "MO",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "J34dWMwNUa4oTHe7bLDNWzA8iJNM6Zgv4eLrUnLv7bch"
+      },
+      {
         "coinId": "altria-xstock",
         "symbol": "MOX",
         "issuerId": "xstocks-ecosystem",
@@ -4123,6 +4130,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "C9xNaNujcF1a5fidWAAFReFYqhLRVbyk4yPyGqzondo"
+      },
+      {
+        "coinId": "jupiter:3z2WmGGtCxZQmfbUyRpuqAPv1WZrr3oZcACEroLWcPro",
+        "symbol": "AMC",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "3z2WmGGtCxZQmfbUyRpuqAPv1WZrr3oZcACEroLWcPro"
       },
       {
         "coinId": "jupiter:XsEkwEYVKnvqVF3sxsimXVEEB17jdT9pVA6SP3NBEYe",
@@ -4476,6 +4490,13 @@
         "mint": "SS6AEWhzRrxhL2cXzKKjhFt3rCzmHHGKmFyugDTondo"
       },
       {
+        "coinId": "jupiter:9phWQA5So1J7RdUpbA5octRMDfrj8nEmLs4qG1XqqkVF",
+        "symbol": "AMGN",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "9phWQA5So1J7RdUpbA5octRMDfrj8nEmLs4qG1XqqkVF"
+      },
+      {
         "coinId": "amgen-xstock",
         "symbol": "AMGNX",
         "issuerId": "xstocks-ecosystem",
@@ -4550,6 +4571,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "LmTMwmZLNZszn3qpjmnbhfP12U4qWDivaEBwSBSondo"
+      },
+      {
+        "coinId": "jupiter:tdd5eBG2wKSWXju88yTUXtsm2ige1XZD2fAvXmQue9s",
+        "symbol": "ADI",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "tdd5eBG2wKSWXju88yTUXtsm2ige1XZD2fAvXmQue9s"
       },
       {
         "coinId": "analog-devices-xstock",
@@ -4676,6 +4704,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "5Kz7Xs8iWvEZFBsyAVDVKgEzNc8KTFxE7eX2Q9jondo"
+      },
+      {
+        "coinId": "jupiter:FfuNRU78DTyqHKw2FiSeKhTZgiX4Utg2mc3Tf7NzYAuT",
+        "symbol": "ANT",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "FfuNRU78DTyqHKw2FiSeKhTZgiX4Utg2mc3Tf7NzYAuT"
       },
       {
         "coinId": "anthropic-xstock",
@@ -5064,6 +5099,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "Cq6QtvHpXbJWtFaiMhUDtHy8YVZ95gcD1oZ1cohondo"
+      },
+      {
+        "coinId": "jupiter:FNBmMpbCjBAK5GvztsQ3U6sZJAkB2icdoN4Lc5UsxkMF",
+        "symbol": "ANET",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "FNBmMpbCjBAK5GvztsQ3U6sZJAkB2icdoN4Lc5UsxkMF"
       },
       {
         "coinId": "arista-networks-inc-xstock",
@@ -7409,6 +7451,13 @@
         "mint": "7tgKziACteG26VjV5xKufojKxwTgCFyTwmWUmz5ondo"
       },
       {
+        "coinId": "jupiter:5xUgByiwWijBjH6HE1nXSBZHYHVoiuwypZZ5GjWB4gzp",
+        "symbol": "CVX",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "5xUgByiwWijBjH6HE1nXSBZHYHVoiuwypZZ5GjWB4gzp"
+      },
+      {
         "coinId": "chevron-xstock",
         "symbol": "CVXX",
         "issuerId": "xstocks-ecosystem",
@@ -7778,6 +7827,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "cY3kDrNWP6DUZcWSQmA6Y4Nf7q5qS5kZ8zF9iLnondo"
+      },
+      {
+        "coinId": "jupiter:6SNhDpgxyowEgcLmEiMqbKjb7wp3ftjHQnEXVjxbv2Fv",
+        "symbol": "CIEN",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "6SNhDpgxyowEgcLmEiMqbKjb7wp3ftjHQnEXVjxbv2Fv"
       },
       {
         "coinId": "ciena-xstock",
@@ -8310,6 +8366,13 @@
         "mint": "BXMkru8ded26p71gJ3AMMwJmwZaYYfQjRo8vbZzondo"
       },
       {
+        "coinId": "jupiter:H6QgE28sRA63bR7FHKMpXYBppnot2TcdiC7fQ1bv3Q66",
+        "symbol": "COHR",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "H6QgE28sRA63bR7FHKMpXYBppnot2TcdiC7fQ1bv3Q66"
+      },
+      {
         "coinId": "coherent-xstock",
         "symbol": "COHRX",
         "issuerId": "xstocks-ecosystem",
@@ -8354,6 +8417,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "5u6KDiNJXxX4rGMfYT4BApZQC5CuDNrG6MHkwp1ondo"
+      },
+      {
+        "coinId": "jupiter:FYNjFTfigm2qaHcMGEN8LnzMRhPQHa78yCsGmDgmJwKe",
+        "symbol": "COIN",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "FYNjFTfigm2qaHcMGEN8LnzMRhPQHa78yCsGmDgmJwKe"
       },
       {
         "coinId": "coinbase-xstock",
@@ -9200,6 +9270,13 @@
         "mint": "DDjmFXyk9jANEjJ9hdz7DmvN2guzPL8MqBF2vYbyDFZ6"
       },
       {
+        "coinId": "jupiter:7EhMwKS3sfpQ1TLsVHRgr5Xn2ohrsEcpuSd9ViXZ81je",
+        "symbol": "DDOG",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "7EhMwKS3sfpQ1TLsVHRgr5Xn2ohrsEcpuSd9ViXZ81je"
+      },
+      {
         "coinId": "datadog-xstock",
         "symbol": "DDOGX",
         "issuerId": "xstocks-ecosystem",
@@ -9862,6 +9939,13 @@
     "referenceSymbol": "EBAY",
     "tokens": [
       {
+        "coinId": "jupiter:Fs7UVtiAkTaVGX7CXdGuZ82mGmnFFREywzktf6YMbZsZ",
+        "symbol": "EBAY",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "Fs7UVtiAkTaVGX7CXdGuZ82mGmnFFREywzktf6YMbZsZ"
+      },
+      {
         "coinId": "ebay-xstock",
         "symbol": "EBAYX",
         "issuerId": "xstocks-ecosystem",
@@ -10002,6 +10086,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "eGGxZwNSfuNKRqQLKaz2hc4QkA2mau7skyxPdj7ondo"
+      },
+      {
+        "coinId": "jupiter:En4ijmBmjn7Kt48CkshnaHLWbSDdXwW2vJJkNtTcyAqR",
+        "symbol": "LLY",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "En4ijmBmjn7Kt48CkshnaHLWbSDdXwW2vJJkNtTcyAqR"
       },
       {
         "coinId": "eli-lilly-xstock",
@@ -10604,6 +10695,13 @@
         "mint": "qCYD74QnXzd9pzv6pGHQKJVwoibL6sNcPQDnpDiondo"
       },
       {
+        "coinId": "jupiter:AqBrzYV2n582e2nSZvn2fQf8c9ut6TaoNGSonQi5PcAo",
+        "symbol": "XOM",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "AqBrzYV2n582e2nSZvn2fQf8c9ut6TaoNGSonQi5PcAo"
+      },
+      {
         "coinId": "exxon-mobil-xstock",
         "symbol": "XOMX",
         "issuerId": "xstocks-ecosystem",
@@ -11062,6 +11160,13 @@
         "mint": "iicfp8Efr4WfGAP9gXmYzdxmNFi1LV3iVudAmCnondo"
       },
       {
+        "coinId": "jupiter:4qrhq7MxL81r9khzFF8gu7YnUsh15qnMgLCq9UL8Vwgx",
+        "symbol": "FLEX",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "4qrhq7MxL81r9khzFF8gu7YnUsh15qnMgLCq9UL8Vwgx"
+      },
+      {
         "coinId": "jupiter:XsFYbD5dUBjCYxwF9oP2QTeJbPBt1mJybme62LGSyyF",
         "symbol": "FLEXX",
         "issuerId": "xstocks-ecosystem",
@@ -11264,6 +11369,13 @@
     "referenceSymbol": "FOXA",
     "tokens": [
       {
+        "coinId": "jupiter:9FgJRaF49N6SfWNGqFqidTC674PepP31mMgqGEkEULZe",
+        "symbol": "FOXA",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "9FgJRaF49N6SfWNGqFqidTC674PepP31mMgqGEkEULZe"
+      },
+      {
         "coinId": "jupiter:Xs1fK3nQZurNve1sivRHEBPFTrrZiUn5R2XxYcWBEZa",
         "symbol": "FOXAX",
         "issuerId": "xstocks-ecosystem",
@@ -11324,6 +11436,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "CY8ttw5rYCT6fFBJwqXofefqa7Ji9E8zfLmhRLmondo"
+      },
+      {
+        "coinId": "jupiter:2axvNupScSGN9DsX51uekTZ43XsLsMRAEvAmkoGuaBvJ",
+        "symbol": "FCX",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "2axvNupScSGN9DsX51uekTZ43XsLsMRAEvAmkoGuaBvJ"
       },
       {
         "coinId": "freeport-mcmoran-xstock",
@@ -11452,11 +11571,25 @@
     "referenceSymbol": "GME",
     "tokens": [
       {
+        "coinId": "jupiter:GMETpjLMbTGTcJVhnxQLv1kxje2E7ZMR9Hnziu5Mt7oo",
+        "symbol": "GME",
+        "issuerId": "backpack-securities-ecosystem",
+        "issuerName": "Backpack Securities",
+        "mint": "GMETpjLMbTGTcJVhnxQLv1kxje2E7ZMR9Hnziu5Mt7oo"
+      },
+      {
         "coinId": "gamestop-ondo-tokenized-stock",
         "symbol": "GMEON",
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "aznKt8v32CwYMEcTcB4bGTv8DXWStCpHrcCtyy7ondo"
+      },
+      {
+        "coinId": "jupiter:5nD5HtBhYFNFnUTNNhmMe5Sa8onY5mi4fhdk5kJLKBe4",
+        "symbol": "GME",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "5nD5HtBhYFNFnUTNNhmMe5Sa8onY5mi4fhdk5kJLKBe4"
       },
       {
         "coinId": "gamestop-xstock",
@@ -12415,6 +12548,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "axbgKgUMscTJ34DjA69kBJuf6UYq4Pzb8B8numYondo"
+      },
+      {
+        "coinId": "jupiter:EsCuUggY4LH71E8vs9j8iYhA73QsdjVH3QaN2DcyhhY2",
+        "symbol": "HPE",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "EsCuUggY4LH71E8vs9j8iYhA73QsdjVH3QaN2DcyhhY2"
       },
       {
         "coinId": "hewlett-packard-enterprise-xstock",
@@ -13827,6 +13967,13 @@
         "mint": "KUXt7LzHWSQXp5eyqMZRxWjAP6yM8BUh4LRHwiwondo"
       },
       {
+        "coinId": "jupiter:52XHJ8TtZcRRJAKeoyh2DDNyPYSZEJ5uPd3sWbEAwb6L",
+        "symbol": "JNJ",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "52XHJ8TtZcRRJAKeoyh2DDNyPYSZEJ5uPd3sWbEAwb6L"
+      },
+      {
         "coinId": "johnson-johnson-xstock",
         "symbol": "JNJX",
         "issuerId": "xstocks-ecosystem",
@@ -14861,6 +15008,22 @@
         "issuerId": "xstocks-ecosystem",
         "issuerName": "xStocks",
         "mint": "XsM7wvqnJ8BDG6UWDoWnTWiwUoTwg1EgaHfr17aD7oK"
+      }
+    ]
+  },
+  {
+    "rwaId": "jup-electronic-arts",
+    "name": "Electronic Arts",
+    "ticker": "EA",
+    "assetClass": "stock",
+    "referenceSymbol": "EA",
+    "tokens": [
+      {
+        "coinId": "jupiter:Xsy5witQdPJgFWG7N9USB6EhRkAuG49rvCWkTYntRcj",
+        "symbol": "EAX",
+        "issuerId": "xstocks-ecosystem",
+        "issuerName": "xStocks",
+        "mint": "Xsy5witQdPJgFWG7N9USB6EhRkAuG49rvCWkTYntRcj"
       }
     ]
   },
@@ -17732,6 +17895,13 @@
         "mint": "149o8ppQf9SzKCKXZ4v3dzHkwumvtQSRzSEkr29uondo"
       },
       {
+        "coinId": "jupiter:74sS54qo2XoG3r9aee46WzfpXqsK8RYr5M5vU9S1rcSQ",
+        "symbol": "KLAC",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "74sS54qo2XoG3r9aee46WzfpXqsK8RYr5M5vU9S1rcSQ"
+      },
+      {
         "coinId": "kla-corporation-xstock",
         "symbol": "KLACX",
         "issuerId": "xstocks-ecosystem",
@@ -17856,6 +18026,22 @@
         "issuerId": "xstocks-ecosystem",
         "issuerName": "xStocks",
         "mint": "XsxnZRxni2PYV3KTmfqJmZHFK1z55DV4pigWDuMZH8i"
+      }
+    ]
+  },
+  {
+    "rwaId": "kyivstar-group",
+    "name": "Kyivstar Group",
+    "ticker": "KYIV",
+    "assetClass": "stock",
+    "referenceSymbol": "KYIV",
+    "tokens": [
+      {
+        "coinId": "jupiter:XshbwUMhLVbERdR1XgE5q7TxENjREbcAUnJTsoXZZvt",
+        "symbol": "KYIVX",
+        "issuerId": "xstocks-ecosystem",
+        "issuerName": "xStocks",
+        "mint": "XshbwUMhLVbERdR1XgE5q7TxENjREbcAUnJTsoXZZvt"
       }
     ]
   },
@@ -18188,6 +18374,13 @@
         "mint": "Edik9MoFp8LAXS9HNu2gRFyihwYqDqv4ZmNmVT9ondo"
       },
       {
+        "coinId": "jupiter:4MNsotr7LAdrpZX7AhURLUJ3g7Jja1NLUap2iqEgCdmp",
+        "symbol": "LIN",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "4MNsotr7LAdrpZX7AhURLUJ3g7Jja1NLUap2iqEgCdmp"
+      },
+      {
         "coinId": "linde-xstock",
         "symbol": "LINX",
         "issuerId": "xstocks-ecosystem",
@@ -18264,6 +18457,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "EoReHwUnGGekbXFHLj5rbCVKiwWqu32GrETMfw4ondo"
+      },
+      {
+        "coinId": "jupiter:5PKKGgk4D24qEVbLTrkMtsV182UgK9UNfEDJCwLYRJPw",
+        "symbol": "LMT",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "5PKKGgk4D24qEVbLTrkMtsV182UgK9UNfEDJCwLYRJPw"
       },
       {
         "coinId": "lockheed-martin-xstock",
@@ -18388,6 +18588,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "YrquZHx3f6sXsnZZAQiVsyQfvHwLmn2XTkDiZ1uondo"
+      },
+      {
+        "coinId": "jupiter:AnWcTjtrjzGmVUNJGgF1p5wkN2U3G5jvxGqbsGgKsVws",
+        "symbol": "LITE",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "AnWcTjtrjzGmVUNJGgF1p5wkN2U3G5jvxGqbsGgKsVws"
       },
       {
         "coinId": "lumentum-holdings-inc-xstock",
@@ -18945,6 +19152,13 @@
         "mint": "bn1fb8dwzafGePqNPrM8m8cbAKQiFqeEPuZkPySondo"
       },
       {
+        "coinId": "jupiter:Adw1KvDFeAFN63R1gWnT6rYqmoqqXoWJA5RozLpzn5iT",
+        "symbol": "MRK",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "Adw1KvDFeAFN63R1gWnT6rYqmoqqXoWJA5RozLpzn5iT"
+      },
+      {
         "coinId": "merck-xstock",
         "symbol": "MRKX",
         "issuerId": "xstocks-ecosystem",
@@ -19164,6 +19378,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "FSz4ouiqXpHuGPcpacZfTzbMjScoj5FfzHkiyu2ondo"
+      },
+      {
+        "coinId": "jupiter:4V3ZstipcG21LbEB5usTx4VcJGjcsxKnrExPK1QwaJC1",
+        "symbol": "MSTR",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "4V3ZstipcG21LbEB5usTx4VcJGjcsxKnrExPK1QwaJC1"
       },
       {
         "coinId": "microstrategy-xstock",
@@ -20896,6 +21117,13 @@
         "issuerId": "prestocks-ecosystem",
         "issuerName": "PreStocks",
         "mint": "Pre9atBqkocK1QngFy7Q7zvyQictEFpXdLi6bZ2qnYy"
+      },
+      {
+        "coinId": "jupiter:XsAbH6dUktyMgYWPHxqoiDBYE7p9YdVzMQsGNWPKpzC",
+        "symbol": "OURAX",
+        "issuerId": "xstocks-ecosystem",
+        "issuerName": "xStocks",
+        "mint": "XsAbH6dUktyMgYWPHxqoiDBYE7p9YdVzMQsGNWPKpzC"
       }
     ]
   },
@@ -21059,6 +21287,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "M7hVQomhw4Q2D2op3HvBrZjHu9SryjNvD5haEZ1ondo"
+      },
+      {
+        "coinId": "jupiter:G6uHykGu3BMox6GKnZoWY5sJVWkhHeXmEk17C2d3qpYK",
+        "symbol": "PANW",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "G6uHykGu3BMox6GKnZoWY5sJVWkhHeXmEk17C2d3qpYK"
       },
       {
         "coinId": "palo-alto-networks-xstock",
@@ -21254,6 +21489,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "gud6b3fYekjhMG5F818BALwbg2vt4JKoow59Md9ondo"
+      },
+      {
+        "coinId": "jupiter:6BmJdn5kyBt4nwvvnZiNP66hyYndVj9ajGhtenmC419f",
+        "symbol": "PEP",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "6BmJdn5kyBt4nwvvnZiNP66hyYndVj9ajGhtenmC419f"
       },
       {
         "coinId": "pepsico-xstock",
@@ -21520,6 +21762,22 @@
         "issuerId": "xstocks-ecosystem",
         "issuerName": "xStocks",
         "mint": "XsMJtFbb8BwzQtck3oRXyAfs7SAPRuTXnSEDNd7BAVz"
+      }
+    ]
+  },
+  {
+    "rwaId": "playboy",
+    "name": "Playboy",
+    "ticker": "PLBY",
+    "assetClass": "stock",
+    "referenceSymbol": "PLBY",
+    "tokens": [
+      {
+        "coinId": "jupiter:Xs6FEJPMkksu21kL2RHZie8yXqy7xsrtXNq75dgTTzr",
+        "symbol": "PLBYX",
+        "issuerId": "xstocks-ecosystem",
+        "issuerName": "xStocks",
+        "mint": "Xs6FEJPMkksu21kL2RHZie8yXqy7xsrtXNq75dgTTzr"
       }
     ]
   },
@@ -22358,6 +22616,13 @@
         "mint": "HXFrTf9v9NdjGUTnx4sojR3Cf92hoBsQFUxKTN7ondo"
       },
       {
+        "coinId": "jupiter:Cuk4Ra3aXsQFZNRNJEp9MoLA2zcmr47t6gWzsnGmHHjx",
+        "symbol": "RDDT",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "Cuk4Ra3aXsQFZNRNJEp9MoLA2zcmr47t6gWzsnGmHHjx"
+      },
+      {
         "coinId": "reddit-xstock",
         "symbol": "RDDTX",
         "issuerId": "xstocks-ecosystem",
@@ -22707,6 +22972,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "BVdXGvmgi6A9oAiwWvBvP76fyTqcCNRJMM7zMN6ondo"
+      },
+      {
+        "coinId": "jupiter:84dnHE3XByLJNxS2vnKNKgRg8DNtZakyJjZF8PXsmJdJ",
+        "symbol": "HOOD",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "84dnHE3XByLJNxS2vnKNKgRg8DNtZakyJjZF8PXsmJdJ"
       },
       {
         "coinId": "robinhood-xstock",
@@ -23161,6 +23433,13 @@
         "mint": "7D7ukbcnUNYt7Et5vtsDZhAy28MKu9pkHka1Hp9ondo"
       },
       {
+        "coinId": "jupiter:GfvKw5T8ToyLX6fhubTAwP5cmtfEq5o5ZmGw7TQAptfX",
+        "symbol": "CRM",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "GfvKw5T8ToyLX6fhubTAwP5cmtfEq5o5ZmGw7TQAptfX"
+      },
+      {
         "coinId": "salesforce-xstock",
         "symbol": "CRMX",
         "issuerId": "xstocks-ecosystem",
@@ -23322,6 +23601,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "EXtprP1wzrNo2bByrU9JyzqEg2hQMSCVJakeHHYondo"
+      },
+      {
+        "coinId": "jupiter:BtCFjWZMRFq3Uq5BSfAnAz7U54H3RLuiR5NHc8BwKnwU",
+        "symbol": "STX",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "BtCFjWZMRFq3Uq5BSfAnAz7U54H3RLuiR5NHc8BwKnwU"
       }
     ]
   },
@@ -24875,6 +25161,13 @@
         "mint": "MM2WKTU2eNP2pwafKAhcPhWXjcPqrNtTodcND4Yondo"
       },
       {
+        "coinId": "jupiter:kWxJ1xp3Y5VxTsLbHkfzKgKBP6dspNTAbB2rxsffC81",
+        "symbol": "TTWO",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "kWxJ1xp3Y5VxTsLbHkfzKgKBP6dspNTAbB2rxsffC81"
+      },
+      {
         "coinId": "take-two-interactive-software-xstock",
         "symbol": "TTWOX",
         "issuerId": "xstocks-ecosystem",
@@ -25120,6 +25413,13 @@
         "mint": "ahvtJqt6pkzjnYTMaCKrvjPQszSKyWraiXKvuWKondo"
       },
       {
+        "coinId": "jupiter:7yhe34eAovz85xxRPsc4zXE3iimqJEaC9Ta5F4kuJqKQ",
+        "symbol": "TER",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "7yhe34eAovz85xxRPsc4zXE3iimqJEaC9Ta5F4kuJqKQ"
+      },
+      {
         "coinId": "teradyne-inc-xstock",
         "symbol": "TERX",
         "issuerId": "xstocks-ecosystem",
@@ -25215,6 +25515,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "81xLFvCzFaUM3KDxSHC75pXu3RPCeSeCbmGBY8aondo"
+      },
+      {
+        "coinId": "jupiter:8CrjmtsiDPvNW6ETBAKXq75gVa97hU7RNcM99WtGCHPF",
+        "symbol": "TXN",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "8CrjmtsiDPvNW6ETBAKXq75gVa97hU7RNcM99WtGCHPF"
       },
       {
         "coinId": "texas-instruments-xstock",
@@ -26062,6 +26369,13 @@
         "mint": "KJNeFW3kk3ycPjXpC6cbuyckjeYHacc2ekhtAi5ondo"
       },
       {
+        "coinId": "jupiter:HhQn6FQqJfJyzwPEF7ySpm8RhLtgYU6c7UmjLdetKF11",
+        "symbol": "UBER",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "HhQn6FQqJfJyzwPEF7ySpm8RhLtgYU6c7UmjLdetKF11"
+      },
+      {
         "coinId": "uber-xstock",
         "symbol": "UBERX",
         "issuerId": "xstocks-ecosystem",
@@ -26665,6 +26979,13 @@
         "mint": "MkN2TZSYTFBdMRLf9EVcfhstTwnazH8knd9hpepondo"
       },
       {
+        "coinId": "jupiter:DbgvymMzcdmsD4zRh9rBavZ2NXTcJxYAvpZixXxmxvst",
+        "symbol": "VRT",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "DbgvymMzcdmsD4zRh9rBavZ2NXTcJxYAvpZixXxmxvst"
+      },
+      {
         "coinId": "vertiv-holdings-co-xstock",
         "symbol": "VRTX",
         "issuerId": "xstocks-ecosystem",
@@ -26878,6 +27199,13 @@
         "mint": "kxEW4oJL75K37VeXaZF1ynbHQATQwhECQKN1374ondo"
       },
       {
+        "coinId": "jupiter:DD6c1embbDZmSKJveie5xfRVRcd5hSNyN6AmFxe5csLb",
+        "symbol": "V",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "DD6c1embbDZmSKJveie5xfRVRcd5hSNyN6AmFxe5csLb"
+      },
+      {
         "coinId": "visa-xstock",
         "symbol": "VX",
         "issuerId": "xstocks-ecosystem",
@@ -26938,6 +27266,13 @@
         "issuerId": "ondo-tokenized-assets",
         "issuerName": "Ondo Finance",
         "mint": "h6MW8GFpfzxFa1JNn6hZNnBF3t4fj9SHAXKy6LXondo"
+      },
+      {
+        "coinId": "jupiter:o4zMMd2SmsCnJr5EUCFG1CNmNPRRbM81gtjmTjKy5et",
+        "symbol": "VST",
+        "issuerId": "securitize-ecosystem",
+        "issuerName": "Securitize",
+        "mint": "o4zMMd2SmsCnJr5EUCFG1CNmNPRRbM81gtjmTjKy5et"
       },
       {
         "coinId": "vistra-xstock",

@@ -32,13 +32,16 @@ const assetsSchema = z
 
 // Backpack's public asset list names the Solana mint of each stock it issues. It only nominates candidates: every mint still has
 // to pass the onchain provenance checks in planSupplement. Mints that cannot move on or off the exchange have no onchain market.
-export async function listBackpackStocks(fetchImpl?: typeof fetch): Promise<Candidate[]> {
+// With skipUnnamed, an entry whose display name is just its listing symbol is left to the onchain enumeration, which reads the
+// company name from the token's own metadata.
+export async function listBackpackStocks(fetchImpl?: typeof fetch, options: { skipUnnamed?: boolean } = {}): Promise<Candidate[]> {
   const assets = await fetchJson(BACKPACK_ASSETS_URL, { schema: assetsSchema, fetchImpl, timeoutMs: 30_000 });
   return assets.flatMap((asset) => {
     const ticker = US_LISTING.exec(asset.symbol)?.[1];
     const solana = asset.tokens?.find((token) => token.blockchain === "Solana");
     const mint = solana?.contractAddress;
     if (!ticker || !mint || !pubkey.safeParse(mint).success || !solana.depositEnabled || !solana.withdrawEnabled) return [];
+    if (options.skipUnnamed && asset.displayName.trim() === asset.symbol) return [];
     return [{ mint, symbol: ticker, name: asset.displayName, tags: ["backpack"], isVerified: false, dev: null }];
   });
 }

@@ -3,15 +3,19 @@ import { sortRegistry } from "@/lib/sources/coingecko/registry";
 import { nameTokens } from "@/lib/sources/finnhub/name-match";
 import { base58Decode } from "@/lib/sources/solana/base58";
 import type { MintAuthorities } from "@/lib/sources/solana/mint";
+import type { Creation } from "@/lib/sources/helius/creation";
 
 export interface SupplementIssuer {
   tag: string;
   issuerId: string;
   issuerName: string;
-  nameSuffix: RegExp;
+  nameAffix: RegExp;
   tickerSuffix: RegExp | null;
   preIpo: boolean;
   mintProgram: MintProgram | null;
+  metadataAuthorities: readonly string[];
+  creatorKeys: readonly string[];
+  perMintAuthorities: boolean;
 }
 
 export interface MintProgram {
@@ -25,41 +29,78 @@ export const SUPPLEMENT_ISSUERS: readonly SupplementIssuer[] = [
     tag: "backpack",
     issuerId: "backpack-securities-ecosystem",
     issuerName: "Backpack Securities",
-    nameSuffix: /\s+-\s+Backpack Securities$/i,
+    nameAffix: /\s+-\s+Backpack Securities$/i,
     tickerSuffix: null,
     preIpo: false,
     mintProgram: { owner: "FewRXXTzV2WwigvTQNsVanhEmCM9wzfNvoT1divNtbVH", discriminator: "8fad24ffc0b9dc3e", offset: 40 },
+    metadataAuthorities: [],
+    creatorKeys: [],
+    perMintAuthorities: false,
   },
   {
     tag: "xstocks",
     issuerId: "xstocks-ecosystem",
     issuerName: "xStocks",
-    nameSuffix: /\s+xStock$/i,
+    nameAffix: /\s+xStock$/i,
     tickerSuffix: /X$/,
     preIpo: false,
     mintProgram: null,
+    metadataAuthorities: ["5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq"],
+    creatorKeys: ["S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS"],
+    perMintAuthorities: false,
   },
   {
     tag: "ondo",
     issuerId: "ondo-tokenized-assets",
     issuerName: "Ondo Finance",
-    nameSuffix: /\s*\(Ondo Tokenized\)$/i,
+    nameAffix: /\s*\(Ondo Tokenized\)$/i,
     tickerSuffix: /ON$/,
     preIpo: false,
     mintProgram: null,
+    metadataAuthorities: ["9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD", "9ECeczLtFZDYE3NX6G7uNw5BUGjoJAu1kFyEihA5hMaM"],
+    creatorKeys: ["5rVh1foayevdHJvhkN587nZFxJajPD4A9AWZd4pwBGKu", "DCcQfTfcx1TQVauVjTN2nLwdpbNT61rjMxevgWPjvD7P"],
+    perMintAuthorities: false,
   },
   {
     tag: "prestocks",
     issuerId: "prestocks-ecosystem",
     issuerName: "PreStocks",
-    nameSuffix: /\s+PreStocks$/i,
+    nameAffix: /\s+PreStocks$/i,
     tickerSuffix: null,
     preIpo: true,
     mintProgram: null,
+    metadataAuthorities: ["WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc"],
+    creatorKeys: ["4wa8FTHDBLNf1DCAWhNbqJ5ZRGkV8TQX1TaF2VMpNttM"],
+    perMintAuthorities: false,
+  },
+  {
+    tag: "securitize",
+    issuerId: "securitize-ecosystem",
+    issuerName: "Securitize",
+    nameAffix: /\s+-\s+Securitize$/i,
+    tickerSuffix: null,
+    preIpo: false,
+    mintProgram: null,
+    metadataAuthorities: ["Ui3bQKRdTzNRv21sPuXTgmzuz4dLh3sH3B9Y5sxapSR", "D2kGPFTyGSeeTSCA1kEzKZNrdMvYKPLdZtrmAnnK6jCS"],
+    creatorKeys: ["4Ej36rbuZKpN39DuMY94T2pKQf1fvK1ZgyN8otvh85kF"],
+    perMintAuthorities: true,
+  },
+  {
+    tag: "tessera",
+    issuerId: "tessera-tokenized-pre-ipo-assets",
+    issuerName: "Tessera Tokenized Pre-IPO Assets",
+    nameAffix: /^T-\s*/,
+    tickerSuffix: null,
+    preIpo: true,
+    mintProgram: null,
+    metadataAuthorities: ["EXvTtxurWBUNNCtLojaN8ZBJFNJPZFSH3szoih9hh7YW"],
+    creatorKeys: [],
+    perMintAuthorities: false,
   },
 ];
 
 export const MIN_KNOWN_MINTS = 3;
+export const CREATOR_SAMPLE = 8;
 export const JUPITER_COIN_PREFIX = "jupiter:";
 const US_SYMBOL = /^[A-Z]{1,5}(\.[ABC])?$/;
 
@@ -97,6 +138,7 @@ export interface SupplementInput {
   rwas: RwaRef[];
   profileNames: Map<string, string>;
   allowlist: Map<string, AllowEntry>;
+  creations?: Map<string, Creation>;
 }
 
 export type Placement = "existing" | "rwa" | "new";
@@ -110,12 +152,24 @@ export interface Proposal {
   placement: Placement;
 }
 
+export type Proof = "program" | "creator" | "allowlist";
+
+export interface Admitted {
+  mint: string;
+  symbol: string;
+  issuerId: string;
+  proof: Proof;
+}
+
 export interface SupplementResult {
   assets: Asset[];
   added: Proposal[];
   proposed: Proposal[];
   rejected: Array<{ mint: string; symbol: string; reason: string }>;
   needsProfile: string[];
+  needsCreation: string[];
+  admitted: Admitted[];
+  unproven: Array<{ mint: string; symbol: string; issuerId: string; reason: string }>;
   warnings: string[];
 }
 
@@ -228,16 +282,97 @@ function pinnedMintProgram(issuer: SupplementIssuer, input: SupplementInput, war
   return null;
 }
 
+// A creator key is trusted only when it is pinned in SUPPLEMENT_ISSUERS after review and onchain evidence still agrees: it signed
+// the creation transactions of at least MIN_KNOWN_MINTS of a sample of the issuer's CoinGecko-sourced mints. Pinning keeps a shared
+// co-signer, such as a relayer fee payer, from being learned as an issuer key. A mint whose creation a confirmed key signed is
+// creator-attested.
+export function creatorSample(assets: Asset[], issuerId: string): string[] {
+  const sourced = [...new Set(sourcedMints(assets, issuerId))].sort();
+  if (sourced.length < MIN_KNOWN_MINTS) return [];
+  const size = Math.min(CREATOR_SAMPLE, sourced.length);
+  return [...new Set(Array.from({ length: size }, (_, i) => sourced[Math.floor((i * sourced.length) / size)]))];
+}
+
+export function confirmedCreators(assets: Asset[], issuerId: string, creations: Map<string, Creation>, needs: Set<string> = new Set()): Set<string> {
+  const counts = new Map<string, number>();
+  for (const mint of creatorSample(assets, issuerId)) {
+    const creation = creations.get(mint);
+    if (!creation) {
+      needs.add(mint);
+      continue;
+    }
+    if (!creation.ok) continue;
+    for (const signer of new Set(creation.signers)) if (signer !== mint) counts.set(signer, (counts.get(signer) ?? 0) + 1);
+  }
+  return new Set([...counts].filter(([, count]) => count >= MIN_KNOWN_MINTS).map(([signer]) => signer));
+}
+
+interface IssuerTrust {
+  issuer: SupplementIssuer;
+  freezeAuthorities: Set<string>;
+  program: MintProgram | null;
+  confirmed: Set<string>;
+}
+
+type CreatorCheck = { signed: true } | { signed: false; reason: string | null };
+
+function creatorCheck(mint: string, trust: IssuerTrust, input: SupplementInput, needs: Set<string>): CreatorCheck {
+  if (!input.creations || trust.issuer.mintProgram) return { signed: false, reason: null };
+  const creation = input.creations.get(mint);
+  if (!creation) {
+    needs.add(mint);
+    return { signed: false, reason: null };
+  }
+  if (!creation.ok) return { signed: false, reason: creation.reason };
+  if (trust.confirmed.size === 0) return { signed: false, reason: "no creator key is confirmed onchain" };
+  if (!creation.signers.some((signer) => trust.confirmed.has(signer))) return { signed: false, reason: "creation not signed by a confirmed creator key" };
+  return { signed: true };
+}
+
+function proofOf(mint: string, trust: IssuerTrust, input: SupplementInput, needs: Set<string>): { proof: Proof | null; reason: string | null } {
+  const freeze = input.authorities.get(mint)?.freezeAuthority ?? null;
+  const perMint = trust.issuer.perMintAuthorities && trust.freezeAuthorities.size === 0;
+  if (!perMint && (!freeze || !trust.freezeAuthorities.has(freeze))) return { proof: null, reason: "freeze authority differs from the issuer's verified mints" };
+  if (attestation(mint, trust.program, input) === "attested") return { proof: "program", reason: null };
+  const check = creatorCheck(mint, trust, input, needs);
+  return check.signed ? { proof: "creator", reason: null } : { proof: null, reason: check.reason };
+}
+
 export function planSupplement(input: SupplementInput): SupplementResult {
   const assets = input.assets.map((asset) => ({ ...asset, tokens: [...asset.tokens] }));
   const byId = new Map(assets.map((asset) => [asset.rwaId, asset]));
   const knownMints = new Set(assets.flatMap((asset) => asset.tokens.map((token) => token.mint)));
-  const result: SupplementResult = { assets: [], added: [], proposed: [], rejected: [], needsProfile: [], warnings: [] };
+  const result: SupplementResult = {
+    assets: [],
+    added: [],
+    proposed: [],
+    rejected: [],
+    needsProfile: [],
+    needsCreation: [],
+    admitted: [],
+    unproven: [],
+    warnings: [],
+  };
+  const needs = new Set<string>();
+  const trusts = new Map<string, IssuerTrust>();
 
   for (const issuer of SUPPLEMENT_ISSUERS) {
     const freezeAuthorities = issuerFreezeAuthorities(input.assets, issuer.issuerId, input.authorities);
     const creators = issuerCreators(input.assets, issuer.issuerId, input.candidates);
     const program = pinnedMintProgram(issuer, input, result.warnings);
+    const learned = !issuer.mintProgram && input.creations ? confirmedCreators(input.assets, issuer.issuerId, input.creations, needs) : new Set<string>();
+    const confirmed = new Set(issuer.creatorKeys.filter((key) => learned.has(key)));
+    const sample = creatorSample(input.assets, issuer.issuerId);
+    const sampled = !issuer.mintProgram && sample.length > 0 && sample.every((mint) => input.creations?.has(mint));
+    if (sampled && issuer.creatorKeys.length > 0 && confirmed.size === 0) {
+      result.warnings.push(`${issuer.issuerName}: no reviewed creator key signed ${MIN_KNOWN_MINTS} sampled creations, so no mint is creator-attested`);
+    }
+    for (const key of learned) if (!issuer.creatorKeys.includes(key) && sampled) result.warnings.push(`${issuer.issuerName}: unreviewed key ${key} co-signed sampled creations`);
+    const trust: IssuerTrust = { issuer, freezeAuthorities, program, confirmed };
+    const creatorProvable = issuer.creatorKeys.length > 0 && input.creations !== undefined && creatorSample(input.assets, issuer.issuerId).length > 0;
+    // Some issuers give every mint its own freeze authority, so no shared key exists to compare; their mints need creator proof.
+    const perMint = issuer.perMintAuthorities && freezeAuthorities.size === 0 && creatorProvable;
+    trusts.set(issuer.issuerId, trust);
     const candidates = input.candidates
       .filter((candidate) => candidate.tags.includes(issuer.tag))
       .sort((a, b) => (a.mint < b.mint ? -1 : a.mint > b.mint ? 1 : 0));
@@ -245,12 +380,16 @@ export function planSupplement(input: SupplementInput): SupplementResult {
       const symbol = candidate.symbol.toUpperCase();
       const reject = (reason: string) => result.rejected.push({ mint: candidate.mint, symbol, reason });
       if (knownMints.has(candidate.mint)) continue;
-      if (freezeAuthorities.size === 0 || (creators.size === 0 && !program)) {
+      if ((freezeAuthorities.size === 0 && !perMint) || (creators.size === 0 && !program && !creatorProvable)) {
         reject("issuer provenance is not established");
         continue;
       }
+      if (perMint && !issuer.nameAffix.test(candidate.name)) {
+        reject(`name lacks the ${issuer.issuerName} affix`);
+        continue;
+      }
       const freeze = input.authorities.get(candidate.mint)?.freezeAuthority ?? null;
-      if (!freeze || !freezeAuthorities.has(freeze)) {
+      if (!perMint && (!freeze || !freezeAuthorities.has(freeze))) {
         reject("freeze authority differs from the issuer's verified mints");
         continue;
       }
@@ -263,7 +402,14 @@ export function planSupplement(input: SupplementInput): SupplementResult {
         reject("mint authority record is malformed");
         continue;
       }
-      if (attested !== "attested") {
+      const creator = attested === "attested" ? null : creatorCheck(candidate.mint, trust, input, needs);
+      if (creator && !creator.signed && creator.reason) result.unproven.push({ mint: candidate.mint, symbol, issuerId: issuer.issuerId, reason: creator.reason });
+      const proven = attested === "attested" || creator?.signed === true;
+      if (!proven && perMint) {
+        reject("creation not signed by the issuer's creator key");
+        continue;
+      }
+      if (!proven) {
         if (!candidate.isVerified) {
           reject("not verified on Jupiter");
           continue;
@@ -283,7 +429,7 @@ export function planSupplement(input: SupplementInput): SupplementResult {
         continue;
       }
 
-      const name = candidate.name.replace(issuer.nameSuffix, "").trim();
+      const name = candidate.name.replace(issuer.nameAffix, "").trim();
       const ticker = issuer.tickerSuffix ? symbol.replace(issuer.tickerSuffix, "") : symbol;
       const placement = issuer.preIpo ? placePreIpo(name, input.rwas, byId) : placeListed(ticker, name, input, byId);
       if ("reason" in placement) {
@@ -302,7 +448,7 @@ export function planSupplement(input: SupplementInput): SupplementResult {
       }
 
       const proposal: Proposal = { mint: candidate.mint, symbol, issuerId: issuer.issuerId, rwaId: target.rwaId, name, placement: placement.placement };
-      if (attested !== "attested" && !allowed) {
+      if (!proven && !allowed) {
         result.proposed.push(proposal);
         continue;
       }
@@ -324,6 +470,15 @@ export function planSupplement(input: SupplementInput): SupplementResult {
   }
 
   result.assets = sortRegistry(assets.filter((asset) => asset.tokens.length > 0));
+  const added = new Set(result.added.map((proposal) => proposal.mint));
+  for (const listing of result.assets.flatMap((asset) => asset.tokens)) {
+    const trust = listing.issuerId === null ? undefined : trusts.get(listing.issuerId);
+    if (!trust || !listing.issuerId || !listing.coinId.startsWith(JUPITER_COIN_PREFIX)) continue;
+    const { proof, reason } = proofOf(listing.mint, trust, input, needs);
+    result.admitted.push({ mint: listing.mint, symbol: listing.symbol, issuerId: listing.issuerId, proof: proof ?? "allowlist" });
+    if (!proof && reason && !added.has(listing.mint)) result.unproven.push({ mint: listing.mint, symbol: listing.symbol, issuerId: listing.issuerId, reason });
+  }
+  result.needsCreation = [...needs].filter((mint) => !input.creations?.has(mint)).sort();
   return result;
 }
 

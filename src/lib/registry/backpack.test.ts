@@ -15,13 +15,15 @@ describe("listBackpackStocks", () => {
       { symbol: "2057.HK", displayName: "ZTO Express", tokens: solana(null) },
       { symbol: "SOL", displayName: "Solana", tokens: solana("So11111111111111111111111111111111111111112") },
       { symbol: "BAD.US", displayName: "Bad", tokens: solana("not a mint") },
+      { symbol: "GME.US", displayName: "GME.US", tokens: solana("GMETpjLMbTGTcJVhnxQLv1kxje2E7ZMR9Hnziu5Mt7oo") },
     ];
     const fetchImpl = (async () => new Response(JSON.stringify(body), { status: 200 })) as typeof fetch;
-    const result = await listBackpackStocks(fetchImpl);
+    const result = await listBackpackStocks(fetchImpl, { skipUnnamed: true });
     expect(result.map((c) => [c.symbol, c.mint, c.isVerified, c.dev, c.tags])).toEqual([
       ["AXP", AXP, false, null, ["backpack"]],
       ["BRK.B", "BRKyxuqqxN4ZdGZ5JfQeP4uUCovKy71zqhLDFC3JXFNk", false, null, ["backpack"]],
     ]);
+    expect((await listBackpackStocks(fetchImpl)).map((c) => c.symbol)).toEqual(["AXP", "BRK.B", "GME"]);
   });
 
   it("fails on a response that does not match the schema", async () => {
