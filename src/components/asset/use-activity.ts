@@ -5,7 +5,7 @@ import { intervalSpec } from "@/lib/market-activity/intervals";
 import type { ActivityResponse, CandleInterval, CandleResponse } from "@/lib/market-activity/types";
 import { type CandleState, EMPTY_CANDLES, freshTrades, nextCandleState } from "./activity-logic";
 
-export const ACTIVITY_POLL_MS = 15_000;
+export const ACTIVITY_POLL_MS = 5_000;
 const UNAVAILABLE = "Market activity is unavailable right now.";
 
 export type ActivityState =

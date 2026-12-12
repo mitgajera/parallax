@@ -176,7 +176,7 @@ export async function loadActivityContext(rwaId: string): Promise<ActivityContex
 
 const contextCache = createTtlCache<ActivityContext | null>(30_000);
 const usable = (section: { status: string }) => section.status !== "unavailable";
-const tapeCache = createTtlCache<TapeSection>(12_000, 200, Date.now, usable);
+const tapeCache = createTtlCache<TapeSection>(4_000, 200, Date.now, usable);
 const candleCaches = new Map<CandleInterval, TtlCache<CandleSection>>(CANDLE_INTERVALS.map((spec) => [spec.id, createTtlCache<CandleSection>(spec.ttlMs, 200, Date.now, usable)]));
 const holderCache = createTtlCache<HolderSection>(10 * 60_000, 200, Date.now, usable);
 

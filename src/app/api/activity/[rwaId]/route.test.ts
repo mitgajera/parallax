@@ -11,7 +11,7 @@ const tape = { status: "ok", at: 1, trades: [], tokens: [] };
 describe("GET /api/activity/[rwaId]", () => {
   it("caches briefly when the tape is ok", async () => {
     getActivity.mockResolvedValueOnce({ asOf: 1, tape, holders: { status: "unsupported" } });
-    expect((await call("10.1.0.1")).headers.get("cache-control")).toContain("s-maxage=10");
+    expect((await call("10.1.0.1")).headers.get("cache-control")).toContain("s-maxage=4");
   });
 
   it("sends no-store when the tape or holders are unavailable", async () => {

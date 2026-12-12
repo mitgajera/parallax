@@ -8,7 +8,7 @@ import { shortMint } from "@/lib/format";
 import { CANDLE_INTERVALS, DEFAULT_INTERVAL, intervalSpec, windowLabel } from "@/lib/market-activity/intervals";
 import type { CandleInterval, HolderSection, TapeSection } from "@/lib/market-activity/types";
 import { candleTitle, holderSpark, tradeKey, tradeSizeLabel } from "./activity-logic";
-import { CandleChart } from "./candle-chart";
+import { CandleChart, PRICE_CHART_KINDS, type PriceChartKind } from "./candle-chart";
 import { Segmented } from "./gap-chart";
 import { Glyph } from "./glyphs";
 import { useActivity, useCandles } from "./use-activity";
@@ -30,6 +30,7 @@ function Skeleton({ rows = 3 }: { rows?: number }) {
 
 function Candles({ rwaId }: { rwaId: string }) {
   const [interval, setCandleInterval] = useState<CandleInterval>(DEFAULT_INTERVAL);
+  const [kind, setKind] = useState<PriceChartKind>("candles");
   const { state, retry } = useCandles(rwaId, interval);
   const [selectedAt, setSelectedAt] = useState(0);
   const section = state.section;
@@ -41,14 +42,17 @@ function Candles({ rwaId }: { rwaId: string }) {
     setSelectedAt(Date.now());
   };
   const head = (
-    <Segmented options={CANDLE_INTERVALS.map((s) => ({ id: s.id, label: s.id }))} value={interval} onChange={pick} label="Candle interval" />
+    <>
+      <Segmented options={PRICE_CHART_KINDS} value={kind} onChange={setKind} label="Chart type" />
+      <Segmented options={CANDLE_INTERVALS.map((s) => ({ id: s.id, label: s.id }))} value={interval} onChange={pick} label="Interval" />
+    </>
   );
 
   if (showError) {
     return (
       <>
         <div className="ch-h">
-          <h2>Price candles</h2>
+          <h2>Price</h2>
           {head}
         </div>
         <div className="ma-err">
@@ -64,7 +68,7 @@ function Candles({ rwaId }: { rwaId: string }) {
     return (
       <>
         <div className="ch-h">
-          <h2>Price candles</h2>
+          <h2>Price</h2>
           {head}
         </div>
         <Skeleton rows={6} />
@@ -75,7 +79,7 @@ function Candles({ rwaId }: { rwaId: string }) {
     return (
       <>
         <div className="ch-h">
-          <h2>Price candles</h2>
+          <h2>Price</h2>
           {head}
         </div>
         <p className="nochart">{spec.id} candles are unavailable right now.</p>
@@ -88,7 +92,7 @@ function Candles({ rwaId }: { rwaId: string }) {
     <>
       <div className="ch-h">
         <h2>
-          Price candles
+          Price
           <small>
             {token.symbol} · {token.issuerName} · {unit === "share" ? "per share" : "token price, not per share"}
           </small>
@@ -103,14 +107,20 @@ function Candles({ rwaId }: { rwaId: string }) {
         </div>
       </div>
       <div className={current ? undefined : "ma-busy"} aria-busy={!current}>
-        <CandleChart candles={candles} reference={reference} unit={unit} label={token.symbol} spec={spec} />
+        <CandleChart candles={candles} reference={reference} unit={unit} label={token.symbol} spec={spec} kind={kind} />
       </div>
       <div className="ch-f">
         <span>
           <span className="leg">
-            <i className="ma-k up" />
-            <i className="ma-k down" />
-            Token {unit === "share" ? "per share" : "price"}
+            {kind === "candles" ? (
+              <>
+                <i className="ma-k up" />
+                <i className="ma-k down" />
+              </>
+            ) : (
+              <i className="ma-k tok" />
+            )}
+            Token {unit === "share" ? "per share" : "price"}{kind === "candles" ? "" : ", close"}
           </span>
           {referenceLabel && (
             <span className="leg">
@@ -188,10 +198,10 @@ function Tape({ section, stale, fresh }: { section: TapeSection | null; stale: b
                   <span aria-hidden>{trade.side === "buy" ? "▲" : "▼"}</span> {trade.side === "buy" ? "Buy" : "Sell"}
                 </span>
                 <span className="r mono">
-                  <Roll value={tradeSizeLabel(trade.sizeUsd)} />
+                  {tradeSizeLabel(trade.sizeUsd)}
                 </span>
                 <span className="r mono per">
-                  {trade.price === null ? <span className="na">–</span> : <Roll value={usd(trade.price)} />}
+                  {trade.price === null ? <span className="na">–</span> : usd(trade.price)}
                   {trade.price !== null && trade.unit === "token" && <small className="ma-u">token</small>}
                 </span>
                 <span className="c-iss ma-iss">

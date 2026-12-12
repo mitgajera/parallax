@@ -17,5 +17,5 @@ export async function GET(request: Request, context: { params: Promise<{ rwaId: 
   }
   if (!body) return Response.json({ error: "Unknown asset" }, { status: 404 });
   const complete = body.tape.status === "ok" && body.holders.status !== "unavailable";
-  return Response.json(body, { headers: { "cache-control": complete ? "public, max-age=5, s-maxage=10, stale-while-revalidate=30" : "no-store" } });
+  return Response.json(body, { headers: { "cache-control": complete ? "public, max-age=0, s-maxage=4, stale-while-revalidate=10" : "no-store" } });
 }

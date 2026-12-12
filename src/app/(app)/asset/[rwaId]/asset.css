@@ -251,3 +251,8 @@
 .pp .as .ma-ch-r { width: 100%; justify-content: space-between; }
 .pp .as .gch .ch-h { align-items: flex-start; }
 }
+.pp .as .cc .pline { fill: none; stroke: var(--tok); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pp .as .cc .parea { fill: var(--tok); fill-opacity: .1; stroke: none; }
+.pp .as .cc .pdot { fill: var(--tok); }
+.pp .as .cc .pdot.on { stroke: var(--bg); stroke-width: 2; }
+.pp .as .ch-f .leg i.ma-k.tok { background: var(--tok); }

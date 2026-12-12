@@ -7,6 +7,13 @@ import type { Candle, PriceUnit, ReferencePoint } from "@/lib/market-activity/ty
 import { candleTitle, priceDomain, priceTicks, referenceAt, referenceRuns, timeTicks } from "./activity-logic";
 
 const PAD = { l: 4, r: 58, t: 8, b: 24 };
+
+export type PriceChartKind = "candles" | "line" | "area";
+export const PRICE_CHART_KINDS: { id: PriceChartKind; label: string }[] = [
+  { id: "candles", label: "Candles" },
+  { id: "line", label: "Line" },
+  { id: "area", label: "Area" },
+];
 const EDGE = 26;
 
 interface CandleChartProps {
@@ -15,9 +22,10 @@ interface CandleChartProps {
   unit: PriceUnit;
   label: string;
   spec: IntervalSpec;
+  kind?: PriceChartKind;
 }
 
-export function CandleChart({ candles, reference, unit, label, spec }: CandleChartProps) {
+export function CandleChart({ candles, reference, unit, label, spec, kind = "candles" }: CandleChartProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -63,6 +71,15 @@ export function CandleChart({ candles, reference, unit, label, spec }: CandleCha
     setHover(index >= 0 && t < candles[index].t + step ? index : null);
   };
 
+  const closeRuns: Candle[][] = [];
+  candles.forEach((c, i) => {
+    if (i === 0 || c.t - candles[i - 1].t > step * 1.5) closeRuns.push([c]);
+    else closeRuns[closeRuns.length - 1].push(c);
+  });
+  const cxOf = (c: Candle) => x(c.t) + slot / 2;
+  const linePts = (run: Candle[]) => run.map((c) => `${cxOf(c).toFixed(1)},${y(c.c).toFixed(1)}`).join(" ");
+  const base = H - PAD.b;
+
   const tipLeft = active ? Math.min(Math.max(0, x(active.t) + slot / 2 + 12), Math.max(0, W - 220)) : 0;
 
   return (
@@ -72,7 +89,7 @@ export function CandleChart({ candles, reference, unit, label, spec }: CandleCha
         viewBox={`0 0 ${W} ${H}`}
         height={H}
         role="img"
-        aria-label={`${spec.id} ${label} candles, ${unit === "share" ? "per share" : "token price"}, ${candles.length} candles${reference.length ? ", with the real share reference" : ""}`}
+        aria-label={`${spec.id} ${label} ${kind === "candles" ? "candles" : `${kind} chart of closes`}, ${unit === "share" ? "per share" : "token price"}, ${candles.length} candles${reference.length ? ", with the real share reference" : ""}`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >
@@ -91,6 +108,7 @@ export function CandleChart({ candles, reference, unit, label, spec }: CandleCha
             </text>
           ))}
         </g>
+        {kind === "candles" ? (
         <g>
           {candles.map((c, i) => {
             const up = c.c >= c.o;
@@ -104,6 +122,23 @@ export function CandleChart({ candles, reference, unit, label, spec }: CandleCha
             );
           })}
         </g>
+        ) : (
+          <g className={`pl-${kind}`}>
+            {closeRuns.map((run) =>
+              run.length === 1 ? (
+                <circle key={run[0].t} className="pdot" cx={cxOf(run[0])} cy={y(run[0].c)} r={2} />
+              ) : (
+                <g key={run[0].t}>
+                  {kind === "area" && (
+                    <polygon className="parea" points={`${cxOf(run[0]).toFixed(1)},${base} ${linePts(run)} ${cxOf(run[run.length - 1]).toFixed(1)},${base}`} />
+                  )}
+                  <polyline className="pline" points={linePts(run)} />
+                </g>
+              ),
+            )}
+            {active && <circle className="pdot on" cx={cxOf(active)} cy={y(active.c)} r={3.5} />}
+          </g>
+        )}
         {runs.map((run, i) => (
           <polyline
             key={i}
