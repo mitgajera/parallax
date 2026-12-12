@@ -13,18 +13,19 @@ export interface TopBarProps {
   info?: ReactNode;
 }
 
+const LIVE_MAX_S = 180;
+
 function Priced() {
   const at = usePricedAt();
   const now = useNow(at ?? 0);
   if (at == null) return null;
   const seconds = Math.max(0, Math.round((now - at) / 1000));
-  const ago = seconds < 90 ? `${seconds}s` : seconds < 5400 ? `${Math.round(seconds / 60)}m` : `${Math.round(seconds / 3600)}h`;
+  const live = seconds <= LIVE_MAX_S;
+  const ago = seconds < 5400 ? `${Math.round(seconds / 60)}m` : `${Math.round(seconds / 3600)}h`;
   return (
-    <div className={`live${seconds > 900 ? " stale" : ""}`}>
+    <div className={`live${live ? "" : " stale"}`} title={`Last priced ${etTime(at)} ET`}>
       <span className="ldot" />
-      <span>
-        Priced {ago} ago · {etTime(at)} ET
-      </span>
+      <span>{live ? "Live" : `Delayed · ${ago} ago`}</span>
     </div>
   );
 }
@@ -149,7 +150,11 @@ export function PageKeysFoot({ sources = ["coingecko", "finnhub"], advice = fals
             </a>
           );
         })}
-        {advice && <span className="nfa">Not financial advice</span>}
+        {advice && (
+          <Link className="nfa" href="/terms">
+            Not financial advice
+          </Link>
+        )}
       </span>
     </footer>
   );

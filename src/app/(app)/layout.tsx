@@ -4,6 +4,7 @@ import { type ReactNode, Suspense } from "react";
 import { AppShell } from "@/components/app/app-shell";
 import { MarketCard } from "@/components/app/market-card";
 import { PricedSync } from "@/components/app/page-keys";
+import { LiveRefresh } from "@/components/board/live-refresh";
 import registry from "@/data/registry.json";
 import type { Asset } from "@/lib/domain/types";
 import { paletteIndex } from "@/lib/palette/search";
@@ -31,6 +32,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <AppShell index={INDEX} market={<Suspense fallback={<div className="mkt" aria-hidden />}>{<MarketSlot />}</Suspense>}>
         {children}
       </AppShell>
+      <Suspense fallback={null}>
+        <LiveRefresh />
+      </Suspense>
     </div>
   );
 }
