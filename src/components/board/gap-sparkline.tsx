@@ -46,6 +46,8 @@ function etMidnights(from: number, to: number): number[] {
 }
 const AT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
+const MIN_POINTS = 36;
+
 type Load = { mint: string } & ({ status: "loading" } | { status: "error" } | { status: "ok"; points: GapPoint[] });
 
 interface ApiPoint {
@@ -54,18 +56,27 @@ interface ApiPoint {
   open: boolean;
 }
 
-export function BigGapChart({ mint, now }: { mint: string; now: number }) {
+export function BigGapChart({ mints, now }: { mints: readonly string[]; now: number }) {
+  const mint = mints.join(",");
   const [load, setLoad] = useState<Load>({ mint, status: "loading" });
   const [hover, setHover] = useState<number | null>(null);
   const patternId = useId().replace(/:/g, "");
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/gap-history/${encodeURIComponent(mint)}`, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then((body: { points: ApiPoint[] }) =>
-        setLoad({ mint, status: "ok", points: body.points.filter((p) => p.t >= now - WINDOW_MS).map((p) => ({ t: p.t, gap: p.gapPct, open: p.open })) }),
-      )
+    const loadOne = (one: string) =>
+      fetch(`/api/gap-history/${encodeURIComponent(one)}`, { signal: controller.signal })
+        .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+        .then((body: { points: ApiPoint[] }) => body.points.filter((p) => p.t >= now - WINDOW_MS).map((p) => ({ t: p.t, gap: p.gapPct, open: p.open })))
+        .catch((error) => (controller.signal.aborted ? Promise.reject(error) : null));
+    Promise.all(mint.split(",").map(loadOne))
+      .then((all) => {
+        const found = all.filter((points): points is GapPoint[] => points !== null);
+        if (found.length === 0) throw new Error("no history");
+        const [first] = found;
+        const points = first.length >= MIN_POINTS ? first : found.reduce((most, next) => (next.length > most.length ? next : most), first);
+        setLoad({ mint, status: "ok", points });
+      })
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ mint, status: "error" });
       });

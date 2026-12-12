@@ -234,7 +234,7 @@ export function MarketsSkeleton() {
   );
 }
 
-const MIN_HISTORY_POINTS = 3;
+const MIN_HISTORY_POINTS = 36;
 
 function filled(packed: PackedSeries | undefined): number {
   return packed ? packed.g.filter((gap) => gap !== null).length : 0;
@@ -243,5 +243,5 @@ function filled(packed: PackedSeries | undefined): number {
 function historyFor(group: AssetGroup, loaded: Record<string, PackedSeries>): PackedSeries | null {
   for (const mint of [group.best.mint, group.lead.mint]) if (filled(loaded[mint]) >= MIN_HISTORY_POINTS) return loaded[mint];
   const longest = group.tokens.map((token) => loaded[token.mint]).sort((x, y) => filled(y) - filled(x))[0];
-  return filled(longest) >= MIN_HISTORY_POINTS ? longest : null;
+  return filled(longest) >= 3 ? longest : null;
 }

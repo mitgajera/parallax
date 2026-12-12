@@ -126,7 +126,7 @@ function Body({ company, now, starred, onStar, onClose }: { company: Company; no
             </span>
           </span>
         </div>
-        {company.gap === null ? <div className="nochart">No real-world price to compare against, so there is no gap to chart.</div> : <BigGapChart mint={group.best.mint} now={now} />}
+        {company.gap === null ? <div className="nochart">No real-world price to compare against, so there is no gap to chart.</div> : <BigGapChart mints={historyMints(group)} now={now} />}
       </div>
       <div className="dr-t">
         <div className="dr-ch">
@@ -165,4 +165,8 @@ function Body({ company, now, starred, onStar, onClose }: { company: Company; no
       </p>
     </div>
   );
+}
+
+function historyMints(group: { best: { mint: string }; lead: { mint: string }; tokens: readonly { mint: string }[] }): string[] {
+  return [...new Set([group.best.mint, group.lead.mint, ...group.tokens.map((token) => token.mint)])].slice(0, 4);
 }
