@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { IssuerLogo, Logo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
 import { pct, isUp } from "@/components/app/fmt";
+import registry from "@/data/registry.json";
 import { sql } from "@/lib/db/client";
 import type { SessionState } from "@/lib/domain/types";
 import type { BoardRow } from "@/lib/queries/board";
@@ -112,7 +113,7 @@ function Kpis({ rows, equities, weekend }: { rows: BoardRow[]; equities: Session
       />
       {widest && widest.gap !== null ? (
         <Kpi
-          label={`Widest gap · ${widest.ticker}`}
+          label={`Widest liquid gap · ${widest.ticker}`}
           value={pct(widest.gap)}
           sub={widest.tradable ? "Tradable now" : "Drift, not tradable"}
           tone={isUp(widest.gap) ? "up" : "down"}
@@ -122,9 +123,9 @@ function Kpis({ rows, equities, weekend }: { rows: BoardRow[]; equities: Session
         <Kpi label="Widest gap" value={null} sub="No liquid company has a reference price" />
       )}
       <Kpi
-        label="Companies"
-        value={String(companies.length)}
-        sub={`${rows.length} tokens · ${issuerNames.length} issuers`}
+        label="Companies tracked"
+        value={REGISTRY_COMPANIES.toLocaleString("en-US")}
+        sub={`${companies.length.toLocaleString("en-US")} priced now · ${REGISTRY_TOKENS.toLocaleString("en-US")} tokens · ${REGISTRY_ISSUERS} issuers`}
         viz={
           <span className="kstack">
             {issuerNames.slice(0, 5).map((name) => (
@@ -245,3 +246,7 @@ function historyFor(group: AssetGroup, loaded: Record<string, PackedSeries>): Pa
   const longest = group.tokens.map((token) => loaded[token.mint]).sort((x, y) => filled(y) - filled(x))[0];
   return filled(longest) >= 3 ? longest : null;
 }
+
+const REGISTRY_COMPANIES = registry.length;
+const REGISTRY_TOKENS = registry.reduce((sum, asset) => sum + asset.tokens.length, 0);
+const REGISTRY_ISSUERS = new Set(registry.flatMap((asset) => asset.tokens.map((token) => token.issuerName))).size;
