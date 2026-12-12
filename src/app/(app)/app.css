@@ -333,18 +333,22 @@
 .pp .kr kbd { margin-left: 3px; }
 .pp .sh-n { color: var(--dim); font-size: 13px; }
 @media (min-width: 861px) {
-.pp .app { transition: grid-template-columns 300ms var(--ease); }
+.pp .app { transition: grid-template-columns 320ms cubic-bezier(.32,.72,0,1); }
+.pp .side { overflow: hidden; }
+.pp .side .brand, .pp .side .search, .pp .side .nav a, .pp .side .nav .sep, .pp .side .mkt-h, .pp .side .mkt p, .pp .side .wallet { white-space: nowrap; overflow: hidden; }
+.pp .side .brand, .pp .side .search, .pp .side .nav a, .pp .side .mkt { transition: padding 320ms cubic-bezier(.32,.72,0,1), background-color 150ms, color 150ms, box-shadow 150ms; }
+.pp .side .search kbd, .pp .side .nav em, .pp .side .nav .sep, .pp .side .mkt p, .pp .side .mkt-bar, .pp .side .mkt-h b { transition: opacity 180ms ease 120ms; }
+.pp .side .wallet { transition: font-size 320ms cubic-bezier(.32,.72,0,1), gap 320ms cubic-bezier(.32,.72,0,1), background-color 150ms; }
 html[data-pp-side="min"] .pp .app { grid-template-columns: 64px 1fr; }
-html[data-pp-side="min"] .pp .app .side { padding-left: 10px; padding-right: 10px; }
-html[data-pp-side="min"] .pp .app .brand { font-size: 0; gap: 0; justify-content: center; padding-left: 0; padding-right: 0; }
-html[data-pp-side="min"] .pp .app .search { font-size: 0; justify-content: center; padding: 0; }
-html[data-pp-side="min"] .pp .app .search kbd, html[data-pp-side="min"] .pp .app .nav em, html[data-pp-side="min"] .pp .app .nav .sep, html[data-pp-side="min"] .pp .app .mkt p, html[data-pp-side="min"] .pp .app .mkt-bar { display: none; }
-html[data-pp-side="min"] .pp .app .nav a { font-size: 0; justify-content: center; padding: 0; gap: 0; }
-html[data-pp-side="min"] .pp .app .nav a.on::before { left: -10px; }
-html[data-pp-side="min"] .pp .app .mkt { padding: 10px 0; display: grid; place-items: center; }
-html[data-pp-side="min"] .pp .app .mkt-h b { display: none; }
-html[data-pp-side="min"] .pp .app .wallet { font-size: 0; gap: 0; }
-
+html[data-pp-side="min"] .pp .side .brand { padding-left: 11px; padding-right: 0; }
+html[data-pp-side="min"] .pp .side .search { padding-left: 14px; padding-right: 0; }
+html[data-pp-side="min"] .pp .side .nav a { padding-left: 14px; padding-right: 0; }
+html[data-pp-side="min"] .pp .side .mkt { padding-left: 28px; padding-right: 0; }
+html[data-pp-side="min"] .pp .side :is(.search kbd, .nav em, .nav .sep, .mkt p, .mkt-bar, .mkt-h b) { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+html[data-pp-side="min"] .pp .side .wallet { font-size: 0; gap: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+.pp .app, .pp .side * { transition: none !important; }
 }
 @media (max-width: 640px) {
 .pp .cmdk { padding-top: 8px; align-items: flex-start; }
