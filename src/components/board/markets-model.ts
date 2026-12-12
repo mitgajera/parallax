@@ -1,4 +1,5 @@
 import type { AssetClass } from "@/lib/domain/types";
+import type { LivePrice } from "@/lib/live-prices/server";
 import type { BoardRow } from "@/lib/queries/board";
 import { verdictView } from "@/lib/verdict";
 import { type AssetGroup, groupMatchesQuery, isTradable, LIQUID_GROUP_USD } from "./board-model";
@@ -91,6 +92,33 @@ export function toCompany(group: AssetGroup): Company {
     noGapLabel: noGapLabel(best),
     issuers: [...new Set(group.tokens.map((token) => token.issuerName))],
   };
+}
+
+export function withLive(row: BoardRow, live: LivePrice | undefined): BoardRow {
+  if (!live || live.perShare === null || live.gapPct === null || live.tradable === null || live.referencePrice === null) return row;
+  return {
+    ...row,
+    tokenPriceUsd: live.perShare,
+    referencePrice: live.referencePrice,
+    gapPct: live.gapPct,
+    verdict: live.tradable ? "premium" : "drift",
+    driftReason: live.tradable ? null : live.driftReason,
+  };
+}
+
+// Keeps the server-chosen representative token so a tick never swaps which token a company row shows.
+export function liveCompany(company: Company, live: ReadonlyMap<string, LivePrice>): Company {
+  const { group } = company;
+  if (!group.tokens.some((token) => live.has(token.mint))) return company;
+  const tokens = group.tokens.map((token) => withLive(token, live.get(token.mint)));
+  return toCompany({ ...group, tokens, best: withLive(group.best, live.get(group.best.mint)), lead: withLive(group.lead, live.get(group.lead.mint)) });
+}
+
+export function liveMints(companies: readonly Company[], expanded: ReadonlySet<string>, limit: number): string[] {
+  const mints = new Set<string>();
+  for (const company of companies) if (expanded.has(company.rwaId)) for (const token of company.group.tokens) mints.add(token.mint);
+  for (const company of companies) mints.add(company.group.best.mint);
+  return [...mints].slice(0, limit);
 }
 
 export interface CompanyFilters {

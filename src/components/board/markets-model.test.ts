@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BoardRow } from "@/lib/queries/board";
 import { groupByAsset } from "./board-model";
-import { type CompanyFilters, filterCompanies, noGapLabel, sections, shownGap, tabCounts, toCompany, tokenPerShare } from "./markets-model";
+import { type CompanyFilters, filterCompanies, liveCompany, liveMints, noGapLabel, sections, shownGap, tabCounts, toCompany, tokenPerShare, withLive } from "./markets-model";
 import { packHourly, unpackHourly } from "./gap-chart-geometry";
 
 function row(overrides: Partial<BoardRow>): BoardRow {
@@ -117,5 +117,55 @@ describe("percent display", () => {
     expect(pct(-0.006)).toBe("−0.01%");
     expect(isUp(-0.006)).toBe(false);
     expect(pct(1.234)).toBe("+1.23%");
+  });
+});
+
+describe("live overlay", () => {
+  const live = (perShare: number, gapPct: number, tradable: boolean, referencePrice = 100) => ({
+    perShare,
+    gapPct,
+    tradable,
+    driftReason: tradable ? null : ("market_closed" as const),
+    referencePrice,
+  });
+
+  it("overlays the live per-share price, gap and verdict onto a row", () => {
+    const next = withLive(row({}), live(102, 2, true));
+    expect(next).toMatchObject({ tokenPriceUsd: 102, gapPct: 2, verdict: "premium", driftReason: null, referencePrice: 100 });
+    expect(tokenPerShare(next)).toBeCloseTo(102);
+    expect(withLive(row({}), live(99, -1, false))).toMatchObject({ verdict: "drift", driftReason: "market_closed" });
+  });
+
+  it("keeps the server row when the live value is missing or incomplete", () => {
+    const base = row({});
+    expect(withLive(base, undefined)).toBe(base);
+    expect(withLive(base, { perShare: 101.5, gapPct: null, tradable: null, driftReason: null, referencePrice: null })).toBe(base);
+    expect(withLive(base, { perShare: null, gapPct: null, tradable: null, driftReason: null, referencePrice: null })).toBe(base);
+  });
+
+  it("updates company aggregates from the server-chosen representative token without reselecting it", () => {
+    const [company] = companies([
+      row({ mint: "a", issuerName: "A", liquidityUsd: 900_000, gapPct: 0.5 }),
+      row({ mint: "b", issuerName: "B", liquidityUsd: 100_000, gapPct: 1.5 }),
+    ]);
+    expect(company.group.best.mint).toBe("b");
+    const next = liveCompany(company, new Map([["a", live(110, 10, true)], ["b", live(100.2, 0.2, false)]]));
+    expect(next.group.best.mint).toBe("b");
+    expect(next.gap).toBe(0.2);
+    expect(next.tradable).toBe(false);
+    expect(next.tok).toBeCloseTo(100.2);
+    expect(next.group.tokens.find((token) => token.mint === "a")?.gapPct).toBe(10);
+    expect(liveCompany(company, new Map())).toBe(company);
+  });
+
+  it("polls expanded tokens and each row's representative token, capped", () => {
+    const list = companies([
+      row({ rwaId: "p", mint: "p1", liquidityUsd: 900_000 }),
+      row({ rwaId: "p", mint: "p2", issuerName: "Other", liquidityUsd: 10_000 }),
+      row({ rwaId: "q", mint: "q1" }),
+    ]);
+    expect(liveMints(list, new Set(), 100).sort()).toEqual(["p1", "q1"]);
+    expect(liveMints(list, new Set(["p"]), 100).sort()).toEqual(["p1", "p2", "q1"]);
+    expect(liveMints(list, new Set(["p"]), 2)).toHaveLength(2);
   });
 });

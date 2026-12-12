@@ -19,12 +19,15 @@ import {
   type Direction,
   filterCompanies,
   issuerCounts,
+  liveCompany,
+  liveMints,
   sections,
   tabCounts,
   toCompany,
 } from "./markets-model";
 import { QuickView } from "./quick-view";
 import { RowMenu } from "./row-menu";
+import { LIVE_MAX_MINTS, useLivePrices } from "./use-live-prices";
 import { DisplayIcon, DisplayPanel, FilterIcon, FilterPanel, Popover } from "./toolbar-popovers";
 
 export type GapSeries = Record<string, PackedSeries>;
@@ -134,9 +137,12 @@ export function MarketExplorer({ rows, series, now, initialTab, initialQuery, in
   const order = parts.flatMap((part) => part.companies);
   const byId = new Map(companies.map((company) => [company.rwaId, company]));
   const selected = selId === null ? null : (order.find((company) => company.rwaId === selId) ?? null);
-  const quick = quickId === null ? null : (byId.get(quickId) ?? null);
+  const quickBase = quickId === null ? null : (byId.get(quickId) ?? null);
+  const live = useLivePrices(liveMints(quickBase ? [quickBase, ...order] : order, quickBase ? new Set([...expanded, quickBase.rwaId]) : expanded, LIVE_MAX_MINTS));
+  const quick = quickBase && liveCompany(quickBase, live);
   const menuCompany = menu === null ? null : (byId.get(menu.id) ?? null);
-  const tipCompany = tipId === null ? null : (byId.get(tipId) ?? null);
+  const tipBase = tipId === null ? null : (byId.get(tipId) ?? null);
+  const tipCompany = tipBase && liveCompany(tipBase, live);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -466,7 +472,7 @@ export function MarketExplorer({ rows, series, now, initialTab, initialQuery, in
               {part.companies.map((company) => (
                   <CompanyRow
                     key={company.rwaId}
-                    company={company}
+                    company={liveCompany(company, live)}
                     index={indexOf.get(company.rwaId) ?? 0}
                     now={now}
                     points={points.get(company.group.best.mint) ?? points.get(company.group.lead.mint)}
