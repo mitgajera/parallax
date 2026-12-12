@@ -142,3 +142,5 @@
 }
 .pp .s-prof .pf-status.ok { color: var(--text); }
 .pp .s-prof .pf-status.ok i { background: var(--text); }
+.pp .s-prof .pf-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+@media (max-width: 860px) { .pp .s-prof .pf-grid { grid-template-columns: minmax(0, 1fr); } }

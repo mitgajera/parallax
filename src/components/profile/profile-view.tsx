@@ -14,12 +14,16 @@ export function ProfileView() {
     <div className="pf">
       <AccountCard />
       <div className="pf-grid">
-        <PortfolioCard address={address} />
-        <ActivityCard address={address} />
-        <AlertsCard />
-        <WatchlistCard />
-        <DeviceCard />
+        <div className="pf-col">
+          <PortfolioCard address={address} />
+          <AlertsCard />
+        </div>
+        <div className="pf-col">
+          <ActivityCard address={address} />
+          <WatchlistCard />
+        </div>
       </div>
+      <DeviceCard />
     </div>
   );
 }

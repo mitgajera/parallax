@@ -561,3 +561,8 @@ html[data-pp-side="min"] .pp .side .wallet { font-size: 0; gap: 0; }
 .pp .shm-p b { font-size: 13px; font-weight: 500; }
 .pp .shm-p em { font-style: normal; font-size: 11.5px; color: var(--dim); }
 @media (max-width: 640px) { .pp .shm-t { width: 40px; height: 40px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }
+@media (min-width: 861px) {
+.pp .side .brand, .pp .side .search, .pp .side .nav a, .pp .side .nav .sep { transition: padding 320ms cubic-bezier(.32,.72,0,1), color 200ms ease, background-color 150ms, box-shadow 150ms; }
+.pp .side .search svg { color: var(--dim); }
+html[data-pp-side="min"] .pp .side :is(.brand, .search, .nav a, .nav a:hover, .nav a.on) { color: transparent; }
+}
