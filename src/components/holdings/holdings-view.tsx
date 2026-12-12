@@ -3,7 +3,7 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { GapPill, pct, usd } from "@/components/app/fmt";
 import { IssuerLogo, Logo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
@@ -38,62 +38,69 @@ function Svg({ children }: { children: React.ReactNode }) {
 
 function Summary({ data, pnl }: { data: HoldingsData; pnl: WalletPnl }) {
   const { summary, impostors, positions } = data;
+  const held = positions.length > 0;
   const compared = summary.comparedValueUsd > 0;
-  const drift = positions.some((p) => p.verdict === "drift");
+  const showPnl = pnl.totals.tracked > 0;
+  const count = (held ? (compared ? 4 : 2) : 0) + (showPnl ? 1 : 0);
+  if (count === 0) return null;
+  const drift = positions.some((p) => p.carriedUsd != null && p.verdict !== "premium");
   const carriedPct = compared && summary.realValueUsd ? (summary.carriedUsd / summary.realValueUsd) * 100 : null;
   const up = summary.carriedUsd >= 0;
   return (
-    <section className="hk" aria-label="Wallet summary">
-      <div>
-        <small>Token value</small>
-        <b className="tokc">
-          <Roll value={usd0(summary.valueUsd)} />
-        </b>
-        <span>
-          {summary.pricedCount} priced{summary.unpricedCount ? ` · ${summary.unpricedCount} unpriced` : ""}
-        </span>
-      </div>
-      <div>
-        <small>Real value</small>
-        <b>
-          <Roll value={compared ? usd0(summary.realValueUsd) : "–"} />
-        </b>
-        <span>
-          {!compared
-            ? "No real price to compare"
-            : summary.comparedValueUsd === summary.valueUsd
-              ? "At the real share price"
-              : `For the ${usd0(summary.comparedValueUsd)} with a real price`}
-        </span>
-      </div>
-      <div>
-        <small>Carried · {drift ? "drift" : "tradable"}</small>
-        <b className={compared ? (up ? "up" : "down") : undefined}>
-          <Roll value={compared ? signed(summary.carriedUsd) : "–"} />
-        </b>
-        <span>{carriedPct == null ? "Needs a real price" : `${up ? "▲" : "▼"} ${pct(carriedPct)} vs real`}</span>
-      </div>
-      <div>
-        <small>Lookalikes</small>
-        <b>
-          <Roll value={String(impostors.length)} />
-        </b>
-        {impostors.length ? (
-          <span>Flagged below</span>
-        ) : data.impostorCheck === "unavailable" ? (
-          <span>Check unavailable</span>
-        ) : data.impostorCheck === "partial" ? (
-          <span>Partial check</span>
-        ) : (
-          <span className="ok">
-            <Svg>
-              <path d="m3.5 8.5 3 3 6-7" />
-            </Svg>
-            All mints verified
+    <section className="hk" aria-label="Wallet summary" style={{ "--n": count } as CSSProperties}>
+      {held && (
+        <div>
+          <small>Token value</small>
+          <b className="tokc">
+            <Roll value={usd0(summary.valueUsd)} />
+          </b>
+          <span>
+            {summary.pricedCount} priced{summary.unpricedCount ? ` · ${summary.unpricedCount} unpriced` : ""}
+            {!compared && " · no real price"}
           </span>
-        )}
-      </div>
-      <PnlSummary pnl={pnl} />
+        </div>
+      )}
+      {held && compared && (
+        <div>
+          <small>Real value</small>
+          <b>
+            <Roll value={usd0(summary.realValueUsd)} />
+          </b>
+          <span>{summary.comparedValueUsd === summary.valueUsd ? "At the real share price" : `For the ${usd0(summary.comparedValueUsd)} with a real price`}</span>
+        </div>
+      )}
+      {held && compared && (
+        <div>
+          <small>Carried · {drift ? "drift" : "tradable"}</small>
+          <b className={up ? "up" : "down"}>
+            <Roll value={signed(summary.carriedUsd)} />
+          </b>
+          <span>{carriedPct == null ? "–" : `${up ? "▲" : "▼"} ${pct(carriedPct)} vs real`}</span>
+        </div>
+      )}
+      {held && (
+        <div>
+          <small>Lookalikes</small>
+          <b>
+            <Roll value={String(impostors.length)} />
+          </b>
+          {impostors.length ? (
+            <span>Flagged below</span>
+          ) : data.impostorCheck === "unavailable" ? (
+            <span>Check unavailable</span>
+          ) : data.impostorCheck === "partial" ? (
+            <span>Partial check</span>
+          ) : (
+            <span className="ok">
+              <Svg>
+                <path d="m3.5 8.5 3 3 6-7" />
+              </Svg>
+              All mints verified
+            </span>
+          )}
+        </div>
+      )}
+      {showPnl && <PnlSummary pnl={pnl} />}
     </section>
   );
 }
@@ -227,7 +234,31 @@ function Positions({ positions, tracked }: { positions: PositionView[]; tracked:
   );
 }
 
-function Loaded({ data, mine, onClear }: { data: HoldingsData; mine: boolean; onClear(): void }) {
+function Start({ title, sub, ideas }: { title: string; sub: string; ideas: ReactNode }) {
+  return (
+    <section className="start" aria-label={title}>
+      <div className="st-h">
+        <span className="st-i" aria-hidden>
+          <Svg>
+            <rect x="2" y="4" width="12" height="9" rx="2.2" />
+            <path d="M10.5 8.5h1.5" />
+            <path d="M4 4l6-2 1 2" />
+          </Svg>
+        </span>
+        <span className="st-t">
+          <b>{title}</b>
+          <span>{sub}</span>
+        </span>
+        <Link className="btn" href="/markets">
+          Markets
+        </Link>
+      </div>
+      {ideas}
+    </section>
+  );
+}
+
+function Loaded({ data, mine, onClear, ideas }: { data: HoldingsData; mine: boolean; onClear(): void; ideas: ReactNode }) {
   const pnl = useWalletPnl(data);
   return (
     <>
@@ -252,13 +283,11 @@ function Loaded({ data, mine, onClear }: { data: HoldingsData; mine: boolean; on
       {data.impostorCheck === "partial" && <p className="note">Only the first 300 unknown tokens were checked for lookalikes.</p>}
       {data.impostorCheck === "unavailable" && <p className="note">The lookalike check is unavailable right now, so impostors may not be flagged.</p>}
       {data.positions.length === 0 ? (
-        <div className="empty">
-          <b>No verified tokenized stocks here</b>
-          <p>{data.impostors.length ? "Only verified mints count, so the lookalikes above are left out." : "Parallax counts verified mints from every issuer."}</p>
-          <Link className="btn" href="/markets">
-            Go to Markets
-          </Link>
-        </div>
+        <Start
+          title="No tokenized stocks in this wallet"
+          sub={data.impostors.length ? "Only verified issuer mints count. Lookalikes above are left out." : "Only verified issuer mints count."}
+          ideas={ideas}
+        />
       ) : (
         <Positions positions={data.positions} tracked={pnl.byMint} />
       )}
@@ -270,8 +299,8 @@ function Loaded({ data, mine, onClear }: { data: HoldingsData; mine: boolean; on
 function Skeleton() {
   return (
     <div aria-hidden>
-      <section className="hk">
-        {Array.from({ length: 5 }, (_, k) => (
+      <section className="hk" style={{ "--n": 4 } as CSSProperties}>
+        {Array.from({ length: 4 }, (_, k) => (
           <div key={k}>
             <span className="skel" style={{ width: "50%", height: 12 }} />
             <span className="skel" style={{ width: "70%", height: 26 }} />
@@ -292,7 +321,7 @@ function Skeleton() {
   );
 }
 
-export function HoldingsView() {
+export function HoldingsView({ ideas }: { ideas: ReactNode }) {
   const { publicKey, connected } = useWallet();
   const connectedAddress = connected && publicKey ? publicKey.toBase58() : null;
   const [address, setAddress] = useState("");
@@ -301,6 +330,7 @@ export function HoldingsView() {
   const controller = useRef<AbortController | null>(null);
   const autoLoaded = useRef<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const refocus = useRef(false);
   const hintId = useId();
 
   const trimmed = address.trim();
@@ -327,6 +357,12 @@ export function HoldingsView() {
 
   useEffect(() => () => controller.current?.abort(), []);
 
+  useEffect(() => {
+    if (state.status !== "idle" || !refocus.current) return;
+    refocus.current = false;
+    input.current?.focus();
+  }, [state.status]);
+
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);
@@ -342,14 +378,14 @@ export function HoldingsView() {
     setState({ status: "idle" });
     setAddress("");
     setTouched(false);
-    input.current?.focus();
+    refocus.current = true;
   };
 
   const loading = state.status === "loading";
 
   return (
     <>
-      <div className="addr">
+      <div className="addr" hidden={state.status === "ready"}>
         <form onSubmit={onSubmit} noValidate>
           <label className="field">
             <span className="sr">Wallet address</span>
@@ -382,16 +418,13 @@ export function HoldingsView() {
           {connectedAddress ? "My wallet" : "Connect wallet"}
         </button>
       </div>
-      <p className="hint" id={hintId} aria-live="polite">
+      <p className="hint" id={hintId} aria-live="polite" hidden={state.status === "ready"}>
         {problem}
       </p>
 
       <div aria-live="polite" aria-busy={loading}>
         {state.status === "idle" && (
-          <div className="empty">
-            <b>No wallet loaded</b>
-            <p>Paste an address or connect a wallet. Read only, nothing to sign.</p>
-          </div>
+          <Start title="Check any Solana wallet" sub="Paste an address or connect. Read only, nothing to sign." ideas={ideas} />
         )}
         {state.status === "loading" && (
           <>
@@ -410,7 +443,7 @@ export function HoldingsView() {
             </button>
           </div>
         )}
-        {state.status === "ready" && <Loaded data={state.data} mine={state.data.owner === connectedAddress} onClear={clear} />}
+        {state.status === "ready" && <Loaded data={state.data} mine={state.data.owner === connectedAddress} onClear={clear} ideas={ideas} />}
       </div>
     </>
   );

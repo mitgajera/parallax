@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { TopBar } from "@/components/app/top-bar";
+import { Suspense } from "react";
+import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
+import { HoldingsIdeas, HoldingsIdeasSkeleton } from "@/components/holdings/holdings-ideas";
 import { HoldingsView } from "@/components/holdings/holdings-view";
 import "./holdings.css";
 
@@ -33,6 +35,9 @@ const INFO = (
         <b>Paper</b>: simulated trades from the Trade page, marked at the latest token price. Kept apart from real P&amp;L.
       </li>
       <li>
+        <b>Most liquid now</b>: the deepest markets at their best token. Drift means the gap is not tradable right now (market closed or stale).
+      </li>
+      <li>
         <b>Lookalike check</b>: every token is matched against verified issuer mints; copies are flagged.
       </li>
     </ul>
@@ -44,12 +49,15 @@ export default function HoldingsPage() {
     <>
       <TopBar title="Holdings" info={INFO} />
       <div className="s-hold">
-        <HoldingsView />
+        <HoldingsView
+          ideas={
+            <Suspense fallback={<HoldingsIdeasSkeleton />}>
+              <HoldingsIdeas />
+            </Suspense>
+          }
+        />
       </div>
-      <footer className="keys">
-        <span>Read only. Nothing to sign.</span>
-        <span className="attr">Data by CoinGecko · references from Finnhub</span>
-      </footer>
+      <PageKeysFoot sources={["coingecko", "finnhub", "jupiter"]} advice />
     </>
   );
 }
