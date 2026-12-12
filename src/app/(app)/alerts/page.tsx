@@ -4,39 +4,36 @@ import { Suspense } from "react";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
 import { AlertsView } from "@/components/alerts/alerts-view";
 import type { AlertCompany } from "@/components/alerts/parts";
+import type { MarketInfo } from "@/components/alerts/summary";
 import registry from "@/data/registry.json";
 import { PENDING_TTL_MS } from "@/lib/alerts/repo";
 import type { Asset } from "@/lib/domain/types";
-import { loadBoard } from "@/lib/queries/load-board";
+import { type BoardLoad, loadBoard } from "@/lib/queries/load-board";
+import { loadMarketSessions } from "@/lib/queries/session";
 import "./alerts.css";
 
 export const metadata: Metadata = {
   title: "Alerts",
-  description: "Get a Telegram message when a tokenized stock trades away from the real price while the market is open, and the size can be filled.",
+  description: "Personal Telegram alerts when a company you follow or hold trades away from its real price while the market is open.",
 };
 
 const INFO = (
   <>
-    <h4>Alerts arrive on Telegram</h4>
+    <h4>Personal alerts on Telegram</h4>
     <ul>
-      <li>Pick a token, a direction and a minimum gap. Add a size to also require that much to be fillable with a positive net edge on the last Jupiter quotes.</li>
+      <li>One rule covers your watchlist and a wallet you hold. It fires per company, only while the US market is open and the gap is tradable, then re-arms once the gap closes.</li>
       <li>
-        Open the link in Telegram within {Math.round(PENDING_TTL_MS / 60_000)} minutes and tap <b>Start</b>. No account or wallet.
-      </li>
-      <li>You get one message with prices and a trade link, only while the US market is open and the gap is tradable. It re-arms once the gap closes.</li>
-      <li>
-        <b>Personal</b> covers your watchlist and a wallet you hold, with one trigger. A wallet is read only; <code>/stop</code> or Delete everything removes it.
+        Connect opens the Parallax bot. Tap <b>Start</b> within {Math.round(PENDING_TTL_MS / 60_000)} minutes. No account needed; a wallet is read only.
       </li>
       <li>
-        <b>Buy below real price</b> is non-custodial: the message opens a prefilled ticket and your funds never leave your wallet until you sign.
+        <code>/stop</code> in Telegram or Delete everything here removes all data for the chat.
       </li>
+      <li>One-off token alerts can require a fillable size or open a prefilled ticket. Funds never move until you sign.</li>
     </ul>
   </>
 );
 
-async function companies(): Promise<AlertCompany[]> {
-  await connection();
-  const board = await loadBoard();
+function companies(board: BoardLoad): AlertCompany[] {
   const rows = new Map(board.status === "ok" ? board.rows.map((row) => [row.mint, row]) : []);
   return (registry as Asset[])
     .filter((asset) => asset.referenceSymbol !== null && asset.tokens.length > 0)
@@ -70,7 +67,10 @@ async function companies(): Promise<AlertCompany[]> {
 }
 
 async function AlertsContent() {
-  return <AlertsView companies={await companies()} />;
+  await connection();
+  const [board, sessions] = await Promise.all([loadBoard(), loadMarketSessions()]);
+  const market: MarketInfo | null = sessions ? { open: sessions.equities.session === "open", nextOpenAt: sessions.equities.nextOpenAt } : null;
+  return <AlertsView companies={companies(board)} market={market} boardOk={board.status === "ok"} asOf={board.now} />;
 }
 
 export default function AlertsPage() {
@@ -78,7 +78,14 @@ export default function AlertsPage() {
     <>
       <TopBar title="Alerts" info={INFO} />
       <div className="s-alr">
-        <Suspense fallback={<div className="wrap" aria-busy="true"><div className="card skel-card" /><div className="card skel-card sm" /></div>}>
+        <Suspense
+          fallback={
+            <div className="wrap" aria-busy="true">
+              <div className="card skel-card" />
+              <div className="card skel-card side-sk" />
+            </div>
+          }
+        >
           <AlertsContent />
         </Suspense>
       </div>

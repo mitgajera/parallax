@@ -1,15 +1,16 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
-import { type FormEvent, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { type FormEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { z } from "zod";
 import { Logo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
 import { useWatchlist } from "@/components/watchlist";
 import { MAX_FOLLOWS, MAX_THRESHOLD_BPS, MIN_THRESHOLD_BPS } from "@/lib/alerts/model";
 import { type AlertCompany, logoSrc, Picker, Quick } from "./parts";
-
-type Direction = "discount" | "premium" | "both";
+import { type FollowDirection, quietLabel } from "./preview";
+import { type MarketInfo, RuleSummary, type RuleStatus } from "./summary";
 
 const MANAGE_KEY = "parallax:alerts-manage";
 const MANAGE_EVENT = "parallax:alerts-manage";
@@ -30,13 +31,17 @@ const statusSchema = z.discriminatedUnion("status", [
     direction: z.enum(["discount", "premium", "both"]),
     digest: z.boolean(),
     weekend: z.boolean(),
+    quiet: z.object({ start: z.number(), end: z.number() }).nullable().optional(),
+    timeZone: z.string().optional(),
   }),
 ]);
 const errorSchema = z.object({ error: z.string() });
 
 type Status = z.infer<typeof statusSchema>;
+type Linked = Extract<Status, { status: "linked" }>;
 type Submit = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "ready"; link: string; expiresAt: number };
 type Lookup = { key: string; result: { ok: true; data: Status } | { ok: false; message: string } };
+type Conn = "none" | "checking" | "error" | "pending" | "ready" | "linked";
 
 function readManage(): string | null {
   const value = window.localStorage.getItem(MANAGE_KEY);
@@ -79,74 +84,111 @@ async function call(method: string, manage: string | null, body?: unknown): Prom
   return { ok: false, message: parsed.success ? parsed.data.error : "Something went wrong. Try again in a minute." };
 }
 
-const DIRECTIONS: [Direction, string][] = [
-  ["discount", "▼ Below"],
-  ["both", "Both"],
-  ["premium", "▲ Above"],
+const DIRECTIONS: [FollowDirection, ReactNode][] = [
+  [
+    "discount",
+    <>
+      <span className="down" aria-hidden>
+        ▼
+      </span>{" "}
+      Below
+    </>,
+  ],
+  ["both", "Either"],
+  [
+    "premium",
+    <>
+      <span className="up" aria-hidden>
+        ▲
+      </span>{" "}
+      Above
+    </>,
+  ],
 ];
 
-function Linked({ status, manage, onChanged }: { status: Extract<Status, { status: "linked" }>; manage: string; onChanged(): void }) {
-  const [busy, setBusy] = useState<"wallet" | "all" | null>(null);
-  const [error, setError] = useState("");
-  const forget = async (scope: "wallet" | "all") => {
-    setBusy(scope);
-    setError("");
-    const result = await call("DELETE", manage, { scope });
-    setBusy(null);
-    if (!result.ok) return setError(result.message);
-    if (scope === "all") writeManage(null);
-    onChanged();
-  };
-  const direction = status.direction === "both" ? "above or below" : status.direction === "discount" ? "below" : "above";
+const sameSet = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+
+const TelegramIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden>
+    <path d="M14 2.5 1.8 7.3l4 1.4L12 4.5 7.4 9.6v3.6l2.2-2.4 2.8 2.1z" />
+  </svg>
+);
+
+function Step({ n, title, hint, children }: { n: number; title: string; hint?: ReactNode; children: ReactNode }) {
+  const id = useId();
   return (
-    <div className="lnk" aria-live="polite">
-      <p>
-        <b>Linked to Telegram.</b> Following <span className="mono">{status.followed.length}</span>
-        {status.wallet ? (
-          <>
-            , wallet <span className="mono">{status.wallet}</span> with <span className="mono">{status.held.length}</span> held
-          </>
-        ) : null}
-        . Trigger <span className="mono">{status.thresholdBps}</span> bps {direction}. Digest {status.digest ? "on" : "off"}, Weekend {status.weekend ? "on" : "off"}.
-      </p>
-      <div className="acts">
-        {status.wallet && (
-          <button type="button" className="chg" disabled={busy !== null} aria-busy={busy === "wallet"} onClick={() => forget("wallet")}>
-            {busy === "wallet" ? "Removing" : "Remove wallet"}
-          </button>
-        )}
-        <button type="button" className="chg dng" disabled={busy !== null} aria-busy={busy === "all"} onClick={() => forget("all")}>
-          {busy === "all" ? "Deleting" : "Delete everything"}
-        </button>
+    <section className="step" aria-labelledby={id}>
+      <div className="step-h">
+        <span className="num mono" aria-hidden>
+          {n}
+        </span>
+        <div>
+          <h3 id={id}>{title}</h3>
+          {hint && <p>{hint}</p>}
+        </div>
       </div>
-      {error && (
-        <p className="ferr" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
+      <div className="step-b">{children}</div>
+    </section>
   );
 }
 
-export function PersonalSetup({ companies }: { companies: AlertCompany[] }) {
+function Switch({ checked, onChange, title, detail }: { checked: boolean; onChange(v: boolean): void; title: string; detail: string }) {
+  return (
+    <label className="sw">
+      <input className="vh" type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span className="tx">
+        <b>{title}</b>
+        <span>{detail}</span>
+      </span>
+      <span className="track" aria-hidden>
+        <span className="thumb" />
+      </span>
+    </label>
+  );
+}
+
+export function PersonalSetup({
+  companies,
+  market,
+  boardOk,
+  asOf,
+  searchRef,
+  side,
+}: {
+  companies: AlertCompany[];
+  market: MarketInfo | null;
+  boardOk: boolean;
+  asOf: number;
+  searchRef: RefObject<HTMLInputElement | null>;
+  side: ReactNode;
+}) {
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
   const { items: watched } = useWatchlist();
   const { publicKey, connected } = useWallet();
   const connectedAddress = connected && publicKey ? publicKey.toBase58() : null;
   const manage = useSyncExternalStore(subscribeManage, readManage, () => null);
   const byId = useMemo(() => new Map(companies.map((c) => [c.rwaId, c])), [companies]);
+  const byTicker = useMemo(() => new Map(companies.map((c) => [c.ticker, c])), [companies]);
 
   const [extra, setExtra] = useState<string[]>([]);
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   const [wallet, setWallet] = useState("");
   const [bps, setBps] = useState("100");
-  const [direction, setDirection] = useState<Direction>("both");
+  const [direction, setDirection] = useState<FollowDirection>("both");
   const [digest, setDigest] = useState(true);
   const [weekend, setWeekend] = useState(false);
   const [touched, setTouched] = useState(false);
   const [submit, setSubmit] = useState<Submit>({ status: "idle" });
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [refresh, setRefresh] = useState(0);
-  const ids = { pick: useId(), pickErr: useId(), wallet: useId(), walletErr: useId(), bps: useId(), bpsErr: useId() };
+  const [seeded, setSeeded] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"wallet" | "all" | null>(null);
+  const [forgetError, setForgetError] = useState("");
+  const walletRef = useRef<HTMLInputElement>(null);
+  const bpsRef = useRef<HTMLInputElement>(null);
+  const openRef = useRef<HTMLAnchorElement>(null);
+  const ids = { pick: useId(), pickErr: useId(), wallet: useId(), walletErr: useId(), walletHelp: useId(), bps: useId(), bpsErr: useId(), bpsHelp: useId() };
 
   const lookupKey = manage ? `${manage}:${refresh}` : null;
   useEffect(() => {
@@ -165,10 +207,46 @@ export function PersonalSetup({ companies }: { companies: AlertCompany[] }) {
     };
   }, [manage, lookupKey]);
   const current = lookup && lookup.key === lookupKey ? lookup.result : null;
+  const linked: Linked | null = current?.ok && current.data.status === "linked" ? current.data : null;
+
+  if (linked && manage && seeded !== manage) {
+    const followedIds = linked.followed.map((t) => byTicker.get(t)?.rwaId).filter((id): id is string => !!id);
+    setSeeded(manage);
+    setExtra(followedIds);
+    setExcluded(new Set([...watched].filter((id) => !followedIds.includes(id))));
+    setBps(String(linked.thresholdBps));
+    setDirection(linked.direction);
+    setDigest(linked.digest);
+    setWeekend(linked.weekend);
+    setSubmit({ status: "idle" });
+  }
+
+  const conn: Conn = linked
+    ? "linked"
+    : submit.status === "ready"
+      ? "ready"
+      : !manage
+        ? "none"
+        : !current
+          ? "checking"
+          : !current.ok
+            ? "error"
+            : current.data.status === "pending"
+              ? "pending"
+              : "none";
+
+  useEffect(() => {
+    if (conn !== "ready" && conn !== "pending") return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") setRefresh((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [conn]);
 
   const candidates = useMemo(() => {
-    const ids = [...new Set([...watched, ...extra])].filter((id) => byId.has(id));
-    return ids.map((id) => byId.get(id)!);
+    const list = [...new Set([...watched, ...extra])].filter((id) => byId.has(id));
+    return list.map((id) => byId.get(id)!);
   }, [watched, extra, byId]);
   const selected = candidates.filter((c) => !excluded.has(c.rwaId));
 
@@ -176,21 +254,44 @@ export function PersonalSetup({ companies }: { companies: AlertCompany[] }) {
   const bpsValue = bps.trim() === "" ? NaN : Number(bps);
   const bpsProblem = Number.isInteger(bpsValue) && bpsValue >= MIN_THRESHOLD_BPS && bpsValue <= MAX_THRESHOLD_BPS ? "" : `Whole basis points from ${MIN_THRESHOLD_BPS} to ${MAX_THRESHOLD_BPS}.`;
   const walletProblem = trimmed === "" || BASE58.test(trimmed) ? "" : "Enter a Solana wallet address.";
+  const keepsLinkedWallet = !!linked?.wallet && trimmed === "";
   const pickProblem =
-    selected.length > MAX_FOLLOWS ? `Pick at most ${MAX_FOLLOWS} companies.` : selected.length === 0 && trimmed === "" ? "Pick a company or add a wallet." : "";
+    selected.length > MAX_FOLLOWS
+      ? `Pick at most ${MAX_FOLLOWS} companies.`
+      : selected.length === 0 && trimmed === ""
+        ? "Pick a company or add a wallet."
+        : "";
+
+  const dirty =
+    !!linked &&
+    (!sameSet(
+      selected.map((c) => c.ticker),
+      linked.followed,
+    ) ||
+      bpsValue !== linked.thresholdBps ||
+      direction !== linked.direction ||
+      digest !== linked.digest ||
+      weekend !== linked.weekend ||
+      trimmed !== "");
+
+  const edit = () => {
+    if (submit.status !== "loading" && submit.status !== "idle") setSubmit({ status: "idle" });
+  };
 
   const toggle = (id: string) => {
     const next = new Set(excluded);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     setExcluded(next);
-    setSubmit({ status: "idle" });
+    edit();
   };
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);
-    if (pickProblem || walletProblem || bpsProblem) return;
+    if (pickProblem) return searchRef.current?.focus();
+    if (walletProblem) return walletRef.current?.focus();
+    if (bpsProblem) return bpsRef.current?.focus();
     setSubmit({ status: "loading" });
     const result = await call("POST", null, {
       rwaIds: selected.map((c) => c.rwaId),
@@ -207,221 +308,369 @@ export function PersonalSetup({ companies }: { companies: AlertCompany[] }) {
     }
     writeManage(parsed.data.manageToken);
     setSubmit({ status: "ready", link: parsed.data.link, expiresAt: parsed.data.expiresAt });
+    requestAnimationFrame(() => openRef.current?.focus());
   }
 
-  const linked = current?.ok && current.data.status === "linked" ? current.data : null;
+  async function forget(scope: "wallet" | "all") {
+    if (!manage) return;
+    setBusy(scope);
+    setForgetError("");
+    const result = await call("DELETE", manage, { scope });
+    setBusy(null);
+    if (!result.ok) return setForgetError(result.message);
+    if (scope === "all") {
+      writeManage(null);
+      setSeeded(null);
+    }
+    setRefresh((n) => n + 1);
+  }
+
+  const status: RuleStatus = conn === "linked" ? (dirty ? "changed" : "active") : conn === "ready" || conn === "pending" ? "waiting" : "draft";
+  const quiet = linked?.quiet ? quietLabel(linked.quiet, linked.timeZone ?? "America/New_York") : null;
+  const summaryWallet = trimmed && !walletProblem ? `${trimmed.slice(0, 4)}…${trimmed.slice(-4)}` : (linked?.wallet ?? null);
+  const summaryCompanies = useMemo(() => {
+    const held = linked ? linked.held.map((t) => byTicker.get(t)).filter((c): c is AlertCompany => !!c) : [];
+    const seen = new Set<string>();
+    return [...selected, ...held].filter((c) => (seen.has(c.rwaId) ? false : (seen.add(c.rwaId), true)));
+  }, [selected, linked, byTicker]);
+
+  const expires = submit.status === "ready" ? new Date(submit.expiresAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
 
   return (
-    <section className="card per" aria-labelledby="alert-per-h">
-      <div className="per-h">
-        <h2 id="alert-per-h">Personal</h2>
-        <p>One rule for every company you follow or hold. Fires per company on a tradable gap.</p>
-      </div>
+    <>
+      <section className="card per" aria-labelledby="alert-per-h">
+        <header className="per-h">
+          <h2 id="alert-per-h">Personal alerts</h2>
+          <p>One rule for the companies you follow and hold, sent to your Telegram.</p>
+        </header>
 
-      {manage && !current && (
-        <p className="help" aria-busy="true">
-          Checking your Telegram link
-        </p>
-      )}
-      {current && !current.ok && (
-        <p className="ferr" role="alert">
-          {current.message}{" "}
-          <button type="button" className="chg" onClick={() => setRefresh((n) => n + 1)}>
-            Retry
-          </button>
-        </p>
-      )}
-      {linked && manage && <Linked status={linked} manage={manage} onChanged={() => setRefresh((n) => n + 1)} />}
-      {current?.ok && current.data.status === "pending" && submit.status !== "ready" && (
-        <p className="help">Waiting for you to tap Start in Telegram. Links expire after 30 minutes.</p>
-      )}
-
-      <form className="per-f" noValidate onSubmit={onSubmit} aria-label="Personal alert setup">
-        <div className="col">
-          <fieldset className="fld">
-            <legend>
-              Companies{" "}
-              <span className="say mono">
-                {selected.length}/{MAX_FOLLOWS}
+        <form noValidate onSubmit={onSubmit} aria-labelledby="alert-per-h">
+          <Step n={1} title="Telegram">
+            <div className={`conn ${conn}`} aria-live="polite">
+              <span className="tgi" aria-hidden>
+                <TelegramIcon />
               </span>
-            </legend>
-            {candidates.length === 0 ? (
-              <p className="help">Your watchlist is empty. Star companies on the board, or add them here.</p>
-            ) : (
-              <div className="fchips">
-                {candidates.map((c) => (
-                  <label key={c.rwaId} className="fchip">
-                    <input className="vh" type="checkbox" checked={!excluded.has(c.rwaId)} onChange={() => toggle(c.rwaId)} />
-                    <Logo ticker={c.ticker} image={logoSrc(c)} size={20} />
-                    <b className="mono">{c.ticker}</b>
-                  </label>
-                ))}
+              <div className="conn-tx">
+                {conn === "linked" && linked ? (
+                  <>
+                    <b>Connected</b>
+                    <span>
+                      Following <span className="mono">{linked.followed.length}</span>
+                      {linked.wallet && (
+                        <>
+                          , wallet <span className="mono">{linked.wallet}</span> holds <span className="mono">{linked.held.length}</span>
+                        </>
+                      )}
+                    </span>
+                  </>
+                ) : conn === "ready" ? (
+                  <>
+                    <b>Open Telegram and tap Start</b>
+                    <span>The link works once, until {expires}.</span>
+                  </>
+                ) : conn === "pending" ? (
+                  <>
+                    <b>Waiting for Start</b>
+                    <span>Open your link in Telegram. Links expire after 30 minutes.</span>
+                  </>
+                ) : conn === "checking" ? (
+                  <>
+                    <b>Checking your connection</b>
+                    <span className="skel-line" aria-hidden />
+                  </>
+                ) : conn === "error" && current && !current.ok ? (
+                  <>
+                    <b>Could not check your connection</b>
+                    <span role="alert">{current.message}</span>
+                  </>
+                ) : (
+                  <>
+                    <b>Not connected</b>
+                    <span>Set your rule below, then connect. No account or wallet needed.</span>
+                  </>
+                )}
               </div>
-            )}
-            <Picker
-              id={ids.pick}
-              companies={companies}
-              error={touched ? pickProblem : ""}
-              errorId={ids.pickErr}
-              onPick={(c) => {
-                setExtra((list) => (list.includes(c.rwaId) ? list : [...list, c.rwaId]));
-                setExcluded((set) => {
-                  const next = new Set(set);
-                  next.delete(c.rwaId);
-                  return next;
-                });
-              }}
-            />
-            <span className="err" id={ids.pickErr}>
-              {touched ? pickProblem : ""}
-            </span>
-          </fieldset>
-
-          <div className="fld">
-            <label className="lbl" htmlFor={ids.wallet}>
-              Holdings wallet <span className="say">optional, read only</span>
-            </label>
-            <div className="wl">
-              <input
-                className="inp mono"
-                id={ids.wallet}
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="Solana wallet address"
-                value={wallet}
-                aria-describedby={ids.walletErr}
-                aria-invalid={touched && walletProblem ? true : undefined}
-                onChange={(e) => setWallet(e.target.value)}
-                onBlur={() => setTouched(true)}
-              />
-              {connectedAddress && connectedAddress !== trimmed && (
-                <button type="button" className="chg" onClick={() => setWallet(connectedAddress)}>
-                  Use connected
-                </button>
-              )}
-              {trimmed && (
-                <button type="button" className="chg" aria-label="Remove wallet" onClick={() => setWallet("")}>
-                  Remove
-                </button>
+              <div className="conn-a">
+                {conn === "linked" && linked && (
+                  <>
+                    {linked.wallet && (
+                      <button type="button" className="chg" disabled={busy !== null} aria-busy={busy === "wallet"} onClick={() => forget("wallet")}>
+                        {busy === "wallet" ? "Removing" : "Remove wallet"}
+                      </button>
+                    )}
+                    <button type="button" className="chg dng" disabled={busy !== null} aria-busy={busy === "all"} onClick={() => forget("all")}>
+                      {busy === "all" ? "Deleting" : "Delete everything"}
+                    </button>
+                  </>
+                )}
+                {(conn === "ready" || conn === "pending") && (
+                  <button type="button" className="chg" onClick={() => setRefresh((n) => n + 1)}>
+                    I tapped Start
+                  </button>
+                )}
+                {conn === "error" && (
+                  <button type="button" className="chg" onClick={() => setRefresh((n) => n + 1)}>
+                    Retry
+                  </button>
+                )}
+              </div>
+              {forgetError && (
+                <p className="ferr" role="alert">
+                  {forgetError}
+                </p>
               )}
             </div>
-            <span className="err" id={ids.walletErr}>
-              {touched ? walletProblem : ""}
-            </span>
-          </div>
-        </div>
-        <div className="col">
-          <div className="grid2">
+          </Step>
+
+          <Step n={2} title="What you follow" hint="Your watchlist is preselected.">
+            <fieldset className="fld">
+              <legend>
+                Companies{" "}
+                <span className={`say mono${selected.length > MAX_FOLLOWS ? " over" : ""}`}>
+                  {selected.length}/{MAX_FOLLOWS}
+                </span>
+              </legend>
+              {candidates.length === 0 ? (
+                <p className="help">No companies yet. Search below, or star them on Markets.</p>
+              ) : (
+                <div className="fchips">
+                  {candidates.map((c) => (
+                    <label key={c.rwaId} className="fchip" title={c.name}>
+                      <input className="vh" type="checkbox" checked={!excluded.has(c.rwaId)} onChange={() => toggle(c.rwaId)} />
+                      <Logo ticker={c.ticker} image={logoSrc(c)} size={20} />
+                      <b className="mono">{c.ticker}</b>
+                      <span className="fc-ck" aria-hidden>
+                        <svg viewBox="0 0 16 16">
+                          <path d="m3.5 8.5 3 3 6-7" />
+                        </svg>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <Picker
+                id={ids.pick}
+                companies={companies}
+                error={touched ? pickProblem : ""}
+                errorId={ids.pickErr}
+                inputRef={searchRef}
+                onPick={(c) => {
+                  setExtra((list) => (list.includes(c.rwaId) ? list : [...list, c.rwaId]));
+                  setExcluded((set) => {
+                    const next = new Set(set);
+                    next.delete(c.rwaId);
+                    return next;
+                  });
+                  edit();
+                }}
+              />
+              <span className="err" id={ids.pickErr}>
+                {touched ? pickProblem : ""}
+              </span>
+            </fieldset>
+
             <div className="fld">
-              <label className="lbl" htmlFor={ids.bps}>
-                Gap at least
+              <label className="lbl" htmlFor={ids.wallet}>
+                Holdings wallet <span className="say">optional, read only</span>
               </label>
-              <div className="unit">
+              <div className="wl">
                 <input
                   className="inp mono"
-                  id={ids.bps}
-                  type="number"
-                  inputMode="numeric"
-                  min={MIN_THRESHOLD_BPS}
-                  max={MAX_THRESHOLD_BPS}
-                  step={5}
-                  value={bps}
-                  aria-describedby={ids.bpsErr}
-                  aria-invalid={touched && bpsProblem ? true : undefined}
-                  onChange={(e) => setBps(e.target.value)}
+                  ref={walletRef}
+                  id={ids.wallet}
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Solana wallet address"
+                  value={wallet}
+                  aria-describedby={`${ids.walletHelp} ${ids.walletErr}`}
+                  aria-invalid={touched && walletProblem ? true : undefined}
+                  onChange={(e) => {
+                    setWallet(e.target.value);
+                    edit();
+                  }}
                   onBlur={() => setTouched(true)}
                 />
-                <em>bps</em>
+                {connectedAddress && connectedAddress !== trimmed && (
+                  <button type="button" className="chg" onClick={() => setWallet(connectedAddress)}>
+                    Use connected
+                  </button>
+                )}
+                {trimmed && (
+                  <button type="button" className="chg" aria-label="Clear wallet" onClick={() => setWallet("")}>
+                    Clear
+                  </button>
+                )}
               </div>
-              <Quick values={BPS_CHIPS} current={bps} label="Quick gap" onPick={(v) => setBps(String(v))} format={(v) => <>{v} <span className="say">bps</span></>} />
-              <span className="err" id={ids.bpsErr}>
-                {touched ? bpsProblem : ""}
+              <span className="help" id={ids.walletHelp}>
+                {keepsLinkedWallet ? `Linked wallet ${linked!.wallet} is removed on update unless you paste it again.` : "Alerts on any verified token it holds."}
+              </span>
+              <span className="err" id={ids.walletErr}>
+                {touched ? walletProblem : ""}
               </span>
             </div>
+          </Step>
+
+          <Step n={3} title="When to ping you" hint="Only while the US market is open.">
+            <div className="grid2">
+              <div className="fld">
+                <label className="lbl" htmlFor={ids.bps}>
+                  Gap at least
+                </label>
+                <div className="unit">
+                  <input
+                    className="inp mono"
+                    ref={bpsRef}
+                    id={ids.bps}
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_THRESHOLD_BPS}
+                    max={MAX_THRESHOLD_BPS}
+                    step={5}
+                    value={bps}
+                    aria-describedby={`${ids.bpsHelp} ${ids.bpsErr}`}
+                    aria-invalid={touched && bpsProblem ? true : undefined}
+                    onChange={(e) => {
+                      setBps(e.target.value);
+                      edit();
+                    }}
+                    onBlur={() => setTouched(true)}
+                  />
+                  <em>bps</em>
+                </div>
+                <Quick
+                  values={BPS_CHIPS}
+                  current={bps}
+                  label="Quick gap"
+                  onPick={(v) => {
+                    setBps(String(v));
+                    edit();
+                  }}
+                  format={(v) => v}
+                />
+                <span className="err" id={ids.bpsErr}>
+                  {touched ? bpsProblem : ""}
+                </span>
+                {!bpsProblem && (
+                  <span className="help" id={ids.bpsHelp}>
+                    = <Roll value={`${(bpsValue / 100).toFixed(2)}%`} /> from the real price
+                  </span>
+                )}
+              </div>
+              <fieldset className="fld">
+                <legend>Direction</legend>
+                <div className="seg3">
+                  {DIRECTIONS.map(([value, label]) => (
+                    <label key={value}>
+                      <input
+                        className="vh"
+                        type="radio"
+                        name="per-direction"
+                        value={value}
+                        checked={direction === value}
+                        onChange={() => {
+                          setDirection(value);
+                          edit();
+                        }}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+
             <fieldset className="fld">
-              <legend>Direction</legend>
-              <div className="seg3" role="radiogroup">
-                {DIRECTIONS.map(([value, label]) => (
-                  <label key={value}>
-                    <input className="vh" type="radio" name="per-direction" value={value} checked={direction === value} onChange={() => setDirection(value)} />
-                    <span className={value === "discount" ? "down" : value === "premium" ? "up" : undefined}>{label}</span>
-                  </label>
-                ))}
+              <legend>Also send</legend>
+              <div className="sws">
+                <Switch
+                  checked={digest}
+                  onChange={(v) => {
+                    setDigest(v);
+                    edit();
+                  }}
+                  title="Open digest"
+                  detail="Your gaps, 15 min before NYSE opens"
+                />
+                <Switch
+                  checked={weekend}
+                  onChange={(v) => {
+                    setWeekend(v);
+                    edit();
+                  }}
+                  title="Weekend Signal"
+                  detail="When it locks and when it is scored"
+                />
               </div>
             </fieldset>
-          </div>
 
-          <fieldset className="fld">
-            <legend>Also send</legend>
-            <div className="tg2">
-              <label className="opt">
-                <input className="vh" type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} />
-                <span className="tx">
-                  <b>Open digest</b>
-                  <span>15 min before NYSE opens, your gaps</span>
-                </span>
-                <span className="ck" aria-hidden>
-                  <svg viewBox="0 0 16 16">
-                    <path d="m3.5 8.5 3 3 6-7" />
-                  </svg>
-                </span>
-              </label>
-              <label className="opt">
-                <input className="vh" type="checkbox" checked={weekend} onChange={(e) => setWeekend(e.target.checked)} />
-                <span className="tx">
-                  <b>Weekend Signal</b>
-                  <span>When it locks and when it is scored</span>
-                </span>
-                <span className="ck" aria-hidden>
-                  <svg viewBox="0 0 16 16">
-                    <path d="m3.5 8.5 3 3 6-7" />
-                  </svg>
-                </span>
-              </label>
+            <div className="quiet">
+              <span className="lbl">Quiet hours</span>
+              <span className="val">{quiet ?? "Off"}</span>
+              <span className="hint">
+                Set in Telegram with <code>/quiet 22-7</code>
+              </span>
             </div>
-          </fieldset>
+          </Step>
 
-        </div>
-
-        {submit.status === "error" && (
-          <p className="ferr" role="alert">
-            {submit.message}
-          </p>
-        )}
-
-        {submit.status === "ready" ? (
-          <div className="ready" aria-live="polite">
-            <a className="btn pri" href={submit.link} target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 16 16" aria-hidden>
-                <path d="M14 2.5 1.8 7.3l4 1.4L12 4.5 7.4 9.6v3.6l2.2-2.4 2.8 2.1z" />
-              </svg>
-              Turn on in Telegram
-            </a>
-            <p className="fine">
-              Tap Start in the bot. The link works once until{" "}
-              {new Date(submit.expiresAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. Linking again replaces this chat&apos;s follows.{" "}
-              <button type="button" className="chg" onClick={() => setRefresh((n) => n + 1)}>
-                I tapped Start
-              </button>
-            </p>
-          </div>
-        ) : (
-          <div className="sub">
-            <button className="btn pri" type="submit" disabled={submit.status === "loading"} aria-busy={submit.status === "loading"}>
-              {submit.status === "loading" ? (
-                "Creating link"
-              ) : selected.length === 0 ? (
-                "Link to Telegram"
+          <footer className="per-foot">
+            <div className="foot-tx" aria-live="polite">
+              {submit.status === "error" ? (
+                <span className="ferr" role="alert">
+                  {submit.message}
+                </span>
+              ) : conn === "ready" ? (
+                <span>Tap Start in the bot to turn it on. Editing above discards this link.</span>
+              ) : conn === "linked" ? (
+                <span>{dirty ? "Updating sends a new link. Your current rule stays until you tap Start." : "Your rule is live. Change anything above to update it."}</span>
               ) : (
-                <>
-                  Link <Roll value={String(selected.length)} /> {selected.length === 1 ? "company" : "companies"} to Telegram
-                </>
+                <span>Opens a one-time link to the Parallax bot.</span>
               )}
-            </button>
-          </div>
-        )}
-      </form>
-    </section>
+            </div>
+            {conn === "ready" && submit.status === "ready" ? (
+              <a className="btn pri" href={submit.link} target="_blank" rel="noopener noreferrer" ref={openRef}>
+                <TelegramIcon />
+                Open Telegram
+              </a>
+            ) : (
+              <button className="btn pri" type="submit" disabled={submit.status === "loading" || (conn === "linked" && !dirty)} aria-busy={submit.status === "loading"}>
+                <TelegramIcon />
+                {submit.status === "loading" ? (
+                  "Creating link"
+                ) : conn === "linked" ? (
+                  "Update in Telegram"
+                ) : selected.length === 0 ? (
+                  "Connect Telegram"
+                ) : (
+                  <>
+                    Connect <Roll value={String(selected.length)} /> {selected.length === 1 ? "company" : "companies"}
+                  </>
+                )}
+              </button>
+            )}
+          </footer>
+        </form>
+      </section>
+
+      <aside className="rail">
+        <RuleSummary
+          status={status}
+          companies={summaryCompanies}
+          wallet={summaryWallet}
+          heldCount={linked && !trimmed ? linked.held.length : null}
+          bps={bpsProblem ? NaN : bpsValue}
+          direction={direction}
+          digest={digest}
+          weekend={weekend}
+          quiet={quiet}
+          market={market}
+          boardOk={boardOk}
+          asOf={asOf}
+          refreshing={refreshing}
+          onRefresh={() => startRefresh(() => router.refresh())}
+        />
+        {side}
+      </aside>
+    </>
   );
 }

@@ -62,6 +62,7 @@ export function Picker({
   error,
   errorId,
   inputRef,
+  hideKey = false,
 }: {
   id: string;
   companies: AlertCompany[];
@@ -69,6 +70,7 @@ export function Picker({
   error: string;
   errorId: string;
   inputRef?: React.RefObject<HTMLInputElement | null>;
+  hideKey?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -127,7 +129,7 @@ export function Picker({
           }
         }}
       />
-      {inputRef && <kbd aria-hidden>/</kbd>}
+      {inputRef && !hideKey && <kbd aria-hidden>/</kbd>}
       <ul className="lb" id={lb} role="listbox" aria-label="Companies">
         {list.length ? (
           list.map((c, i) => (
