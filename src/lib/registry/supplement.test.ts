@@ -2,7 +2,19 @@ import { describe, expect, it, vi } from "vitest";
 import type { Asset, TokenListing } from "@/lib/domain/types";
 import type { TaggedToken } from "@/lib/sources/jupiter/client";
 import type { MintAuthorities } from "@/lib/sources/solana/mint";
-import { issuerCreators, issuerFreezeAuthority, planSupplement, sameCompany, type AllowEntry, type Candidate, type RwaRef, type SupplementInput } from "./supplement";
+import { base58Decode, base58Encode } from "@/lib/sources/solana/base58";
+import {
+  issuerCreators,
+  issuerFreezeAuthorities,
+  issuerMintProgram,
+  planSupplement,
+  sameCompany,
+  type AllowEntry,
+  type Candidate,
+  type ProgramAccount,
+  type RwaRef,
+  type SupplementInput,
+} from "./supplement";
 import { supplementRegistry } from "./supplement-run";
 
 const BP = "backpack-securities-ecosystem";
@@ -76,12 +88,20 @@ const rwas: RwaRef[] = [
 
 function plan(
   candidates: Candidate[],
-  options: { authorities?: Record<string, MintAuthorities>; allow?: Record<string, AllowEntry>; profiles?: Record<string, string>; assets?: Asset[] } = {},
+  options: {
+    authorities?: Record<string, MintAuthorities>;
+    accounts?: Map<string, ProgramAccount>;
+    allow?: Record<string, AllowEntry>;
+    profiles?: Record<string, string>;
+    assets?: Asset[];
+    sourcedCandidates?: Candidate[];
+  } = {},
 ) {
   const input: SupplementInput = {
     assets: options.assets ?? baseAssets(),
-    candidates: [...sourced, ...candidates],
+    candidates: [...(options.sourcedCandidates ?? sourced), ...candidates],
     authorities: baseAuthorities(options.authorities),
+    authorityAccounts: options.accounts ?? new Map(),
     rwas,
     profileNames: new Map(Object.entries(options.profiles ?? {})),
     allowlist: new Map(Object.entries(options.allow ?? {})),
@@ -92,24 +112,48 @@ function plan(
 const allowAll = (cands: Candidate[], issuerId = BP) => Object.fromEntries(cands.map((c) => [c.mint, { issuerId, symbol: c.symbol.toUpperCase() }]));
 
 describe("issuer provenance", () => {
-  it("returns the freeze authority only when every sourced mint shares it", () => {
-    expect(issuerFreezeAuthority(baseAssets(), BP, baseAuthorities())).toBe(BP_FREEZE);
-    expect(issuerFreezeAuthority(baseAssets(), BP, baseAuthorities({ bpTesla: auth(ATTACKER) }))).toBeNull();
+  it("returns only freeze authorities shared by at least three sourced mints, and none if any sourced mint is unreadable", () => {
+    expect([...issuerFreezeAuthorities(baseAssets(), BP, baseAuthorities())]).toEqual([BP_FREEZE]);
+    expect(issuerFreezeAuthorities(baseAssets(), BP, baseAuthorities({ bpTesla: auth(ATTACKER) })).size).toBe(0);
     const partial = baseAuthorities();
     partial.delete("bpNvidia");
-    expect(issuerFreezeAuthority(baseAssets(), BP, partial)).toBeNull();
+    expect(issuerFreezeAuthorities(baseAssets(), BP, partial).size).toBe(0);
+  });
+
+  it("keeps every freeze authority an issuer uses on at least three sourced mints", () => {
+    const mints = ["o1", "o2", "o3", "o4", "o5", "o6", "o7"];
+    const assets = mints.map((mint) => asset(mint, mint, mint.toUpperCase(), [token(mint, "ondo-tokenized-assets", "Ondo Finance")]));
+    const freezes = { o1: "F1", o2: "F1", o3: "F1", o4: "F2", o5: "F2", o6: "F2", o7: "F3" };
+    const authorities = new Map(Object.entries(freezes).map(([mint, freeze]) => [mint, auth(freeze)]));
+    expect([...issuerFreezeAuthorities(assets, "ondo-tokenized-assets", authorities)].sort()).toEqual(["F1", "F2"]);
   });
 
   it("ignores tokens admitted from Jupiter when deriving provenance", () => {
     const assets = baseAssets().filter((a) => a.rwaId !== "nvidia");
     assets.push(asset("nvidia", "NVIDIA Corporation", "NVDA", [token("jupNvda", BP, "Backpack Securities", "jupiter:jupNvda")]));
-    expect(issuerFreezeAuthority(assets, BP, baseAuthorities({ jupNvda: auth(BP_FREEZE) }))).toBeNull();
+    expect(issuerFreezeAuthorities(assets, BP, baseAuthorities({ jupNvda: auth(BP_FREEZE) })).size).toBe(0);
     expect(issuerCreators(assets, BP, [...sourced, cand("jupNvda", "NVDA", "NVIDIA", "backpack", BP_DEV)]).size).toBe(0);
   });
 
   it("collects creator keys from at least three sourced mints", () => {
     expect([...issuerCreators(baseAssets(), BP, sourced)]).toEqual([BP_DEV]);
     expect(issuerCreators(baseAssets(), BP, sourced.slice(1)).size).toBe(0);
+  });
+
+  it("does not trust a creator key that made fewer than three sourced mints", () => {
+    const assets = [...baseAssets(), asset("amd", "Advanced Micro Devices", "AMD", [token("bpAmd", BP, "Backpack Securities")])];
+    const minority = [...sourced, cand("bpAmd", "AMD", "AMD - Backpack Securities", "backpack", ATTACKER)];
+    expect([...issuerCreators(assets, BP, minority)]).toEqual([BP_DEV]);
+    const byMinority = cand("bpMsft", "MSFT", "Microsoft - Backpack Securities", "backpack", ATTACKER);
+    const result = plan([byMinority], {
+      assets,
+      sourcedCandidates: minority,
+      authorities: { bpAmd: auth(BP_FREEZE), bpMsft: auth(BP_FREEZE) },
+      allow: allowAll([byMinority]),
+    });
+    expect(result.added).toEqual([]);
+    expect(result.proposed).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: "bpMsft", symbol: "MSFT", reason: "not created by a key that created the issuer's verified mints" });
   });
 });
 
@@ -123,11 +167,23 @@ describe("planSupplement", () => {
     expect(tokens.map((t) => [t.mint, t.issuerId, t.coinId])).toContainEqual(["bpMsft", BP, "jupiter:bpMsft"]);
   });
 
-  it("only proposes a token that passes every check but is not on the reviewed allowlist", () => {
+  it("only proposes a token whose creator key and freeze authority match but that is not on the reviewed allowlist", () => {
     const result = plan([msft], { authorities: { bpMsft: auth(BP_FREEZE) } });
     expect(result.added).toEqual([]);
     expect(result.proposed).toMatchObject([{ mint: "bpMsft", rwaId: "microsoft", issuerId: BP }]);
     expect(result.assets.find((a) => a.rwaId === "microsoft")!.tokens).toHaveLength(1);
+  });
+
+  it("rejects unattested tokens that Jupiter has not verified or that have no creator key, even when allowlisted", () => {
+    const unverified = cand("bpA", "MSFT", "Microsoft - Backpack Securities", "backpack", BP_DEV, false);
+    const noDev = cand("bpB", "RACE", "Ferrari - Backpack Securities", "backpack", null);
+    const result = plan([unverified, noDev], {
+      authorities: { bpA: auth(BP_FREEZE), bpB: auth(BP_FREEZE) },
+      allow: allowAll([unverified, noDev]),
+    });
+    expect(result.added).toEqual([]);
+    expect(result.proposed).toEqual([]);
+    expect(result.rejected.map((r) => r.reason)).toEqual(["not verified on Jupiter", "not created by a key that created the issuer's verified mints"]);
   });
 
   it("rejects a lookalike that copies the issuer's freeze authority but was created by another key", () => {
@@ -143,17 +199,18 @@ describe("planSupplement", () => {
     expect(result.rejected[0].reason).toBe("freeze authority differs from the issuer's verified mints");
   });
 
-  it("rejects unverified tokens, unknown creators and allowlist mismatches", () => {
-    const unverified = cand("bpA", "MSFT", "Microsoft - Backpack Securities", "backpack", BP_DEV, false);
-    const noDev = cand("bpB", "RACE", "Ferrari - Backpack Securities", "backpack", null);
+  it("rejects name-only matches, foreign creators and allowlist mismatches", () => {
+    const nameOnly = cand("bpA", "MSFT", "Microsoft - Backpack Securities", "backpack", BP_DEV);
+    const foreign = cand("bpB", "RACE", "Ferrari - Backpack Securities", "backpack", ATTACKER);
     const mismatch = cand("bpC", "RACE", "Ferrari - Backpack Securities", "backpack", BP_DEV);
-    const result = plan([unverified, noDev, mismatch], {
-      authorities: { bpA: auth(BP_FREEZE), bpB: auth(BP_FREEZE), bpC: auth(BP_FREEZE) },
-      allow: { bpC: { issuerId: BP, symbol: "MSFT" } },
+    const result = plan([nameOnly, foreign, mismatch], {
+      authorities: { bpB: auth(BP_FREEZE), bpC: auth(BP_FREEZE) },
+      allow: { bpA: { issuerId: BP, symbol: "MSFT" }, bpC: { issuerId: BP, symbol: "MSFT" } },
     });
     expect(result.added).toEqual([]);
+    expect(result.proposed).toEqual([]);
     expect(result.rejected.map((r) => r.reason)).toEqual([
-      "not verified on Jupiter",
+      "freeze authority differs from the issuer's verified mints",
       "not created by a key that created the issuer's verified mints",
       "does not match its reviewed allowlist entry",
     ]);
@@ -219,6 +276,187 @@ describe("planSupplement", () => {
   });
 });
 
+describe("issuer program attestation", () => {
+  const key = (n: number) => base58Encode(new Uint8Array(32).fill(n));
+  const PROGRAM = "FewRXXTzV2WwigvTQNsVanhEmCM9wzfNvoT1divNtbVH";
+  const OTHER_PROGRAM = key(51);
+  const DISCRIMINATOR = Uint8Array.from(Buffer.from("8fad24ffc0b9dc3e", "hex"));
+  const record = (mint: string, owner = PROGRAM, discriminator = DISCRIMINATOR): ProgramAccount => {
+    const data = new Uint8Array(80);
+    data.set(discriminator, 0);
+    data.set(new Uint8Array(32).fill(60), 8);
+    data.set(base58Decode(mint), 40);
+    return { owner, data };
+  };
+  const withAuthority = (mintAuthority: string | null, freezeAuthority: string | null = BP_FREEZE): MintAuthorities => ({
+    program: TOKEN_2022,
+    mintAuthority,
+    freezeAuthority,
+  });
+  const [APPLE, TESLA, NVIDIA, AXP, SPOOF, FOREIGN] = [1, 2, 3, 4, 5, 6].map(key);
+  const assets = () => [
+    asset("apple", "Apple Inc.", "AAPL", [token(APPLE, BP, "Backpack Securities")]),
+    asset("tesla", "Tesla, Inc.", "TSLA", [token(TESLA, BP, "Backpack Securities")]),
+    asset("nvidia", "NVIDIA Corporation", "NVDA", [token(NVIDIA, BP, "Backpack Securities")]),
+    asset("american-express", "American Express", "AXP", [token("xsAxp", "xstocks-ecosystem", "xStocks")]),
+  ];
+  const authorities = (extra: Record<string, MintAuthorities> = {}) => ({
+    [APPLE]: withAuthority(key(11)),
+    [TESLA]: withAuthority(key(12)),
+    [NVIDIA]: withAuthority(key(13)),
+    ...extra,
+  });
+  const accounts = (extra: Array<[string, ProgramAccount]> = []) =>
+    new Map<string, ProgramAccount>([[key(11), record(APPLE)], [key(12), record(TESLA)], [key(13), record(NVIDIA)], ...extra]);
+  const listed = (mint: string) => cand(mint, "AXP", "American Express Company", "backpack", null, false);
+  const run = (candidate: Candidate, extraAuthorities: Record<string, MintAuthorities>, extraAccounts: Array<[string, ProgramAccount]> = []) =>
+    plan([candidate], { assets: assets(), sourcedCandidates: [], authorities: authorities(extraAuthorities), accounts: accounts(extraAccounts) });
+
+  it("learns the issuance program and where its accounts record the mint", () => {
+    expect(issuerMintProgram(assets(), BP, new Map(Object.entries(authorities())), accounts())).toEqual({
+      owner: PROGRAM,
+      discriminator: "8fad24ffc0b9dc3e",
+      offset: 40,
+    });
+  });
+
+  it("learns nothing when sourced mints share one mint authority or disagree on the layout", () => {
+    const shared = new Map(Object.entries(authorities({ [TESLA]: withAuthority(key(11)), [NVIDIA]: withAuthority(key(11)) })));
+    expect(issuerMintProgram(assets(), BP, shared, accounts())).toBeNull();
+    const moved = record(NVIDIA);
+    moved.data = Uint8Array.from([...moved.data.subarray(0, 8), ...new Uint8Array(4), ...moved.data.subarray(8, 76)]);
+    expect(issuerMintProgram(assets(), BP, new Map(Object.entries(authorities())), accounts([[key(13), moved]]))).toBeNull();
+    expect(issuerMintProgram(assets(), BP, new Map(Object.entries(authorities())), accounts([[key(13), record(NVIDIA, OTHER_PROGRAM)]]))).toBeNull();
+  });
+
+  it("learns nothing when a sourced mint authority is a wallet or a token program account", () => {
+    for (const owner of ["11111111111111111111111111111111", TOKEN_2022, "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"]) {
+      const allOwned = new Map<string, ProgramAccount>([[key(11), record(APPLE, owner)], [key(12), record(TESLA, owner)], [key(13), record(NVIDIA, owner)]]);
+      expect(issuerMintProgram(assets(), BP, new Map(Object.entries(authorities())), allOwned)).toBeNull();
+    }
+  });
+
+  it("fails closed with a warning when the learned record differs from the pinned one", () => {
+    const other = new Map<string, ProgramAccount>([
+      [key(11), record(APPLE, OTHER_PROGRAM)],
+      [key(12), record(TESLA, OTHER_PROGRAM)],
+      [key(13), record(NVIDIA, OTHER_PROGRAM)],
+      [key(14), record(AXP, OTHER_PROGRAM)],
+    ]);
+    const result = plan([listed(AXP)], { assets: assets(), sourcedCandidates: [], authorities: authorities({ [AXP]: withAuthority(key(14)) }), accounts: other });
+    expect(issuerMintProgram(assets(), BP, new Map(Object.entries(authorities())), other)?.owner).toBe(OTHER_PROGRAM);
+    expect(result.added).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: AXP, symbol: "AXP", reason: "issuer provenance is not established" });
+    expect(result.warnings).toEqual(["Backpack Securities: sourced mints do not match the reviewed mint program record, so no mint is attested"]);
+  });
+
+  it("does not attest a mint whose record has the right owner but a different account type", () => {
+    const wrongType = record(AXP, PROGRAM, new Uint8Array(8).fill(1));
+    const result = run(listed(AXP), { [AXP]: withAuthority(key(14)) }, [[key(14), wrongType]]);
+    expect(result.added).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: AXP, symbol: "AXP", reason: "not verified on Jupiter" });
+  });
+
+  it("rejects a record too short to hold the mint", () => {
+    const short = { owner: PROGRAM, data: record(AXP).data.subarray(0, 60) };
+    const result = run(listed(AXP), { [AXP]: withAuthority(key(14)) }, [[key(14), short]]);
+    expect(result.added).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: AXP, symbol: "AXP", reason: "mint authority record is malformed" });
+  });
+
+  it("accepts an unverified, untagged-by-Jupiter mint whose issuer program records it", () => {
+    const result = run(listed(AXP), { [AXP]: withAuthority(key(14)) }, [[key(14), record(AXP)]]);
+    expect(result.added).toMatchObject([{ mint: AXP, symbol: "AXP", rwaId: "american-express", placement: "existing", issuerId: BP }]);
+  });
+
+  it("trusts the program record over a Jupiter creator key it has not seen", () => {
+    const operational = cand(AXP, "AXP", "American Express - Backpack Securities", "backpack", ATTACKER);
+    const sourcedDevs = [APPLE, TESLA, NVIDIA].map((mint) => cand(mint, "T", "T", "backpack", BP_DEV));
+    const result = plan([operational], {
+      assets: assets(),
+      sourcedCandidates: sourcedDevs,
+      authorities: authorities({ [AXP]: withAuthority(key(14)) }),
+      accounts: accounts([[key(14), record(AXP)]]),
+    });
+    expect(result.added).toMatchObject([{ mint: AXP, rwaId: "american-express" }]);
+    const unrecorded = plan([operational], { assets: assets(), sourcedCandidates: sourcedDevs, authorities: authorities({ [AXP]: withAuthority(key(14)) }) });
+    expect(unrecorded.rejected).toContainEqual({ mint: AXP, symbol: "AXP", reason: "not created by a key that created the issuer's verified mints" });
+  });
+
+  it("rejects a lookalike that points its mint authority at another mint's issuer account", () => {
+    const result = run(listed(SPOOF), { [SPOOF]: withAuthority(key(11)) });
+    expect(result.added).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: SPOOF, symbol: "AXP", reason: "mint authority records a different mint" });
+  });
+
+  it("rejects a lookalike with a different freeze authority even if a program records it", () => {
+    const result = run(listed(FOREIGN), { [FOREIGN]: withAuthority(key(16), ATTACKER) }, [[key(16), record(FOREIGN)]]);
+    expect(result.added).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: FOREIGN, symbol: "AXP", reason: "freeze authority differs from the issuer's verified mints" });
+  });
+
+  it("rejects an unverified mint recorded by a different program", () => {
+    const result = run(listed(FOREIGN), { [FOREIGN]: withAuthority(key(16)) }, [[key(16), record(FOREIGN, OTHER_PROGRAM)]]);
+    expect(result.added).toEqual([]);
+    expect(result.proposed).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: FOREIGN, symbol: "AXP", reason: "not verified on Jupiter" });
+  });
+});
+
+describe("xStocks and Ondo tickers", () => {
+  const XS = "xstocks-ecosystem";
+  const XS_FREEZE = "XsFreeze1111111111111111111111111111111111";
+  const XS_DEV = "XsDev111111111111111111111111111111111111111";
+  const assets = () => [
+    asset("apple", "Apple Inc.", "AAPL", [token("xsApple", XS, "xStocks")]),
+    asset("tesla", "Tesla, Inc.", "TSLA", [token("xsTesla", XS, "xStocks")]),
+    asset("nvidia", "NVIDIA Corporation", "NVDA", [token("xsNvidia", XS, "xStocks")]),
+    asset("american-express", "American Express", "AXP", [token("bpAxp", BP, "Backpack Securities")]),
+  ];
+  const sourcedXs = ["xsApple", "xsTesla", "xsNvidia"].map((mint) => cand(mint, "T", "T xStock", "xstocks", XS_DEV));
+
+  const freeze = Object.fromEntries(["xsApple", "xsTesla", "xsNvidia", "xsAxp"].map((mint) => [mint, auth(XS_FREEZE)]));
+
+  it("strips the issuer suffix from the symbol and name before placing the token", () => {
+    const axp = cand("xsAxp", "AXPx", "American Express xStock", "xstocks", XS_DEV);
+    const result = plan([axp], { assets: assets(), sourcedCandidates: sourcedXs, authorities: freeze, allow: allowAll([axp], XS) });
+    expect(result.added).toMatchObject([{ mint: "xsAxp", symbol: "AXPX", rwaId: "american-express", issuerId: XS }]);
+    expect(result.assets.find((a) => a.rwaId === "american-express")!.tokens.map((t) => t.issuerName)).toEqual(["Backpack Securities", "xStocks"]);
+  });
+
+  it("only proposes a creator-matched xStock until it is reviewed", () => {
+    const axp = cand("xsAxp", "AXPx", "American Express xStock", "xstocks", XS_DEV);
+    const result = plan([axp], { assets: assets(), sourcedCandidates: sourcedXs, authorities: freeze });
+    expect(result.added).toEqual([]);
+    expect(result.proposed).toMatchObject([{ mint: "xsAxp", rwaId: "american-express" }]);
+  });
+
+  it("rejects a symbol without the issuer suffix instead of stripping a real letter", () => {
+    const bare = cand("xsAxp", "AXP", "American Express xStock", "xstocks", XS_DEV);
+    const result = plan([bare], { assets: assets(), sourcedCandidates: sourcedXs, authorities: freeze, allow: allowAll([bare], XS) });
+    expect(result.added).toEqual([]);
+    expect(result.rejected).toContainEqual({ mint: "xsAxp", symbol: "AXP", reason: "symbol lacks the xStocks suffix" });
+  });
+
+  it("maps Ondo symbols only when they end in ON", () => {
+    const OD = "ondo-tokenized-assets";
+    const ondoAssets = [
+      asset("apple", "Apple Inc.", "AAPL", [token("odApple", OD, "Ondo Finance")]),
+      asset("tesla", "Tesla, Inc.", "TSLA", [token("odTesla", OD, "Ondo Finance")]),
+      asset("nvidia", "NVIDIA Corporation", "NVDA", [token("odNvidia", OD, "Ondo Finance")]),
+      asset("american-express", "American Express", "AXP", []),
+      asset("caterpillar", "Caterpillar Inc.", "CAT", []),
+    ];
+    const sourcedOd = ["odApple", "odTesla", "odNvidia"].map((mint) => cand(mint, "T", "T", "ondo", XS_DEV));
+    const axp = cand("odAxp", "AXPon", "American Express (Ondo Tokenized)", "ondo", XS_DEV);
+    const cat = cand("odCat", "CAT", "Caterpillar (Ondo Tokenized)", "ondo", XS_DEV);
+    const authorities = Object.fromEntries(["odApple", "odTesla", "odNvidia", "odAxp", "odCat"].map((mint) => [mint, auth(XS_FREEZE)]));
+    const result = plan([axp, cat], { assets: ondoAssets, sourcedCandidates: sourcedOd, authorities, allow: allowAll([axp, cat], OD) });
+    expect(result.added).toMatchObject([{ mint: "odAxp", symbol: "AXPON", rwaId: "american-express", issuerId: OD }]);
+    expect(result.rejected).toContainEqual({ mint: "odCat", symbol: "CAT", reason: "symbol lacks the Ondo Finance suffix" });
+  });
+});
+
 describe("sameCompany", () => {
   it("needs every word of the shorter name, and an exact first word for one-word names", () => {
     expect(sameCompany("Figure AI", "Figure Technology Solutions")).toBe(false);
@@ -247,10 +485,30 @@ describe("supplementRegistry", () => {
       coingecko: { listRwas: async () => [] },
       finnhub: { getProfile },
       readAuthorities: async () => baseAuthorities({ bpOpnw: auth(BP_FREEZE), bpPusa: auth(BP_FREEZE) }),
+      readAccounts: async () => new Map(),
+      issuerLists: [],
       allowlist: new Map(Object.entries(allowAll([opnw, pusa]))),
     });
     expect(getProfile).toHaveBeenCalledTimes(2);
     expect(result.added.map((a) => a.rwaId)).toEqual(["jup-openworld"]);
     expect(result.rejected).toContainEqual({ mint: "bpPusa", symbol: "PUSA", reason: "no Finnhub profile for PUSA" });
+  });
+
+  it("merges issuer-listed mints Jupiter does not know, deduplicated against Jupiter, and reads their mint authority accounts", async () => {
+    const listedTwice = cand("bpApple", "AAPL", "Apple Inc.", "backpack", null, false);
+    const ferrari = cand("bpRace", "RACE", "Ferrari N.V.", "backpack", null, false);
+    const readAccounts = vi.fn(async () => new Map<string, ProgramAccount>());
+    const result = await supplementRegistry(baseAssets(), {
+      jupiter: { listTaggedTokens: async () => sourced.map(tagged) },
+      coingecko: { listRwas: async () => [] },
+      finnhub: { getProfile: vi.fn(async () => null) },
+      readAuthorities: async () => baseAuthorities({ bpRace: { program: TOKEN_2022, mintAuthority: "RaceAuth", freezeAuthority: BP_FREEZE } }),
+      readAccounts,
+      issuerLists: [async () => [listedTwice, ferrari]],
+      allowlist: new Map(),
+    });
+    expect(readAccounts).toHaveBeenCalledWith(["RaceAuth"]);
+    expect(result.proposed).toEqual([]);
+    expect(result.rejected).toEqual([{ mint: "bpRace", symbol: "RACE", reason: "not verified on Jupiter" }]);
   });
 });

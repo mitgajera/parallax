@@ -2,6 +2,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serverEnv } from "@/lib/env";
+import { readProgramAccounts } from "@/lib/registry/accounts";
+import { listBackpackStocks } from "@/lib/registry/backpack";
 import { supplementRegistry } from "@/lib/registry/supplement-run";
 import { createCoinGeckoClient } from "@/lib/sources/coingecko/client";
 import overrides from "@/data/reference-overrides.json";
@@ -32,6 +34,8 @@ async function main() {
     coingecko: client,
     finnhub: createFinnhubClient({ apiKey: serverEnv().FINNHUB_API_KEY, rateLimiter: createRateLimiter(2500) }),
     readAuthorities: (mints) => readMintAuthorities(mints, { rpcUrl: process.env.SOLANA_RPC_URL || undefined }),
+    readAccounts: (addresses: string[]) => readProgramAccounts(addresses, { rpcUrl: process.env.SOLANA_RPC_URL || undefined }),
+    issuerLists: [() => listBackpackStocks()],
   });
   const assets = applyReferenceOverrides(supplement.assets, overrides as ReferenceOverrides);
 
@@ -48,8 +52,9 @@ async function main() {
   console.log(`Discovered Solana coins: ${report.discoveredSolanaCoins}, RWA detail fetches: ${report.rwaFetches}`);
   console.log(`Unlinked Solana coins (no RWA found): ${report.unlinkedSolanaCoins.length}`);
   for (const coin of report.unlinkedSolanaCoins) console.log(`  ${coin.coinId} (${coin.issuerId}): ${coin.name}`);
-  console.log(`Added from Jupiter (reviewed allowlist): ${supplement.added.length}, awaiting review: ${supplement.proposed.length}, rejected: ${supplement.rejected.length}`);
+  console.log(`Added (provenance-checked or allowlisted): ${supplement.added.length}, awaiting review: ${supplement.proposed.length}, rejected: ${supplement.rejected.length}`);
   for (const p of supplement.proposed) console.log(`  proposed ${p.symbol} ${p.name} ${p.mint}`);
+  for (const warning of supplement.warnings) console.log(`  WARNING ${warning}`);
   for (const r of supplement.rejected) console.log(`  ${r.symbol} ${r.reason}`);
   console.log(`Invalid mints skipped: ${report.invalidMints.length}`);
   for (const bad of report.invalidMints) console.log(`  ${bad.rwaId} ${bad.coinId}`);

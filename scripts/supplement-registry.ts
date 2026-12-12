@@ -5,6 +5,8 @@ import overrides from "@/data/reference-overrides.json";
 import type { Asset } from "@/lib/domain/types";
 import { serverEnv } from "@/lib/env";
 import type { AllowEntry } from "@/lib/registry/supplement";
+import { readProgramAccounts } from "@/lib/registry/accounts";
+import { listBackpackStocks } from "@/lib/registry/backpack";
 import { reviewedAllowlist, supplementRegistry } from "@/lib/registry/supplement-run";
 import { createCoinGeckoClient } from "@/lib/sources/coingecko/client";
 import { applyReferenceOverrides, type ReferenceOverrides } from "@/lib/sources/coingecko/registry";
@@ -28,6 +30,8 @@ async function main() {
     coingecko,
     finnhub: createFinnhubClient({ apiKey: env.FINNHUB_API_KEY, rateLimiter: createRateLimiter(2500) }),
     readAuthorities: (mints: string[]) => readMintAuthorities(mints, { rpcUrl: process.env.SOLANA_RPC_URL || undefined }),
+    readAccounts: (addresses: string[]) => readProgramAccounts(addresses, { rpcUrl: process.env.SOLANA_RPC_URL || undefined }),
+    issuerLists: [() => listBackpackStocks()],
     allowlist,
   };
   let result = await supplementRegistry(current, deps);
@@ -42,9 +46,11 @@ async function main() {
   const assets = applyReferenceOverrides(result.assets, overrides as ReferenceOverrides);
   writeFileSync(registryPath, `${JSON.stringify(assets, null, 2)}\n`);
 
-  console.log(`Added ${result.added.length} allowlisted tokens.`);
+  console.log(`Added ${result.added.length} provenance-checked or allowlisted tokens.`);
+  for (const p of result.added) console.log(`  ${p.symbol.padEnd(12)} ${p.name} -> ${p.rwaId} (${p.placement})  ${p.mint}`);
   console.log(`Proposed ${result.proposed.length} (review, then rerun with their mints as arguments to accept):`);
   for (const p of result.proposed) console.log(`  ${p.symbol.padEnd(12)} ${p.name} -> ${p.rwaId} (${p.placement})  ${p.mint}`);
+  for (const warning of result.warnings) console.log(`WARNING ${warning}`);
   console.log(`Rejected ${result.rejected.length}:`);
   for (const r of result.rejected) console.log(`  ${r.symbol.padEnd(12)} ${r.reason}  ${r.mint}`);
   console.log(`Registry: ${assets.length} assets, ${assets.flatMap((a) => a.tokens).length} tokens. CoinGecko calls: ${coingecko.callCount}`);
