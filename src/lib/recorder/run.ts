@@ -12,25 +12,16 @@ import {
   type SnapshotRow,
   type StoredReference,
 } from "@/lib/db/repo";
-import type { Asset, GapVerdict, MarketHoliday, ReferenceQuote, SessionState } from "@/lib/domain/types";
-import { classifyForeignGap, classifyGap, isForeignListing } from "@/lib/pricing/gap";
-import { activeMultiplier } from "@/lib/pricing/units";
+import type { Asset, MarketHoliday, SessionState } from "@/lib/domain/types";
 import { sessionFor } from "@/lib/session";
 import type { CoinGeckoClient } from "@/lib/sources/coingecko/client";
 import { metalReferences } from "@/lib/sources/coingecko/rates";
 import type { FinnhubClient } from "@/lib/sources/finnhub/client";
 import type { JupiterClient } from "@/lib/sources/jupiter/client";
-import {
-  isLiquid,
-  isUsEquitySymbol,
-  METAL_SYMBOLS,
-  needsRefresh,
-  recentlyMissed,
-  selectForRun,
-  trackedTokens,
-  updatePriceChange,
-  type PriceChange,
-} from "./plan";
+import { isLiquid, needsRefresh, recentlyMissed, selectForRun, trackedTokens, type PriceChange } from "./plan";
+import { equityReferenceOf, metalReferenceOf, snapshotToken } from "./snapshot";
+
+export { equityReferenceOf, foreignReferenceOf, metalReferenceOf } from "./snapshot";
 
 export const LEASE_NAME = "recorder";
 export const LEASE_TTL_MS = 120_000;
@@ -66,24 +57,6 @@ interface HolidayState {
   holidays: MarketHoliday[];
 }
 
-export function equityReferenceOf(asset: Asset): string | null {
-  if (asset.assetClass === "commodity") return null;
-  return isUsEquitySymbol(asset.referenceSymbol) ? asset.referenceSymbol : null;
-}
-
-const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
-
-export function foreignReferenceOf(asset: Asset, stock: { price: number; observedAt: number } | null, now: number): ReferenceQuote | null {
-  if (asset.assetClass === "commodity" || !isForeignListing(asset.referenceSymbol) || !stock) return null;
-  if (!(stock.price > 0) || !Number.isFinite(stock.observedAt) || stock.observedAt > now + MAX_CLOCK_SKEW_MS) return null;
-  return { symbol: asset.referenceSymbol, price: stock.price, open: null, previousClose: null, observedAt: stock.observedAt, source: "jupiter" };
-}
-
-export function metalReferenceOf(asset: Asset): string | null {
-  if (asset.assetClass !== "commodity") return null;
-  return asset.referenceSymbol !== null && METAL_SYMBOLS.has(asset.referenceSymbol) ? asset.referenceSymbol : null;
-}
-
 export function registryHash(registry: Asset[]): string {
   return createHash("sha256").update(JSON.stringify(registry)).digest("hex");
 }
@@ -99,41 +72,6 @@ async function loadHolidays(deps: RecorderDeps, now: number): Promise<MarketHoli
     if (cached) return cached.holidays;
     throw error;
   }
-}
-
-function toSnapshot(input: {
-  now: number;
-  mint: string;
-  rwaId: string;
-  price: number;
-  multiplier: number | null;
-  liquidityUsd: number | null;
-  stockRefPrice: number | null;
-  session: SessionState;
-  reference: ReferenceQuote | null;
-  verdict: GapVerdict | null;
-}): SnapshotRow {
-  const { verdict, reference, session } = input;
-  return {
-    observedAt: input.now,
-    mint: input.mint,
-    rwaId: input.rwaId,
-    tokenPriceUsd: input.price,
-    multiplier: input.multiplier,
-    liquidityUsd: input.liquidityUsd,
-    stockRefPrice: input.stockRefPrice,
-    referenceSymbol: reference?.symbol ?? null,
-    referencePrice: reference?.price ?? null,
-    referenceObservedAt: reference?.observedAt ?? null,
-    referenceSource: reference?.source ?? null,
-    referenceOpen: reference?.open ?? null,
-    referencePreviousClose: reference?.previousClose ?? null,
-    session: session.session,
-    closedReason: session.closedReason,
-    gapPct: verdict?.gapPct ?? null,
-    verdict: verdict?.kind ?? null,
-    driftReason: verdict?.kind === "drift" ? verdict.reason : null,
-  };
 }
 
 export async function runRecorder(deps: RecorderDeps, now: number): Promise<RecorderResult> {
@@ -213,40 +151,18 @@ export async function runRecorder(deps: RecorderDeps, now: number): Promise<Reco
     let actionable = 0;
     const rows: SnapshotRow[] = [];
     for (const { asset, token } of priced) {
-      const price = prices.get(token.mint)!;
-      const change = updatePriceChange(priceChanges[token.mint], price.token.pricePerShareUsd, now);
-      priceChanges[token.mint] = change;
-      const session = sessionOf(asset);
-      const symbol = equityReferenceOf(asset) ?? metalReferenceOf(asset);
-      const foreign = symbol ? null : foreignReferenceOf(asset, price.stockReference, now);
-      const reference = symbol ? (stored.get(symbol) ?? null) : foreign;
-
-      let verdict: GapVerdict | null = null;
-      if (reference) {
-        try {
-          verdict = foreign
-            ? classifyForeignGap({ tokenPricePerShareUsd: price.token.pricePerShareUsd, tokenObservedAt: change.changedAt, reference, now })
-            : classifyGap({ tokenPricePerShareUsd: price.token.pricePerShareUsd, tokenObservedAt: change.changedAt, reference, session, now });
-        } catch {
-          verdict = null;
-        }
-      }
-      if (verdict?.actionable) actionable++;
-
-      rows.push(
-        toSnapshot({
-          now,
-          mint: token.mint,
-          rwaId: asset.rwaId,
-          price: price.token.pricePerShareUsd,
-          multiplier: price.token.multiplier ? activeMultiplier(price.token.multiplier, now) : null,
-          liquidityUsd: price.token.liquidityUsd,
-          stockRefPrice: price.stockReference?.price ?? null,
-          session,
-          reference,
-          verdict,
-        }),
-      );
+      const snapshot = snapshotToken({
+        asset,
+        mint: token.mint,
+        price: prices.get(token.mint)!,
+        previousChange: priceChanges[token.mint],
+        session: sessionOf(asset),
+        references: stored,
+        now,
+      });
+      priceChanges[token.mint] = snapshot.change;
+      if (snapshot.actionable) actionable++;
+      rows.push(snapshot.row);
     }
 
     const snapshots = await insertSnapshots(db, rows);
