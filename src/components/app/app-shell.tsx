@@ -9,6 +9,7 @@ import { CommandMenu } from "./command-menu";
 import { Icon, type IconName } from "./icons";
 import { setSideOpen, syncTheme, useSideOpen } from "./stores";
 import { ToastHost } from "./toast";
+import { TermsDialog } from "./terms-dialog";
 import { WalletConnect } from "./wallet-connect";
 
 interface NavItem {
@@ -104,6 +105,7 @@ export function AppShell({ index, market, children }: { index: PaletteAsset[]; m
       <main id="main" className="main">
         {children}
       </main>
+      <TermsDialog />
       <ToastHost />
     </div>
   );

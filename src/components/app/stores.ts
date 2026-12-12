@@ -1,5 +1,6 @@
 "use client";
 
+import { withTerms } from "./terms-dialog";
 import { useSyncExternalStore } from "react";
 
 function createStore<T>(initial: T) {
@@ -121,8 +122,10 @@ const walletModal = createStore(false);
 export const setWalletModalOpen = walletModal.set;
 export function openWallet() {
   const active = document.activeElement;
-  walletReturn = active instanceof HTMLElement ? active : null;
-  walletModal.set(true);
+  withTerms(() => {
+    walletReturn = active instanceof HTMLElement ? active : null;
+    walletModal.set(true);
+  });
 }
 export let walletReturn: HTMLElement | null = null;
 export function useWalletModalOpen(): boolean {

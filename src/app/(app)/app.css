@@ -540,3 +540,11 @@ html[data-pp-side="min"] .pp .app .wallet { font-size: 0; gap: 0; }
 .pp .tick.tick-up { color: var(--up); }
 .pp .tick.tick-down { color: var(--down); }
 .pp .gp .tick.tick-up, .pp .gp .tick.tick-down { color: inherit; }
+.pp .tm .wm-box { width: min(440px, 100%); }
+.pp .tm-l { display: grid; gap: 8px; margin: 0 0 14px; padding: 0 0 0 18px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.pp .tm-c { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 10px; background: var(--f1); box-shadow: inset 0 0 0 1px var(--hair2); font-size: 13px; line-height: 1.45; color: var(--text); cursor: pointer; }
+.pp .tm-c input { width: 18px; height: 18px; flex: none; margin-top: 1px; accent-color: var(--tok); cursor: pointer; }
+.pp .tm-c a { color: var(--tok); text-decoration: underline; text-underline-offset: 3px; }
+.pp .tm-a { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.pp .tm-a .btn { height: 40px; }
+.pp .tm-a .btn:disabled { opacity: .45; cursor: not-allowed; }
