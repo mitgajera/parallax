@@ -163,12 +163,12 @@ describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeou
     expect(liquidity?.[NVDAX]).toBe(2_900_000);
   });
 
-  it("samples liquid tokens every fifth run once their liquidity is known, illiquid ones hourly", async () => {
+  it("samples liquid tokens every LIQUID_SLICES runs once their liquidity is known, illiquid ones hourly", async () => {
     await runAll(deps(), OPEN, 120);
     const liquidTimes = (await conn`SELECT observed_at FROM snapshots WHERE mint = ${NVDAX} ORDER BY observed_at`).map((r) => r.observed_at.getTime());
     const gaps = liquidTimes.slice(2).map((t, i) => t - liquidTimes[i + 1]);
     expect(liquidTimes.length).toBeGreaterThanOrEqual(15);
-    expect(new Set(gaps)).toEqual(new Set([5 * 60_000]));
+    expect(new Set(gaps)).toEqual(new Set([LIQUID_SLICES * 60_000]));
     const illiquidTimes = (await conn`SELECT observed_at FROM snapshots WHERE mint = ${NVDAON} ORDER BY observed_at`).map((r) => r.observed_at.getTime());
     expect(illiquidTimes).toHaveLength(2);
     expect(illiquidTimes[1] - illiquidTimes[0]).toBe(60 * 60_000);
