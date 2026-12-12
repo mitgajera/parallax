@@ -1,8 +1,8 @@
 /* App styles, ported from the design preview. Everything is scoped to .pp. */
 .pp, .pp[data-theme="dark"] {
-  --f1: rgba(255,255,255,.04); --f2: rgba(255,255,255,.065); --f3: rgba(255,255,255,.095); --f4: rgba(255,255,255,.12); --sunk: rgba(0,0,0,.18);
-  --glass: rgba(11,11,14,.78); --glass2: rgba(20,20,26,.94); --pop: rgba(28,28,35,.92); --cta: #fff; --cta-fg: #0c0c10; --cta-h: #e9e9ef; --shadow: rgba(0,0,0,.55); --star: #f5c451; color-scheme: dark;
-  --bg: #0b0b0e; --side: #0f0f13; --panel: #131318; --panel2: #18181e; --raise: #1d1d24; --hair: var(--f2); --hair2: var(--f3);
+  --f1: rgba(255,255,255,.04); --f2: rgba(255,255,255,.08); --f3: rgba(255,255,255,.13); --f4: rgba(255,255,255,.12); --sunk: rgba(0,0,0,.18);
+  --glass: rgba(0,0,0,.8); --glass2: rgba(10,10,10,.94); --pop: rgba(10,10,10,.96); --cta: #fff; --cta-fg: #000; --cta-h: #e6e6e6; --shadow: rgba(0,0,0,.7); --star: #f5c451; color-scheme: dark;
+  --bg: #000; --side: #000; --panel: #000; --panel2: #0a0a0a; --raise: #161616; --hair: var(--f2); --hair2: var(--f3);
   --text: #ededf2; --muted: #9a9aa8; --dim: #868696; --tok: #9a8aff; --tok-bg: rgba(139,120,255,.14);
   --up: #2fbf7f; --down: #f2555f; --up-bg: rgba(47,191,127,.13); --down-bg: rgba(242,85,95,.13);
   --ease: cubic-bezier(.32,.72,0,1); --out: cubic-bezier(.23,1,.32,1); --spring: cubic-bezier(.34,1.3,.64,1);
