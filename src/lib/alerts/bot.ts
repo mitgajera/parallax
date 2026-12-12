@@ -101,6 +101,7 @@ export interface BotDeps {
   webhookSecret: string;
   siteUrl: string;
   chatLimiter: IpRateLimiter;
+  walletsChanged?: () => void;
   now(): number;
 }
 
@@ -352,6 +353,7 @@ export async function reply(deps: BotDeps, chatId: number, text: string, chatNam
       const value = parseWalletArg(args);
       if (!value.ok) return plain(esc(value.error));
       await setWallet(deps.db, chatId, value.value);
+      deps.walletsChanged?.();
       if (value.value === null) return plain("Wallet removed from Parallax.");
       return plain(walletReply(deps, value.value, await refreshWallet(deps, chatId, value.value)));
     }
@@ -370,6 +372,7 @@ export async function reply(deps: BotDeps, chatId: number, text: string, chatNam
     case "stop": {
       if (args.length === 0) {
         const removed = await deleteChat(deps.db, chatId);
+        if (removed.prefs) deps.walletsChanged?.();
         return plain(removed.prefs || removed.alerts > 0 ? "Deleted everything Parallax kept for this chat, including any wallet." : "Parallax keeps nothing for this chat.");
       }
       const id = args.length === 1 && /^\d{1,15}$/.test(args[0]) ? Number(args[0]) : null;

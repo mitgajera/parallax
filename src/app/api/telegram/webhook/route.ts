@@ -3,6 +3,7 @@ import { CHAT_MESSAGES_PER_MINUTE, handleTelegramWebhook } from "@/lib/alerts/bo
 import { alertsConfig } from "@/lib/alerts/config";
 import { subjectIndex } from "@/lib/alerts/run";
 import { defaultWalletReader } from "@/lib/alerts/wallet";
+import { scheduleWalletSync } from "@/lib/alerts/wallet-sync-after";
 import { sql } from "@/lib/db/client";
 import type { Asset } from "@/lib/domain/types";
 import { createTelegramClient } from "@/lib/sources/telegram";
@@ -27,6 +28,7 @@ export async function POST(request: Request): Promise<Response> {
     webhookSecret: config.webhookSecret,
     siteUrl: config.siteUrl,
     chatLimiter,
+    walletsChanged: scheduleWalletSync,
     now: Date.now,
   });
 }

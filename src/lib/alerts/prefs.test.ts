@@ -261,6 +261,7 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
         followed: ["NVDA", "TSLA"],
         held: ["TSLA"],
         wallet: "9WzD…AWWM",
+        walletVerified: false,
         thresholdBps: 75,
         direction: "both",
         digest: true,
@@ -280,6 +281,17 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
       expect(await (await handleForget(request("DELETE", { scope: "all" }, await privyToken(ALICE)), d)).json()).toEqual({ removed: true });
       expect(await conn`SELECT count(*)::int AS n FROM alert_chats`).toEqual([{ n: 0 }]);
       expect(await status(d, ALICE)).toEqual({ status: "none" });
+    });
+
+    it("asks for a wallet webhook sync after a link or a removal, never after a no-op", async () => {
+      const walletsChanged = vi.fn();
+      const d = deps({ walletsChanged });
+      await link(d, ALICE, CHAT, "@alice_tg");
+      expect(walletsChanged).toHaveBeenCalledTimes(1);
+      await handleForget(request("DELETE", { scope: "all" }, await privyToken(BOB)), d);
+      expect(walletsChanged).toHaveBeenCalledTimes(1);
+      await handleForget(request("DELETE", { scope: "wallet" }, await privyToken(ALICE)), d);
+      expect(walletsChanged).toHaveBeenCalledTimes(2);
     });
 
     it("requires a valid Privy access token on every method", async () => {

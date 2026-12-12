@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Asset } from "@/lib/domain/types";
 import { HttpError } from "@/lib/sources/http";
+import { HeliusError } from "@/lib/sources/helius/http";
 import { QueueFullError } from "@/lib/sources/rate-limit";
 import { createIpRateLimiter } from "@/lib/trade/rate-limit";
 import { indexRegistry } from "./model";
-import { handleHoldings, MAX_LOOKUP_MINTS, type HoldingsDeps } from "./server";
+import { handleHoldings, MAX_LOOKUP_MINTS, readWalletBalances, type HoldingsDeps } from "./server";
 
 const NOW = Date.parse("2026-12-09T15:00:00Z");
 const OWNER = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
@@ -141,5 +142,80 @@ describe("handleHoldings marks", () => {
     expect((await handleHoldings(post({ owner: OWNER, marks: ["bad mint!"] }), d)).status).toBe(400);
     expect((await handleHoldings(post({ owner: OWNER, marks: Array.from({ length: 65 }, () => NVDAX) }), d)).status).toBe(400);
     expect(d.jupiter.getHoldings).not.toHaveBeenCalled();
+  });
+
+  describe("Helius fallback", () => {
+    const heliusBalances = () => ({ balances: new Map([[NVDAX, { mint: NVDAX, amountRaw: 300_000_000n, decimals: 8 }]]), complete: true });
+
+    it("never calls Helius when Jupiter works, and reports Jupiter as the source", async () => {
+      const helius = { getFungibleBalances: vi.fn(async () => heliusBalances()) };
+      const body = await (await handleHoldings(post({ owner: OWNER }), deps({ helius }))).json();
+      expect(body).toMatchObject({ balanceSource: "jupiter", balancesComplete: true, positions: [{ mint: NVDAX, shares: 2 }] });
+      expect(helius.getFungibleBalances).not.toHaveBeenCalled();
+    });
+
+    it("falls back to Helius when Jupiter fails and labels the source", async () => {
+      const helius = { getFungibleBalances: vi.fn(async () => heliusBalances()) };
+      const d = deps({ helius, jupiter: { getHoldings: vi.fn(async () => Promise.reject(new HttpError(500, "/ultra/v1/holdings", "down"))), getTokenInfo: vi.fn(async () => new Map()) } });
+      const response = await handleHoldings(post({ owner: OWNER }), d);
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body).toMatchObject({ balanceSource: "helius", balancesComplete: true, positions: [{ mint: NVDAX, shares: 3, valueUsd: 450 }] });
+      expect(helius.getFungibleBalances).toHaveBeenCalledWith(OWNER);
+    });
+
+    it("applies the snapshot multiplier to Helius raw balances exactly as for Jupiter", async () => {
+      const helius = { getFungibleBalances: vi.fn(async () => heliusBalances()) };
+      const latestSnapshots = vi.fn(async () =>
+        new Map([[NVDAX, { mint: NVDAX, tokenPriceUsd: 150, multiplier: 1.5, gapPct: 0, verdict: "premium" as const, driftReason: null, observedAt: NOW - 1000 }]]),
+      );
+      const failing = { getHoldings: vi.fn(async () => Promise.reject(new HttpError(503, "/ultra/v1/holdings", "down"))), getTokenInfo: vi.fn(async () => new Map()) };
+      const body = await (await handleHoldings(post({ owner: OWNER }), deps({ helius, jupiter: failing, latestSnapshots }))).json();
+      expect(body.positions).toMatchObject([{ mint: NVDAX, shares: 4.5, valueUsd: 675 }]);
+    });
+
+    it("falls back when Jupiter is too slow, and passes an incomplete flag through", async () => {
+      const helius = { getFungibleBalances: vi.fn(async () => ({ ...heliusBalances(), complete: false })) };
+      const slow = { getHoldings: vi.fn(() => new Promise<never>(() => undefined)), getTokenInfo: vi.fn(async () => new Map()) };
+      const result = await readWalletBalances({ jupiter: slow, helius, fallbackAfterMs: 5 }, OWNER);
+      expect(result).toMatchObject({ source: "helius", complete: false });
+      expect(result.balances).toEqual([{ mint: NVDAX, amountRaw: 300_000_000n, decimals: 8 }]);
+    });
+
+    it("does not fall back when our Jupiter budget is spent, and caps Helius fallbacks globally", async () => {
+      const helius = { getFungibleBalances: vi.fn(async () => heliusBalances()) };
+      for (const error of [new QueueFullError(), new HttpError(429, "/ultra/v1/holdings", "slow down")]) {
+        const busy = deps({ helius, jupiter: { getHoldings: vi.fn(async () => Promise.reject(error)), getTokenInfo: vi.fn() } });
+        expect((await handleHoldings(post({ owner: OWNER }), busy)).status).toBe(429);
+      }
+      expect(helius.getFungibleBalances).not.toHaveBeenCalled();
+
+      const down = new HttpError(500, "/ultra/v1/holdings", "down");
+      const jupiter = { getHoldings: vi.fn(async () => Promise.reject(down)), getTokenInfo: vi.fn() };
+      const heliusLimiter = createIpRateLimiter({ capacity: 1, refillPerMinute: 1, now: () => 0 });
+      expect(await readWalletBalances({ jupiter, helius, heliusLimiter }, OWNER)).toMatchObject({ source: "helius" });
+      await expect(readWalletBalances({ jupiter, helius, heliusLimiter }, OWNER)).rejects.toBe(down);
+      expect(helius.getFungibleBalances).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps today's error mapping when both sources fail", async () => {
+      const helius = { getFungibleBalances: vi.fn(async () => Promise.reject(new HeliusError(500, "searchAssets", "returned 500"))) };
+      const down = deps({ helius, jupiter: { getHoldings: vi.fn(async () => Promise.reject(new HttpError(500, "/ultra/v1/holdings", "secret upstream body"))), getTokenInfo: vi.fn() } });
+      const response = await handleHoldings(post({ owner: OWNER }), down);
+      expect(response.status).toBe(502);
+      expect(JSON.stringify(await response.json())).not.toContain("secret");
+      const slow = { getHoldings: vi.fn(() => new Promise<never>(() => undefined)), getTokenInfo: vi.fn() };
+      await expect(readWalletBalances({ jupiter: slow, helius, fallbackAfterMs: 5 }, OWNER)).rejects.toBeInstanceOf(HeliusError);
+    });
+
+    it("without a Helius key behaves as before: no timeout race, Jupiter errors surface unchanged", async () => {
+      for (const helius of [undefined, null]) {
+        const error = new HttpError(500, "/ultra/v1/holdings", "down");
+        const jupiter = { getHoldings: vi.fn(async () => Promise.reject(error)), getTokenInfo: vi.fn() };
+        await expect(readWalletBalances({ jupiter, helius, fallbackAfterMs: 1 }, OWNER)).rejects.toBe(error);
+        const ok = { getHoldings: vi.fn(async () => new Promise<Map<string, { mint: string; amountRaw: bigint; decimals: number }>>((resolve) => setTimeout(() => resolve(new Map()), 20))), getTokenInfo: vi.fn() };
+        expect(await readWalletBalances({ jupiter: ok, helius, fallbackAfterMs: 1 }, OWNER)).toEqual({ balances: [], source: "jupiter", complete: true });
+      }
+    });
   });
 });

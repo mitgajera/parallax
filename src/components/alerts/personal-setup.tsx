@@ -27,6 +27,7 @@ const statusSchema = z.discriminatedUnion("status", [
     followed: z.array(z.string()),
     held: z.array(z.string()),
     wallet: z.string().nullable(),
+    walletVerified: z.boolean().optional(),
     thresholdBps: z.number(),
     direction: z.enum(["discount", "premium", "both"]),
     digest: z.boolean(),
@@ -36,6 +37,7 @@ const statusSchema = z.discriminatedUnion("status", [
   }),
 ]);
 const errorSchema = z.object({ error: z.string() });
+const challengeSchema = z.object({ nonce: z.string(), message: z.string().max(1024) });
 
 export type Status = z.infer<typeof statusSchema>;
 type Linked = Extract<Status, { status: "linked" }>;
@@ -68,6 +70,18 @@ async function call(method: string, body?: unknown, path = "/api/alerts/personal
   if (response.ok) return { ok: true, json };
   const parsed = errorSchema.safeParse(json);
   return { ok: false, message: parsed.success ? parsed.data.error : "Something went wrong. Try again in a minute." };
+}
+
+async function proveWallet(wallet: string, signMessage: ((message: Uint8Array) => Promise<Uint8Array>) | undefined): Promise<string | null> {
+  if (!signMessage) return "This wallet cannot sign messages. Try another wallet.";
+  const challenge = await call("POST", { wallet }, "/api/alerts/personal/wallet/challenge");
+  if (!challenge.ok) return challenge.message;
+  const parsed = challengeSchema.safeParse(challenge.json);
+  if (!parsed.success) return "Unexpected response.";
+  const signature = await signMessage(new TextEncoder().encode(parsed.data.message)).catch(() => null);
+  if (!signature) return "Signing was cancelled.";
+  const result = await call("POST", { nonce: parsed.data.nonce, signature: btoa(String.fromCharCode(...signature)) }, "/api/alerts/personal/wallet/verify");
+  return result.ok ? null : result.message;
 }
 
 export async function fetchPersonalStatus(): Promise<{ ok: true; data: Status } | { ok: false; message: string }> {
@@ -157,7 +171,7 @@ export function PersonalSetup({
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   const { items: watched } = useWatchlist();
-  const { publicKey, connected } = useWallet();
+  const { publicKey, connected, signMessage } = useWallet();
   const connectedAddress = connected && publicKey ? publicKey.toBase58() : null;
   const account = usePersonalAccount();
   const userId = account.userId;
@@ -178,6 +192,7 @@ export function PersonalSetup({
   const [seeded, setSeeded] = useState<string | null>(null);
   const [busy, setBusy] = useState<"wallet" | "all" | null>(null);
   const [forgetError, setForgetError] = useState("");
+  const [verifying, setVerifying] = useState(false);
   const walletRef = useRef<HTMLInputElement>(null);
   const bpsRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLAnchorElement>(null);
@@ -199,6 +214,8 @@ export function PersonalSetup({
   }, [lookupKey]);
   const current = lookup && lookup.key === lookupKey ? lookup.result : null;
   const linked: Linked | null = current?.ok && current.data.status === "linked" ? current.data : null;
+  const connectedShort = connectedAddress ? `${connectedAddress.slice(0, 4)}…${connectedAddress.slice(-4)}` : null;
+  const canVerify = connectedShort !== null && !!linked && (!linked.walletVerified || linked.wallet !== connectedShort);
 
   if (linked && userId && seeded !== userId) {
     const followedIds = linked.followed.map((t) => byTicker.get(t)?.rwaId).filter((id): id is string => !!id);
@@ -322,6 +339,16 @@ export function PersonalSetup({
     setRefresh((n) => n + 1);
   }
 
+  async function verifyWallet() {
+    if (!userId || !connectedAddress) return openWallet();
+    setVerifying(true);
+    setForgetError("");
+    const problem = await proveWallet(connectedAddress, signMessage);
+    setVerifying(false);
+    if (problem) return setForgetError(problem);
+    setRefresh((n) => n + 1);
+  }
+
   async function forget(scope: "wallet" | "all") {
     if (!userId) return;
     setBusy(scope);
@@ -368,6 +395,7 @@ export function PersonalSetup({
                       {linked.wallet && (
                         <>
                           , wallet <span className="mono">{linked.wallet}</span> holds <span className="mono">{linked.held.length}</span>
+                          {linked.walletVerified ? ", verified for trade alerts" : ""}
                         </>
                       )}
                     </span>
@@ -412,6 +440,11 @@ export function PersonalSetup({
               <div className="conn-a">
                 {conn === "linked" && linked && (
                   <>
+                    {canVerify && (
+                      <button type="button" className="chg" disabled={busy !== null || verifying} aria-busy={verifying} onClick={verifyWallet}>
+                        {verifying ? "Check your wallet" : "Verify wallet for trade alerts"}
+                      </button>
+                    )}
                     {linked.wallet && (
                       <button type="button" className="chg" disabled={busy !== null} aria-busy={busy === "wallet"} onClick={() => forget("wallet")}>
                         {busy === "wallet" ? "Removing" : "Remove wallet"}

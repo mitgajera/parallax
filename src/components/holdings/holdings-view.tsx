@@ -283,6 +283,9 @@ function Loaded({ data, mine, onClear, ideas }: { data: HoldingsData; mine: bool
       {data.impostors.length > 0 && <Lookalikes impostors={data.impostors} />}
       {data.impostorCheck === "partial" && <p className="note">Only the first 300 unknown tokens were checked for lookalikes.</p>}
       {data.impostorCheck === "unavailable" && <p className="note">The lookalike check is unavailable right now, so impostors may not be flagged.</p>}
+      {data.balanceSource === "helius" && (
+        <p className="note">{data.balancesComplete ? "Balances read from Helius because Jupiter is unavailable right now." : "Balances read from Helius because Jupiter is unavailable right now. This wallet holds many tokens, so some may be missing."}</p>
+      )}
       {data.positions.length === 0 ? (
         <Start
           title="No tokenized stocks in this wallet"

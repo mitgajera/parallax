@@ -326,3 +326,44 @@ export function priceMessage(
   lines.push(...fallback, "", italic(`${ATTRIBUTION} · Not financial advice`));
   return { text: lines.join("\n"), keyboard: keyboard(row, extra) };
 }
+
+export type TradeVerb = "Bought" | "Sold" | "Received" | "Sent";
+
+export interface WalletTradeLine {
+  verb: TradeVerb;
+  amount: number;
+  shares: number | null;
+  tokenSymbol: string;
+  ticker: string;
+  name: string;
+  issuerName: string;
+  rwaId: string;
+}
+
+export interface WalletTradeInput {
+  wallet: string;
+  at: number;
+  lines: WalletTradeLine[];
+  txUrl: string;
+  assetUrl(rwaId: string): string;
+}
+
+function tokenAmount(value: number): string {
+  return value >= 1 ? value.toLocaleString("en-US", { maximumFractionDigits: 4 }) : value.toLocaleString("en-US", { maximumSignificantDigits: 4 });
+}
+
+export function walletTradeMessage(input: WalletTradeInput): BotMessage {
+  const wallet = `${input.wallet.slice(0, 4)}…${input.wallet.slice(-4)}`;
+  const lines: string[] = [];
+  for (const line of input.lines) {
+    lines.push(
+      `${bold(`${line.verb} ${tokenAmount(line.amount)} ${line.tokenSymbol}`)} · ${esc(line.name)} (${esc(line.ticker)})`,
+      [`Issuer ${esc(line.issuerName)}`, ...(line.shares !== null ? [`≈ ${esc(tokenAmount(line.shares))} shares`] : [])].join(" · "),
+    );
+  }
+  lines.push(`Wallet ${mono(wallet)} · ${esc(timeEt(input.at))}`);
+  const assets = [...new Map(input.lines.map((line) => [line.rwaId, line.ticker])).entries()].slice(0, 3);
+  const { row, lines: fallback } = links([...assets.map(([rwaId, ticker]) => ({ label: `View ${ticker} on Parallax`, url: input.assetUrl(rwaId) })), { label: "Solscan", url: input.txUrl }]);
+  lines.push(...fallback, "", italic("Activity in your linked wallet · Not financial advice. /wallet off stops these."));
+  return { text: lines.join("\n"), keyboard: keyboard(...chunk(row, 2)) };
+}

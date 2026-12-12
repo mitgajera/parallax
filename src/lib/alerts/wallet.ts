@@ -1,4 +1,4 @@
-import { defaultHoldingsDeps } from "@/lib/holdings/server";
+import { defaultHoldingsDeps, readWalletBalances } from "@/lib/holdings/server";
 import { heldRwaIds } from "./personal";
 
 export interface WalletReader {
@@ -8,9 +8,10 @@ export interface WalletReader {
 export function defaultWalletReader(): WalletReader {
   return {
     async heldRwaIds(owner) {
-      const { jupiter, index } = defaultHoldingsDeps();
-      const balances = await jupiter.getHoldings(owner);
-      return heldRwaIds([...balances.values()], (mint) => index.byMint.get(mint)?.asset.rwaId);
+      const deps = defaultHoldingsDeps();
+      const { balances, complete } = await readWalletBalances(deps, owner);
+      if (!complete) throw new Error("Wallet balances are incomplete");
+      return heldRwaIds(balances, (mint) => deps.index.byMint.get(mint)?.asset.rwaId);
     },
   };
 }

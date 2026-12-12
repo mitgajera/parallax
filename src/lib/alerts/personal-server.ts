@@ -24,6 +24,7 @@ import {
   SETUP_TTL_MS,
 } from "./prefs-repo";
 import { MAX_PENDING_ALERTS, MAX_PENDING_PER_CREATOR } from "./server";
+import { applyVerifiedWallet, consumeProof, createProof, NONCE_PATTERN, proofMessage, WALLET_PROOF_TTL_MS, verifyWalletSignature } from "./wallet-proof";
 
 export const PERSONAL_REQUESTS_PER_MINUTE = 20;
 export const CONFIRMS_PER_MINUTE = 10;
@@ -40,6 +41,11 @@ export const setupSchema = z.strictObject({
 
 export const forgetSchema = z.strictObject({ scope: z.enum(["wallet", "all"]) });
 export const confirmSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code the bot sent you") });
+export const walletChallengeSchema = z.strictObject({ wallet: z.string().refine(isWalletAddress, "wallet must be a valid Solana wallet address") });
+export const walletVerifySchema = z.strictObject({
+  nonce: z.string().regex(NONCE_PATTERN, "nonce is invalid"),
+  signature: z.string().regex(/^[A-Za-z0-9+/]{86}==$/, "signature must be a base64 ed25519 signature"),
+});
 
 export interface SetupResponse {
   link: string;
@@ -55,6 +61,7 @@ export type SetupStatus =
       followed: string[];
       held: string[];
       wallet: string | null;
+      walletVerified: boolean;
       thresholdBps: number;
       direction: FollowDirection;
       digest: boolean;
@@ -71,6 +78,7 @@ export interface PersonalDeps {
   confirmLimiter: IpRateLimiter;
   verify: PrivyVerifier | null;
   telegram: TelegramClient | null;
+  walletsChanged?: () => void;
   now(): number;
   token(): string;
 }
@@ -151,6 +159,7 @@ export async function handleSetupStatus(request: Request, deps: PersonalDeps = d
         followed: prefs.followed.map(ticker),
         held: prefs.held.map(ticker),
         wallet: prefs.wallet ? shortAddress(prefs.wallet) : null,
+        walletVerified: prefs.walletVerified,
         thresholdBps: prefs.thresholdBps,
         direction: prefs.direction,
         digest: prefs.digest,
@@ -184,6 +193,7 @@ export async function handleForget(request: Request, deps: PersonalDeps = defaul
   if (!parsed.success) return fail(400, firstIssue(parsed.error));
   try {
     const removed = await forgetByUser(deps.db, auth.user, parsed.data.scope);
+    if (removed) deps.walletsChanged?.();
     return Response.json({ removed }, { headers: NO_STORE });
   } catch (error) {
     console.error("alert forget failed:", { name: error instanceof Error ? error.name : "unknown" });
@@ -234,12 +244,83 @@ export async function handleConfirm(request: Request, deps: PersonalDeps = defau
     case "chat_taken":
       return fail(409, "That Telegram account is already linked to another Parallax account. Send /stop in the bot first.");
     case "linked":
+      deps.walletsChanged?.();
       if (deps.telegram) {
         if (result.movedFrom !== null) await deps.telegram.sendMessage(result.movedFrom, UNLINKED).catch(() => undefined);
         await deps.telegram.sendMessage(result.chatId, linkedMessage(result.setup, deps.companies)).catch(() => undefined);
       }
       return Response.json({ linked: true }, { headers: NO_STORE });
   }
+}
+
+async function readBody(request: Request, maxBytes: number): Promise<{ ok: true; body: unknown } | { ok: false; response: Response }> {
+  try {
+    return { ok: true, body: await readJsonBody(request, maxBytes) };
+  } catch (error) {
+    if (error instanceof BodyError) return { ok: false, response: fail(error.status, error.message) };
+    throw error;
+  }
+}
+
+export async function handleWalletChallenge(request: Request, deps: PersonalDeps = defaultPersonalDeps()): Promise<Response> {
+  if (!deps.config) return fail(503, "Alerts are not available yet");
+  if (!deps.limiter.take(clientIp(request.headers))) return fail(429, "Too many requests, slow down");
+  const auth = await authenticate(request, deps);
+  if (!auth.ok) return auth.response;
+  if (!deps.confirmLimiter.take(auth.user)) return fail(429, "Too many attempts, wait a minute");
+  const read = await readBody(request, 512);
+  if (!read.ok) return read.response;
+  const parsed = walletChallengeSchema.safeParse(read.body);
+  if (!parsed.success) return fail(400, firstIssue(parsed.error));
+  const now = deps.now();
+  const nonce = deps.token();
+  try {
+    const prefs = await getPrefsByUser(deps.db, auth.user);
+    if (!prefs) return fail(409, "Connect Telegram first, then verify your wallet.");
+    const message = proofMessage({
+      domain: new URL(deps.config.siteUrl).host,
+      wallet: parsed.data.wallet,
+      chatId: prefs.chatId,
+      account: auth.user,
+      nonce,
+      issuedAt: now,
+      expiresAt: now + WALLET_PROOF_TTL_MS,
+    });
+    await createProof(deps.db, { privyUserId: auth.user, chatId: prefs.chatId, wallet: parsed.data.wallet, nonce, message, now });
+    return Response.json({ nonce, message, expiresAt: now + WALLET_PROOF_TTL_MS }, { headers: NO_STORE });
+  } catch (error) {
+    console.error("wallet challenge failed:", { name: error instanceof Error ? error.name : "unknown" });
+    return fail(503, "Alerts are unavailable right now");
+  }
+}
+
+export async function handleWalletVerify(request: Request, deps: PersonalDeps = defaultPersonalDeps()): Promise<Response> {
+  if (!deps.config) return fail(503, "Alerts are not available yet");
+  if (!deps.limiter.take(clientIp(request.headers))) return fail(429, "Too many requests, slow down");
+  const auth = await authenticate(request, deps);
+  if (!auth.ok) return auth.response;
+  if (!deps.confirmLimiter.take(auth.user)) return fail(429, "Too many attempts, wait a minute");
+  const read = await readBody(request, 512);
+  if (!read.ok) return read.response;
+  const parsed = walletVerifySchema.safeParse(read.body);
+  if (!parsed.success) return fail(400, firstIssue(parsed.error));
+  const now = deps.now();
+  try {
+    const proof = await consumeProof(deps.db, auth.user, parsed.data.nonce, now);
+    if (!proof) return fail(404, "No wallet check is waiting. Start again.");
+    if (proof.expired) return fail(410, "That wallet check expired. Start again.");
+    if (!verifyWalletSignature(proof.wallet, proof.message, Buffer.from(parsed.data.signature, "base64"))) {
+      return fail(400, "The signature does not match this wallet. Start again.");
+    }
+    if ((await applyVerifiedWallet(deps.db, auth.user, proof.chatId, proof.wallet, now)) === "gone") {
+      return fail(404, "Your Telegram link changed. Start again.");
+    }
+  } catch (error) {
+    console.error("wallet verify failed:", { name: error instanceof Error ? error.name : "unknown" });
+    return fail(503, "Alerts are unavailable right now");
+  }
+  deps.walletsChanged?.();
+  return Response.json({ verified: true }, { headers: NO_STORE });
 }
 
 let shared: PersonalDeps | null = null;

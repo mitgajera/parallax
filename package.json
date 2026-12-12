@@ -15,6 +15,7 @@
     "db:migrate": "node --env-file=.env --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
     "db:migrate:prod": "node --env-file=.env --import tsx scripts/migrate.ts",
     "telegram:webhook": "node --env-file=.env --env-file-if-exists=.env.local --import tsx scripts/telegram-webhook.ts",
+    "helius:webhook": "node --env-file=.env --env-file-if-exists=.env.local --import tsx scripts/helius-webhook.ts",
     "screenshots": "node --import tsx scripts/screenshots.ts"
   },
   "dependencies": {

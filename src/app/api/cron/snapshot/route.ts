@@ -6,6 +6,8 @@ import { setState } from "@/lib/db/repo";
 import { alertsConfig } from "@/lib/alerts/config";
 import { runAlerts, subjectIndex } from "@/lib/alerts/run";
 import { defaultWalletReader } from "@/lib/alerts/wallet";
+import { syncWalletsIfDirty } from "@/lib/alerts/wallet-sync-after";
+import { solanaRpcUrl } from "@/lib/env";
 import { createTelegramClient } from "@/lib/sources/telegram";
 import type { Asset } from "@/lib/domain/types";
 import { isAuthorizedCron } from "@/lib/recorder/auth";
@@ -39,7 +41,7 @@ async function commitOnce(): Promise<void> {
   const signer = parseSignerSecret(process.env.FORECAST_SIGNER_SECRET);
   if (!signer) return;
   try {
-    const deps = { db: sql(), sender: createMemoSender(signer, process.env.SOLANA_RPC_URL || undefined), site: siteUrl() };
+    const deps = { db: sql(), sender: createMemoSender(signer, solanaRpcUrl()), site: siteUrl() };
     const result = await runWeekendCommit(deps, Date.now());
     if (result.status !== "idle") console.info("weekend commit:", result);
     const reconciled = await reconcileCommits(deps, Date.now());
@@ -93,12 +95,18 @@ export async function POST(request: Request): Promise<Response> {
   const started = Date.now();
   if (new URL(request.url).searchParams.get("sync") === "1") {
     try {
-      return Response.json(await recordOnce(started));
+      const summary = await recordOnce(started);
+      await syncWalletsIfDirty();
+      return Response.json(summary);
     } catch {
       return Response.json({ error: "recorder run failed" }, { status: 500 });
     }
   }
 
-  after(() => recordOnce(started).catch(() => undefined));
+  after(() =>
+    recordOnce(started)
+      .catch(() => undefined)
+      .then(syncWalletsIfDirty),
+  );
   return Response.json({ status: "accepted" }, { status: 202 });
 }

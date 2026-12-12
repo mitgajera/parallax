@@ -1,5 +1,6 @@
 import { sql, type Sql } from "@/lib/db/client";
 import type { SessionState } from "@/lib/domain/types";
+import { solanaRpcUrl } from "@/lib/env";
 import { getMarketSessions } from "@/lib/queries/session";
 import {
   buildLoans,
@@ -64,12 +65,12 @@ let inflight: Promise<MarketsSnapshot> | null = null;
 async function readMarkets(now: number): Promise<MarketsSnapshot> {
   if (cached && now - cached.fetchedAt < RADAR_CACHE_MS) return cached;
   if (inflight) return inflight;
-  const readMarket = createKaminoReader({ rpcUrl: process.env.SOLANA_RPC_URL || undefined });
+  const readMarket = createKaminoReader({ rpcUrl: solanaRpcUrl() });
   inflight = Promise.all(
     TOKENIZED_STOCK_MARKETS.map(async (market) => ({
       name: market.name,
       data: await readMarket(market).catch((error: unknown) => {
-        console.error(`radar: reading ${market.name} failed: ${error instanceof Error ? error.message : "unknown error"}`);
+        console.error(`radar: reading ${market.name} failed:`, { name: error instanceof Error ? error.name : "unknown" });
         return null;
       }),
     })),

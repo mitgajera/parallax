@@ -14,6 +14,7 @@ export interface ChatPrefs {
   weekend: boolean;
   wallet: string | null;
   walletCheckedAt: number | null;
+  walletVerified: boolean;
   quiet: QuietHours | null;
   timeZone: string;
   followed: string[];
@@ -33,6 +34,7 @@ interface ChatRecord {
   quiet_end: number | null;
   time_zone: string;
   chat_name: string | null;
+  verified_wallet: string | null;
 }
 
 function quietOf(row: Pick<ChatRecord, "quiet_start" | "quiet_end">): QuietHours | null {
@@ -50,6 +52,7 @@ async function prefsOf(db: Sql, row: ChatRecord): Promise<ChatPrefs> {
     weekend: row.weekend,
     wallet: row.wallet,
     walletCheckedAt: row.wallet_checked_at?.getTime() ?? null,
+    walletVerified: row.verified_wallet !== null && row.verified_wallet === row.wallet,
     quiet: quietOf(row),
     timeZone: row.time_zone,
     followed: follows.filter((f) => f.followed).map((f) => f.rwa_id),
@@ -60,14 +63,14 @@ async function prefsOf(db: Sql, row: ChatRecord): Promise<ChatPrefs> {
 
 export async function getChatPrefs(db: Sql, chatId: number): Promise<ChatPrefs | null> {
   const [row] = await db<ChatRecord[]>`
-    SELECT chat_id, threshold_bps, direction, digest, weekend, wallet, wallet_checked_at, quiet_start, quiet_end, time_zone, chat_name
+    SELECT chat_id, threshold_bps, direction, digest, weekend, wallet, wallet_checked_at, quiet_start, quiet_end, time_zone, chat_name, verified_wallet
     FROM alert_chats WHERE chat_id = ${chatId}`;
   return row ? prefsOf(db, row) : null;
 }
 
 export async function getPrefsByUser(db: Sql, privyUserId: string): Promise<ChatPrefs | null> {
   const [row] = await db<ChatRecord[]>`
-    SELECT chat_id, threshold_bps, direction, digest, weekend, wallet, wallet_checked_at, quiet_start, quiet_end, time_zone, chat_name
+    SELECT chat_id, threshold_bps, direction, digest, weekend, wallet, wallet_checked_at, quiet_start, quiet_end, time_zone, chat_name, verified_wallet
     FROM alert_chats WHERE privy_user_id = ${privyUserId}`;
   return row ? prefsOf(db, row) : null;
 }

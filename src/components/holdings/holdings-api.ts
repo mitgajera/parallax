@@ -54,6 +54,8 @@ export const holdingsResponseSchema = z.object({
     unpricedCount: z.number().int().nonnegative(),
   }),
   impostorCheck: z.enum(["complete", "partial", "unavailable"]),
+  balanceSource: z.enum(["jupiter", "helius"]).default("jupiter"),
+  balancesComplete: z.boolean().default(true),
   marks: z.array(markSchema).default([]),
   observedAt: z.number(),
 });
