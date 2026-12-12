@@ -20,6 +20,7 @@ const MARKS: Record<string, Mark> = {
   AMD: { bg: INK, icon: "amd" },
   GOOGL: { bg: "#ffffff", icon: "google", color: "4285F4" },
   SPCX: { bg: INK, icon: "spacex" },
+  AXP: { bg: "#006FCF", icon: "americanexpress" },
   PLTR: { bg: INK, icon: "palantir" },
   META: { bg: "#ffffff", icon: "meta", color: "0467DF" },
   AMZN: { bg: "#ffffff", src: "https://upload.wikimedia.org/wikipedia/commons/4/4a/Amazon_icon.svg", fit: 0.62 },

@@ -113,7 +113,7 @@ export function GapHero({ latest, preIpo, market }: { latest: TradeToken["latest
       <div className="gh-msg">
         <Glyph name="info" />
         <span>
-          <b>No snapshot yet.</b> No measured gap for this token.
+          <b>No market on Solana yet.</b> No pool prices this token, so there is no gap to measure.
         </span>
       </div>
     );

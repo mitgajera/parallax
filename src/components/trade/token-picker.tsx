@@ -110,7 +110,7 @@ export function TokenPicker({ tokens, current, assetName, preIpo, onPick }: Toke
                 <b>{token.issuerName}</b>
                 <em>
                   {token.symbol}
-                  {token.latest ? <Liquidity token={token} /> : <span className="say"> · No snapshot</span>}
+                  {token.latest ? <Liquidity token={token} /> : <span className="say"> · No market on Solana yet</span>}
                 </em>
               </span>
               <Pill token={token} preIpo={preIpo} />
