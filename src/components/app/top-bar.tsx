@@ -30,6 +30,22 @@ function Priced() {
   );
 }
 
+const ET_CLOCK = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+const ET_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
+
+function EtClock() {
+  const now = useNow(0);
+  if (!now) return <span className="etc" aria-hidden />;
+  const at = new Date(now);
+  return (
+    <time className="etc" dateTime={at.toISOString()} title="New York time (ET), the market clock Parallax follows">
+      <span className="etc-d">{ET_DAY.format(at)}</span>
+      {ET_CLOCK.format(at)}
+      <span className="etc-z">ET</span>
+    </time>
+  );
+}
+
 const noop = () => () => {};
 
 function InfoPopover({ title, children }: { title: string; children: ReactNode }) {
@@ -109,6 +125,7 @@ export function TopBar({ title, crumbs = [], info }: TopBarProps) {
         {info && <InfoPopover title={title}>{info}</InfoPopover>}
       </div>
       <div className="top-r">
+        <EtClock />
         <Priced />
         <div className="theme" role="radiogroup" aria-label="Theme">
           {(["light", "dark"] as const).map((t) => (
