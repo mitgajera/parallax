@@ -4,7 +4,6 @@
 
 **Live:** https://parallax-v1.vercel.app
 
-Built for the Long Tail hackathon (Coingecko API x Superteam), Trading and Financial Markets track.
 
 ---
 
