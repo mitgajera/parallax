@@ -33,7 +33,7 @@ export function Hero({ data }: { data: LandingData }) {
               <HeroClock nextOpenAt={data.market.nextOpenAt} serverNow={data.now} />
             </span>
             <h1 className="in" style={order(1)}>
-              The ultimate terminal <HeroH1Logo marks={marks} />
+              The ultimate <span className="keep">terminal <HeroH1Logo marks={marks} /></span>
               <br />
               <span className="tw">
                 for stocks on Solana.
