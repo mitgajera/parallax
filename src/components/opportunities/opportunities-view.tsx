@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, useState } from "react";
-import { compactUsd, dur, pct, isUp } from "@/components/app/fmt";
+import { compactUsd, dur, pct, isUp, usd } from "@/components/app/fmt";
 import { IssuerLogo, Logo } from "@/components/app/logo";
 import { isOpenAt } from "@/components/app/market-card";
 import { usePageShortcuts } from "@/components/app/page-keys";
@@ -40,6 +40,11 @@ function AlertLink() {
   );
 }
 
+function ago(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  return seconds < 60 ? `${seconds}s ago` : `${Math.round(seconds / 60)}m ago`;
+}
+
 function Waterfall({ row }: { row: LadderRow }) {
   const segments = waterfallSegments(row);
   const scale = waterfallScale(segments);
@@ -49,6 +54,7 @@ function Waterfall({ row }: { row: LadderRow }) {
         const box = segmentBox(segment, scale);
         const cls = segment.key === "gross" ? "g" : segment.key === "entry" ? "c1" : segment.key === "exit" ? "c2" : "n";
         const negative = segment.key === "net" && segment.valuePct < 0;
+        const tone = segment.kind === "cost" ? "dn" : segment.kind === "net" ? (negative ? "dn" : "upv") : "";
         return (
           <li key={segment.key} className={segment.key === "net" ? "n" : undefined}>
             <span>{segment.label}</span>
@@ -65,7 +71,7 @@ function Waterfall({ row }: { row: LadderRow }) {
                 }
               />
             </span>
-            <em className="mono">{segment.kind === "cost" ? cost(segment.valuePct) : pct(segment.valuePct)}</em>
+            <em className={`mono ${tone}`}>{segment.kind === "cost" ? cost(segment.valuePct) : pct(segment.valuePct)}</em>
           </li>
         );
       })}
@@ -81,6 +87,7 @@ function OpportunityRow({
   image,
   expanded,
   onToggle,
+  now,
 }: {
   opportunity: Opportunity;
   row: LadderRow;
@@ -89,6 +96,7 @@ function OpportunityRow({
   image: string | null;
   expanded: boolean;
   onToggle: () => void;
+  now: number;
 }) {
   const ladder = sortedLadder(o.ladder);
   const detailId = `det-${o.mint}`;
@@ -154,12 +162,30 @@ function OpportunityRow({
         <div className="det-in">
           <div className="det-g">
             <div>{expanded && <Waterfall row={row} />}</div>
-            <div className="ladder" aria-label="Net edge by size">
-              {ladder.map((r) => (
-                <span key={r.sizeUsd} className={r.netPct >= MIN_ACTIONABLE_NET_PCT ? "up" : r.netPct < 0 ? "down" : ""}>
-                  {compactUsd(r.sizeUsd)} {pct(r.netPct)}
-                </span>
-              ))}
+            <div className="det-side">
+              <div className="det-h">Net edge by trade size</div>
+              <div className="ladder" aria-label="Net edge by size">
+                {ladder.map((r) => (
+                  <span key={r.sizeUsd} className={`${r.netPct >= MIN_ACTIONABLE_NET_PCT ? "up" : r.netPct < 0 ? "down" : ""}${r.sizeUsd === size ? " on" : ""}`}>
+                    <small>{compactUsd(r.sizeUsd)}</small>
+                    <b>{pct(r.netPct)}</b>
+                  </span>
+                ))}
+              </div>
+              <dl className="det-px">
+                <div>
+                  <dt>Real share</dt>
+                  <dd className="mono">{usd(o.referencePrice)}</dd>
+                </div>
+                <div>
+                  <dt>Token mid</dt>
+                  <dd className="mono">{usd(o.tokenMidUsd)}</dd>
+                </div>
+                <div>
+                  <dt>Quoted</dt>
+                  <dd className="mono">{ago(now - o.computedAt)}</dd>
+                </div>
+              </dl>
             </div>
           </div>
         </div>
@@ -387,6 +413,7 @@ export function OpportunitiesView({
                     image={images[o.mint] ?? null}
                     expanded={expanded.has(o.mint)}
                     onToggle={() => toggle(o.mint)}
+                    now={now}
                   />
                 ))
               : empty}
