@@ -37,8 +37,8 @@ function input(overrides: Partial<Parameters<typeof classifyGap>[0]> = {}) {
 }
 
 describe("classifyGap", () => {
-  it("exports 10 minute default freshness limits", () => {
-    expect(DEFAULT_MAX_REFERENCE_AGE_MS).toBe(600_000);
+  it("exports a 3 minute reference limit and a 10 minute token limit", () => {
+    expect(DEFAULT_MAX_REFERENCE_AGE_MS).toBe(180_000);
     expect(DEFAULT_MAX_TOKEN_AGE_MS).toBe(600_000);
   });
 
@@ -145,12 +145,12 @@ describe("classifyGap", () => {
 
   it("treats a quote exactly at the max age as fresh and one millisecond older as stale", () => {
     const atLimit = classifyGap(
-      input({ tokenObservedAt: NOW - 600_000, reference: { ...reference, observedAt: NOW - 600_000 } }),
+      input({ tokenObservedAt: NOW - 600_000, reference: { ...reference, observedAt: NOW - 180_000 } }),
     );
     expect(atLimit.kind).toBe("premium");
     const tokenOver = classifyGap(input({ tokenObservedAt: NOW - 600_001 }));
     expect(tokenOver.kind).toBe("drift");
-    const refOver = classifyGap(input({ reference: { ...reference, observedAt: NOW - 600_001 } }));
+    const refOver = classifyGap(input({ reference: { ...reference, observedAt: NOW - 180_001 } }));
     expect(refOver.kind).toBe("drift");
   });
 

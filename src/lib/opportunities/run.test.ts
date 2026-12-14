@@ -48,7 +48,7 @@ function snapshot(mint: string, rwaId: string, symbol: string, overrides: Partia
     stockRefPrice: null,
     referenceSymbol: symbol,
     referencePrice: 100,
-    referenceObservedAt: OPEN - 90_000,
+    referenceObservedAt: OPEN - 30_000,
     referenceSource: "finnhub",
     session: "open",
     closedReason: null,
@@ -132,7 +132,7 @@ describe.runIf(db)("runEdges (requires local Postgres: pnpm db:up)", { timeout: 
       side: "buy_token",
       referenceSymbol: "NVDA",
       referencePrice: 100,
-      referenceObservedAt: OPEN - 90_000,
+      referenceObservedAt: OPEN - 30_000,
       maxSizeUsd: 1_000,
       routers: ["jupiterz", "metis"],
     });

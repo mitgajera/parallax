@@ -7,6 +7,8 @@ import { earningsSchema, marketHolidaySchema, marketStatusSchema, profileSchema,
 
 export const FINNHUB_BASE_URL = "https://finnhub.io/api/v1";
 export const FINNHUB_MIN_INTERVAL_MS = 1100;
+// The recorder spends its per-minute allowance in a short burst and enforces the 60-a-minute cap itself.
+export const FINNHUB_BURST_INTERVAL_MS = 250;
 
 export type EarningsTiming = "bmo" | "amc" | "dmh";
 
@@ -44,6 +46,8 @@ export interface FinnhubClientOptions {
   apiKey: string;
   fetchImpl?: typeof fetch;
   rateLimiter?: RateLimiter;
+  quoteTimeoutMs?: number;
+  quoteRetries?: number;
 }
 
 const SYMBOL_PATTERN = /^[A-Za-z0-9.\-:]{1,20}$/;
@@ -88,18 +92,18 @@ export function toHolidays(data: z.infer<typeof marketHolidaySchema>["data"]): M
 }
 
 export function createFinnhubClient(options: FinnhubClientOptions): FinnhubClient {
-  const { apiKey, fetchImpl, rateLimiter = createRateLimiter(FINNHUB_MIN_INTERVAL_MS) } = options;
+  const { apiKey, fetchImpl, rateLimiter = createRateLimiter(FINNHUB_MIN_INTERVAL_MS), quoteTimeoutMs, quoteRetries } = options;
   if (!apiKey) throw new Error("Finnhub API key is required");
 
-  function get<S extends z.ZodType>(path: string, params: Record<string, string>, schema: S): Promise<z.infer<S>> {
+  function get<S extends z.ZodType>(path: string, params: Record<string, string>, schema: S, limits: { timeoutMs?: number; retries?: number } = {}): Promise<z.infer<S>> {
     const url = `${FINNHUB_BASE_URL}${path}?${new URLSearchParams(params).toString()}`;
-    return rateLimiter.schedule(() => fetchJson(url, { schema, fetchImpl, headers: { "X-Finnhub-Token": apiKey } }));
+    return rateLimiter.schedule(() => fetchJson(url, { schema, fetchImpl, headers: { "X-Finnhub-Token": apiKey }, ...limits }));
   }
 
   return {
     async getQuote(symbol) {
       assertSymbol(symbol);
-      const quote = await get("/quote", { symbol }, quoteSchema);
+      const quote = await get("/quote", { symbol }, quoteSchema, { timeoutMs: quoteTimeoutMs, retries: quoteRetries });
       if (!(quote.c > 0) || !(quote.t > 0)) return null;
       return {
         symbol,
@@ -151,6 +155,6 @@ export function createFinnhubClient(options: FinnhubClientOptions): FinnhubClien
 let shared: FinnhubClient | null = null;
 
 export function finnhubClient(): FinnhubClient {
-  shared ??= createFinnhubClient({ apiKey: serverEnv().FINNHUB_API_KEY });
+  shared ??= createFinnhubClient({ apiKey: serverEnv().FINNHUB_API_KEY, rateLimiter: createRateLimiter(FINNHUB_BURST_INTERVAL_MS), quoteTimeoutMs: 4_000, quoteRetries: 0 });
   return shared;
 }

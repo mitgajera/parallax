@@ -1,6 +1,6 @@
 import type { DriftReason, GapVerdict, ReferenceQuote, SessionState } from "@/lib/domain/types";
 
-export const DEFAULT_MAX_REFERENCE_AGE_MS = 10 * 60 * 1000;
+export const DEFAULT_MAX_REFERENCE_AGE_MS = 3 * 60 * 1000;
 export const DEFAULT_MAX_FOREIGN_REFERENCE_AGE_MS = 4 * 24 * 60 * 60 * 1000;
 export const DEFAULT_MAX_TOKEN_AGE_MS = 10 * 60 * 1000;
 export const MAX_CLOCK_SKEW_MS = 60 * 1000;

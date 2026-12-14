@@ -59,6 +59,13 @@ describe("finnhub client", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("makes one attempt per quote when retries are off, so every request can be counted", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("busy", { status: 503 }));
+    const client = createFinnhubClient({ apiKey: TEST_KEY, fetchImpl, rateLimiter: immediate, quoteRetries: 0 });
+    await expect(client.getQuote("NVDA")).rejects.toThrow("503");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects a malformed quote", async () => {
     const { client } = clientReturning({ c: "156.67", t: 1 });
     await expect(client.getQuote("NVDA")).rejects.toThrow(/Unexpected response shape/);

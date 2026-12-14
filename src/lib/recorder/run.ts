@@ -19,6 +19,7 @@ import type { CoinGeckoClient } from "@/lib/sources/coingecko/client";
 import { metalReferences } from "@/lib/sources/coingecko/rates";
 import type { FinnhubClient } from "@/lib/sources/finnhub/client";
 import type { JupiterClient } from "@/lib/sources/jupiter/client";
+import { HttpError } from "@/lib/sources/http";
 import { createMintScaleReader, type MintScaleReader } from "./mint-scale";
 import { fillFromCoinGecko } from "./onchain-fallback";
 import { isLiquid, needsRefresh, recentlyMissed, selectForRun, trackedTokens, type PriceChange } from "./plan";
@@ -29,8 +30,14 @@ export { equityReferenceOf, foreignReferenceOf, metalReferenceOf } from "./snaps
 export const LEASE_NAME = "recorder";
 export const LEASE_TTL_MS = 120_000;
 export const HOLIDAYS_REFRESH_MS = 12 * 60 * 60 * 1000;
-export const METALS_REFRESH_MS = 4 * 60 * 1000;
-export const DEFAULT_MAX_REFERENCE_FETCHES = 25;
+export const METALS_REFRESH_MS = 55 * 1000;
+export const DEFAULT_MAX_REFERENCE_FETCHES = 55;
+export const MAX_LIQUID_REFERENCE_FETCHES = 46;
+// Measured from the start of the run: the last quote starts by 30s and times out by 34s, well inside the 60s cron limit.
+export const QUOTE_DEADLINE_MS = 30_000;
+// Finnhub's free plan allows 60 calls a minute per key; the rest is headroom for the holiday calendar and clock drift.
+export const FINNHUB_QUOTES_PER_MINUTE = 55;
+export const FINNHUB_CALLS_KEY = "finnhub_calls";
 
 export interface RecorderDeps {
   db: Sql;
@@ -41,6 +48,7 @@ export interface RecorderDeps {
   mintScales?: MintScaleReader;
   holder: string;
   maxReferenceFetches?: number;
+  clock?: () => number;
   maxOnchainPriceRequests?: number;
 }
 
@@ -90,6 +98,8 @@ async function loadHolidays(deps: RecorderDeps, now: number): Promise<MarketHoli
 
 export async function runRecorder(deps: RecorderDeps, now: number): Promise<RecorderResult> {
   const { db } = deps;
+  const clock = deps.clock ?? Date.now;
+  const runStartedAt = clock();
   if (!(await acquireLease(db, LEASE_NAME, deps.holder, LEASE_TTL_MS, now))) return { status: "locked" };
 
   try {
@@ -140,24 +150,17 @@ export async function runRecorder(deps: RecorderDeps, now: number): Promise<Reco
       priced.filter(({ token }) => isLiquid(liquidity, token.mint)).map(({ asset }) => asset.referenceSymbol),
     );
     const equityOpen = sessionFor("stock", now, holidays).session === "open";
-    const toFetch = equitySymbols
+    const due = equitySymbols
       .filter((symbol) => !recentlyMissed(misses, symbol, now))
       .filter((symbol) => needsRefresh(stored.get(symbol), now, equityOpen, liquidSymbols.has(symbol)))
-      .sort((a, b) => Number(liquidSymbols.has(b)) - Number(liquidSymbols.has(a)))
-      .slice(0, deps.maxReferenceFetches ?? DEFAULT_MAX_REFERENCE_FETCHES);
+      .sort((a, b) => (stored.get(a)?.fetchedAt ?? 0) - (stored.get(b)?.fetchedAt ?? 0));
+    const toFetch = [
+      ...due.filter((symbol) => liquidSymbols.has(symbol)).slice(0, MAX_LIQUID_REFERENCE_FETCHES),
+      ...due.filter((symbol) => !liquidSymbols.has(symbol)),
+    ].slice(0, deps.maxReferenceFetches ?? DEFAULT_MAX_REFERENCE_FETCHES);
 
     const fetched: StoredReference[] = [];
     let referenceErrors = 0;
-    for (const symbol of toFetch) {
-      try {
-        const quote = await deps.finnhub.getQuote(symbol);
-        if (quote) fetched.push({ ...quote, fetchedAt: now });
-        else misses[symbol] = now;
-      } catch {
-        referenceErrors++;
-        break;
-      }
-    }
 
     if (metalSymbols.some((symbol) => !stored.has(symbol) || now - stored.get(symbol)!.fetchedAt >= METALS_REFRESH_MS)) {
       try {
@@ -166,6 +169,37 @@ export async function runRecorder(deps: RecorderDeps, now: number): Promise<Reco
       } catch {
         referenceErrors++;
       }
+    }
+
+    // Each logged entry is one Finnhub request (quotes never retry), stamped when it finished, so no 60 second window exceeds the cap.
+    const calls = ((await getState<number[]>(db, FINNHUB_CALLS_KEY)) ?? []).filter((at) => clock() - at < 60_000).sort((x, y) => x - y);
+    const pastDeadline = (extraMs = 0) => clock() + extraMs - runStartedAt > QUOTE_DEADLINE_MS;
+    try {
+      for (const symbol of toFetch) {
+        while (calls.length > 0 && clock() - calls[0] >= 60_000) calls.shift();
+        if (calls.length >= FINNHUB_QUOTES_PER_MINUTE) {
+          const waitMs = 60_000 - (clock() - calls[0]) + 25;
+          if (pastDeadline(waitMs)) break;
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
+          calls.shift();
+        }
+        if (pastDeadline()) break;
+        let rateLimited = false;
+        try {
+          const quote = await deps.finnhub.getQuote(symbol);
+          if (quote) fetched.push({ ...quote, fetchedAt: now });
+          else misses[symbol] = now;
+        } catch (error) {
+          referenceErrors++;
+          rateLimited = error instanceof HttpError && error.status === 429;
+        } finally {
+          calls.push(clock());
+        }
+        if (rateLimited) break;
+        if (calls.length % 10 === 0) await setState(db, FINNHUB_CALLS_KEY, calls);
+      }
+    } finally {
+      await setState(db, FINNHUB_CALLS_KEY, calls);
     }
 
     await upsertReferences(db, fetched);

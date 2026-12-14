@@ -4,7 +4,7 @@ import type { StoredReference } from "@/lib/db/repo";
 export const LIQUID_THRESHOLD_USD = 25_000;
 export const LIQUID_SLICES = 1;
 export const ILLIQUID_SLICES = 60;
-export const OPEN_LIQUID_REFRESH_MS = 4 * 60 * 1000;
+export const OPEN_LIQUID_REFRESH_MS = 55 * 1000;
 export const OPEN_ILLIQUID_REFRESH_MS = 30 * 60 * 1000;
 export const CLOSED_REFRESH_MS = 60 * 60 * 1000;
 export const REFERENCE_MISS_TTL_MS = 24 * 60 * 60 * 1000;

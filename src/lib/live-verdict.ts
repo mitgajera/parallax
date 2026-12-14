@@ -1,6 +1,6 @@
 import type { AssetClass, DriftReason, MarketSession } from "@/lib/domain/types";
 
-export const LIVE_MAX_AGE_MS = 15 * 60 * 1000;
+export const LIVE_MAX_AGE_MS = 5 * 60 * 1000;
 
 const CLOSED_REASON: Record<Exclude<MarketSession, "open">, DriftReason> = {
   pre: "pre_market",

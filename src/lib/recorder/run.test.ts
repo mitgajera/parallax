@@ -2,10 +2,11 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { acquireLease, getState, setState } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset, ReferenceQuote } from "@/lib/domain/types";
+import { HttpError } from "@/lib/sources/http";
 import type { PriceResult } from "@/lib/sources/jupiter/client";
 import { DEFAULT_MAX_REFERENCE_AGE_MS } from "@/lib/pricing/gap";
 import { LIQUID_SLICES } from "./plan";
-import { foreignReferenceOf, LEASE_NAME, METALS_REFRESH_MS, runRecorder, type RecorderDeps } from "./run";
+import { FINNHUB_CALLS_KEY, FINNHUB_QUOTES_PER_MINUTE, foreignReferenceOf, LEASE_NAME, METALS_REFRESH_MS, runRecorder, type RecorderDeps } from "./run";
 
 const db = await connectTestDb("test_recorder");
 
@@ -190,6 +191,27 @@ describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeou
     expect(vi.mocked(d.finnhub.getQuote).mock.calls.length).toBeLessThanOrEqual(2);
   });
 
+  it("never makes more than the Finnhub per-minute allowance, counting calls from earlier runs", async () => {
+    const wall = 1_000_000;
+    const full = Array.from({ length: FINNHUB_QUOTES_PER_MINUTE }, (_, i) => wall - 10_000 + i);
+    await setState(conn, FINNHUB_CALLS_KEY, full);
+    await setState(conn, "liquidity", { [NVDAX]: 2_900_000 });
+    const blocked = deps({ clock: () => wall });
+    clock = OPEN;
+    await runRecorder(blocked, OPEN);
+    expect(blocked.finnhub.getQuote).not.toHaveBeenCalled();
+    expect(await getState<number[]>(conn, FINNHUB_CALLS_KEY)).toEqual(full);
+
+    await setState(conn, FINNHUB_CALLS_KEY, [...full.slice(1), wall - 60_000]);
+    const oneLeft = deps({ clock: () => wall });
+    await runRecorder(oneLeft, OPEN);
+    expect(oneLeft.finnhub.getQuote).toHaveBeenCalledTimes(1);
+    const stored = (await getState<number[]>(conn, FINNHUB_CALLS_KEY))!;
+    expect(stored).toHaveLength(FINNHUB_QUOTES_PER_MINUTE);
+    expect(stored).not.toContain(wall - 60_000);
+    expect(stored.at(-1)).toBe(wall);
+  });
+
   it("remembers symbols with no quote and does not retry them every run", async () => {
     const d = deps({
       finnhub: { getHolidays: vi.fn(async () => []), getQuote: vi.fn(async () => null) },
@@ -197,6 +219,32 @@ describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeou
     await runAll(d, OPEN, 120);
     expect(vi.mocked(d.finnhub.getQuote).mock.calls.length).toBe(1);
     expect(Object.keys((await getState<Record<string, number>>(conn, "reference_misses")) ?? {})).toEqual(["NVDA"]);
+  });
+
+  it("keeps fetching after one failed quote but stops at a rate-limit response", async () => {
+    const AAPLX = "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp";
+    const apple: Asset = { rwaId: "apple", name: "Apple", ticker: "AAPL", assetClass: "stock", referenceSymbol: "AAPL", tokens: [{ coinId: "apple-xstock", symbol: "AAPLX", issuerId: "xstocks-ecosystem", issuerName: "xStocks", mint: AAPLX }] };
+    await setState(conn, "liquidity", { [NVDAX]: 2_900_000, [AAPLX]: 2_900_000 });
+    const jupiter = { getPrices: vi.fn(async (mints: string[], now: number) => new Map(mints.filter((m) => m === NVDAX || m === AAPLX).map((m) => [m, priceResult(m, 150, 2_900_000, now)]))) };
+    const quote = (symbol: string): ReferenceQuote => ({ symbol, price: 151, open: null, previousClose: null, observedAt: OPEN - 10_000, source: "finnhub" });
+
+    const flaky = vi.fn(async (symbol: string) => {
+      if (flaky.mock.calls.length === 1) throw new Error("network");
+      return quote(symbol);
+    });
+    clock = OPEN;
+    const first = await runRecorder(deps({ registry: [...registry, apple], jupiter, finnhub: { getHolidays: vi.fn(async () => []), getQuote: flaky } }), OPEN);
+    expect(flaky).toHaveBeenCalledTimes(2);
+    expect(first).toMatchObject({ status: "ok", referenceErrors: 1, referencesFetched: 1 });
+
+    await resetTables(conn);
+    await setState(conn, "liquidity", { [NVDAX]: 2_900_000, [AAPLX]: 2_900_000 });
+    const limited = vi.fn(async () => {
+      throw new HttpError(429, "finnhub.io/api/v1/quote", "Request returned 429");
+    });
+    await runRecorder(deps({ registry: [...registry, apple], jupiter, finnhub: { getHolidays: vi.fn(async () => []), getQuote: limited } }), OPEN);
+    expect(limited).toHaveBeenCalledTimes(1);
+    expect(await getState<number[]>(conn, FINNHUB_CALLS_KEY)).toHaveLength(1);
   });
 
   it("keeps recording when Finnhub fails, without a verdict for that asset", async () => {
