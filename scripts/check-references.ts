@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import registry from "@/data/registry.json";
@@ -26,10 +26,17 @@ const finnhub = createFinnhubClient({ apiKey: serverEnv().FINNHUB_API_KEY, rateL
 
 async function main() {
   const assets = (registry as Asset[]).filter((asset) => asset.assetClass !== "commodity" && isUsEquitySymbol(asset.referenceSymbol));
+  const fresh = process.argv.includes("--fresh");
+  const previous: Record<string, Check> = !fresh && existsSync(outputPath) ? JSON.parse(readFileSync(outputPath, "utf8")) : {};
   const checks: Record<string, Check> = {};
   let done = 0;
   for (const asset of assets) {
     const symbol = asset.referenceSymbol!;
+    const known = previous[asset.rwaId];
+    if (known && known.symbol === symbol && known.name === asset.name && known.assetClass === asset.assetClass && known.status !== "error") {
+      checks[asset.rwaId] = known;
+      continue;
+    }
     let check: Check;
     try {
       const profile = await finnhub.getProfile(symbol);

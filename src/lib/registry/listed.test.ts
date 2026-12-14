@@ -10,11 +10,12 @@ describe("listedAsOf", () => {
     expect(listedAsOf("nvidia")).toBeNull();
   });
 
-  it("only overrides assets that exist and keeps their reference null", () => {
-    for (const rwaId of Object.keys(overrides)) {
+  it("only overrides assets that exist and applies each override to the registry", () => {
+    for (const [rwaId, override] of Object.entries(overrides as Record<string, { referenceSymbol: string | null; listedAs?: string }>)) {
       const asset = (registry as Array<{ rwaId: string; referenceSymbol: string | null }>).find((a) => a.rwaId === rwaId);
       expect(asset, rwaId).toBeDefined();
-      expect(asset?.referenceSymbol).toBeNull();
+      expect(asset?.referenceSymbol, rwaId).toBe(override.referenceSymbol);
+      if (override.listedAs) expect(override.referenceSymbol, rwaId).toBeNull();
     }
   });
 });

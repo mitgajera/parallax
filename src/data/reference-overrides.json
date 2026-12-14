@@ -8,5 +8,9 @@
     "referenceSymbol": null,
     "listedAs": "SPCX",
     "reason": "SpaceX listed on Nasdaq as SPCX on 12 Jun 2026. The pre-IPO tokens do not represent one share each and no ratio is published, so no gap is computed."
+  },
+  "sitc-international": {
+    "referenceSymbol": "1308.HK",
+    "reason": "The token is SITC International, listed in Hong Kong as 1308.HK. The US ticker SITC belongs to SITE Centers, a different company."
   }
 }

@@ -1,0 +1,26 @@
+{
+  "helius-medical-technologies": {
+    "symbol": "HSDT",
+    "reason": "Helius Medical Technologies renamed itself Solana Company and kept the HSDT ticker, so the Finnhub name differs but the listing is the same."
+  },
+  "ibm": {
+    "symbol": "IBM",
+    "reason": "IBM is the abbreviation of International Business Machines Corporation."
+  },
+  "brookfield-renewable-corporation": {
+    "symbol": "BEPC",
+    "reason": "BEPC is listed only by Brookfield Renewable Corporation; Finnhub shows a legal-entity name and the quote of 33.61 sits in its normal range."
+  },
+  "kraq": {
+    "symbol": "KRAQ",
+    "reason": "KRAQ is the KRAKacquisition SPAC; Jupiter stock data for the token also reports 10.07, matching the Finnhub quote."
+  },
+  "spacex": {
+    "symbol": "SPCX",
+    "reason": "SpaceX trades as Space Exploration Technologies Corp; token prices of 144.4 to 144.8 match the SPCX quote of 144.76."
+  },
+  "ups": {
+    "symbol": "UPS",
+    "reason": "UPS is the abbreviation of United Parcel Service; the token price of 110.18 matches the quote of 109.63."
+  }
+}
