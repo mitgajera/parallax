@@ -54,6 +54,35 @@ const SHORTCUTS = [
   ["S", "Sell side"],
 ] as const;
 
+const STICKY_MIN_TOP_PX = 88;
+const STICKY_BOTTOM_GAP_PX = 16;
+
+// Keeps the ticket centred in the viewport while the side column scrolls. A ticket taller than the space below the
+// header gets a negative top instead, so its bottom (the submit button) stays reachable.
+function useCenteredSticky() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const place = () => {
+      const room = window.innerHeight;
+      const height = el.offsetHeight;
+      const centred = (room - height) / 2;
+      const top = height + STICKY_MIN_TOP_PX + STICKY_BOTTOM_GAP_PX > room ? room - height - STICKY_BOTTOM_GAP_PX : Math.max(STICKY_MIN_TOP_PX, centred);
+      el.style.setProperty("--stk", `${Math.round(top)}px`);
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, []);
+  return ref;
+}
+
 export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, assetName, preIpo, rwaId, eligibility, market }: TradeTicketProps) {
   const router = useRouter();
   const [side, setSide] = useState<TradeSide>(defaults.side);
@@ -68,6 +97,7 @@ export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, asse
   const seg = useRef<HTMLDivElement>(null);
   const ind = useRef<HTMLSpanElement>(null);
   const sizeRef = useRef<HTMLInputElement>(null);
+  const ticketRef = useCenteredSticky();
   const sizeId = useId();
   const sizeHelpId = useId();
   const sizeErrorId = useId();
@@ -216,7 +246,7 @@ export function TradeTicket({ mint, tokenSymbol, defaults, tokens, current, asse
 
   return (
     <div className="tg">
-      <section className={`panel sw${paperMode ? " paper" : ""}`} aria-label="Trade ticket">
+      <section ref={ticketRef} className={`panel sw${paperMode ? " paper" : ""}`} aria-label="Trade ticket">
         <div className="sw-top">
           <div className="seg sides" ref={seg} role="group" aria-label="Side">
             <span className="ind" ref={ind} />

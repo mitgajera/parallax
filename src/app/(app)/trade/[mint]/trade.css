@@ -269,6 +269,10 @@
 .pp .td .pl small { font-size: 11px; color: var(--dim); }
 .pp .td .pl .r { text-align: right; }
 
+@container (min-width: 701px) {
+  .pp .td .tg > .sw { position: sticky; top: var(--stk, 88px); }
+}
+
 /* Responsive */
 @container (max-width: 700px) {
   .pp .td .tg { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin-inline: auto; }
