@@ -30,10 +30,10 @@ export function FinalCta({ data }: { data: LandingData }) {
           </div>
           <div className="fstats">
             <span>
-              <b>{data.companies}</b> companies
+              <b>{data.companies.toLocaleString("en-US")}</b> companies
             </span>
             <span>
-              <b>{data.tokens}</b> tokens
+              <b>{data.tokens.toLocaleString("en-US")}</b> tokens
             </span>
             <span>
               <b>{data.issuers.length}</b> issuers

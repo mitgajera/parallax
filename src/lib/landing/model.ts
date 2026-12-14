@@ -53,7 +53,10 @@ export function liquidRows(rows: readonly BoardRow[]): LandingRow[] {
 }
 
 export function widestGaps(rows: readonly LandingRow[], limit: number): LandingRow[] {
-  return [...rows].sort((a, b) => Math.abs(b.gapPct) - Math.abs(a.gapPct) || b.liquidityUsd - a.liquidityUsd).slice(0, limit);
+  // Tradable gaps lead, so a stale token never tops the list while the market is open.
+  return [...rows]
+    .sort((a, b) => Number(b.tradable) - Number(a.tradable) || Math.abs(b.gapPct) - Math.abs(a.gapPct) || b.liquidityUsd - a.liquidityUsd)
+    .slice(0, limit);
 }
 
 export function sparkChangePct(points: readonly SparkPoint[]): number | null {

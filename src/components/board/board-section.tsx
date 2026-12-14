@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { IssuerLogo, Logo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
 import { pct, isUp } from "@/components/app/fmt";
-import registry from "@/data/registry.json";
+import { REGISTRY_COMPANIES, REGISTRY_ISSUERS, REGISTRY_TOKENS } from "@/lib/registry/stats";
 import { sql } from "@/lib/db/client";
 import type { SessionState } from "@/lib/domain/types";
 import type { BoardRow } from "@/lib/queries/board";
@@ -254,6 +254,3 @@ function historyFor(group: AssetGroup, loaded: Record<string, PackedSeries>): Pa
   return filled(longest) >= 3 ? longest : null;
 }
 
-const REGISTRY_COMPANIES = registry.length;
-const REGISTRY_TOKENS = registry.reduce((sum, asset) => sum + asset.tokens.length, 0);
-const REGISTRY_ISSUERS = new Set(registry.flatMap((asset) => asset.tokens.map((token) => token.issuerName))).size;

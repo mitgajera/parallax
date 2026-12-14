@@ -66,6 +66,14 @@ describe("widestGaps", () => {
     ]);
     expect(widestGaps(rows, 3).map((entry) => entry.ticker)).toEqual(["UP", "DOWN", "MID"]);
   });
+
+  it("puts tradable gaps ahead of wider drift gaps", () => {
+    const rows = liquidRows([
+      row({ ticker: "STALE", gapPct: -5, session: "open", verdict: "drift", driftReason: "stale_token" }),
+      row({ ticker: "LIVE", gapPct: 1, session: "open", verdict: "premium" }),
+    ]);
+    expect(widestGaps(rows, 2).map((entry) => entry.ticker)).toEqual(["LIVE", "STALE"]);
+  });
 });
 
 describe("sparkChangePct", () => {

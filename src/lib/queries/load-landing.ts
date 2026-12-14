@@ -1,4 +1,5 @@
 import { sql, type Sql } from "@/lib/db/client";
+import { REGISTRY_COMPANIES, REGISTRY_ISSUER_NAMES, REGISTRY_TOKENS } from "@/lib/registry/stats";
 import { HERO_PICKS, type LandingRow, liquidRows, type SparkPoint, WINDOW_ROWS, widestGaps } from "@/lib/landing/model";
 import { getLastRecordedAt, getLatestBoardRows } from "@/lib/queries/board";
 import { loadRadar } from "@/lib/queries/load-radar";
@@ -43,6 +44,7 @@ export interface LandingData {
   recordedAt: number | null;
   market: { open: boolean; nextOpenAt: number; nextCloseAt: number | null };
   companies: number;
+  priced: number;
   tokens: number;
   issuers: string[];
   rows: WindowRow[];
@@ -139,9 +141,10 @@ export async function loadLanding(): Promise<LandingData | null> {
       now,
       recordedAt,
       market: { open: equities.session === "open", nextOpenAt: equities.nextOpenAt, nextCloseAt: equities.nextCloseAt },
-      companies: new Set(board.map((row) => row.rwaId)).size,
-      tokens: board.length,
-      issuers: [...new Set(board.filter((row) => row.assetClass !== "commodity").map((row) => row.issuerName))],
+      companies: REGISTRY_COMPANIES,
+      priced: new Set(board.map((row) => row.rwaId)).size,
+      tokens: REGISTRY_TOKENS,
+      issuers: REGISTRY_ISSUER_NAMES,
       rows: windowRows.map((row, index) => {
         const fromCoinGecko = cgSparks[index];
         return { ...row, spark: fromCoinGecko && fromCoinGecko.length >= 6 ? fromCoinGecko : (sparks.get(row.mint) ?? []) };

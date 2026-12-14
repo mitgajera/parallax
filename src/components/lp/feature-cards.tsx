@@ -64,9 +64,10 @@ function MarketsCard({ data }: { data: LandingData }) {
         <h3>Every gap, priced against the real share.</h3>
         <p>Every issuer&apos;s token, grouped by company and measured against the live share price. Green above the share, red below.</p>
         <div className="facts">
-          <Fact value={<Roll value={String(data.companies)} />} label="companies" />
-          <Fact value={<Roll value={String(data.tokens)} />} label="tokens" />
+          <Fact value={<Roll value={data.companies.toLocaleString("en-US")} />} label="companies" />
+          <Fact value={<Roll value={data.tokens.toLocaleString("en-US")} />} label="tokens" />
           <Fact value={<Roll value={String(data.issuers.length)} />} label="issuers" />
+          <Fact value={<Roll value={String(data.priced)} />} label="priced now" />
         </div>
         <More href="/markets">Open Markets</More>
       </div>
