@@ -69,9 +69,9 @@ function SplitBar({ up, down, drift }: { up: number; down: number; drift: boolea
         <i className="down" style={{ width: `${(down / total) * 100}%` }} />
       </div>
       <div className="ksplit-l mono">
-        <span className="up">▲ {up}</span>
+        <span className="up">▲ {up} above</span>
         {drift && <span className="dim">drift</span>}
-        <span className="down">▼ {down}</span>
+        <span className="down">{down} below ▼</span>
       </div>
     </div>
   );
@@ -81,13 +81,15 @@ function VersusBars({ signal, baseline }: { signal: number; baseline: number | n
   return (
     <div className="kvs">
       <div>
-        <span>Signal</span>
+        <span>Parallax</span>
         <i style={{ width: `${signal}%` }} className="tok" />
+        <b className="mono">{Math.round(signal)}%</b>
       </div>
       {baseline !== null && (
         <div>
-          <span>Up</span>
+          <span>Always up</span>
           <i style={{ width: `${baseline}%` }} />
+          <b className="mono">{Math.round(baseline)}%</b>
         </div>
       )}
     </div>
@@ -99,8 +101,10 @@ function Kpis({ rows, equities, weekend }: { rows: BoardRow[]; equities: Session
   const tradable = companies.filter((company) => company.tradable).length;
   const liquid = companies.filter((company) => company.liquidityUsd >= LIQUID_GROUP_USD && company.gap !== null);
   const widest = [...liquid].sort((a, b) => Math.abs(b.gap ?? 0) - Math.abs(a.gap ?? 0))[0];
-  const above = liquid.filter((company) => isUp(company.gap ?? 0) && Math.abs(company.gap ?? 0) >= 0.005).length;
-  const below = liquid.filter((company) => !isUp(company.gap ?? 0) && Math.abs(company.gap ?? 0) >= 0.005).length;
+  const open = equities?.session === "open";
+  const split = open ? companies.filter((company) => company.tradable && company.gap !== null) : liquid;
+  const above = split.filter((company) => isUp(company.gap ?? 0)).length;
+  const below = split.length - above;
   const issuerNames = [...new Set(rows.map((row) => row.issuerName))];
   const scored = weekend.status === "ok" ? weekend.weekends.find((w) => w.phase === "scored" && w.summary.scored > 0 && w.summary.directionHitPct !== null) : undefined;
   return (
@@ -129,8 +133,11 @@ function Kpis({ rows, equities, weekend }: { rows: BoardRow[]; equities: Session
         viz={
           <span className="kstack">
             {issuerNames.slice(0, 5).map((name) => (
-              <IssuerLogo key={name} name={name} size={22} />
+              <span key={name} className="kstack-i">
+                <IssuerLogo name={name} size={22} />
+              </span>
             ))}
+            {issuerNames.length > 5 && <span className="kstack-more mono">+{issuerNames.length - 5}</span>}
           </span>
         }
       />

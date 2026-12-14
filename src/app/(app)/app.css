@@ -506,9 +506,12 @@ html[data-pp-side="min"] .pp .side .wallet { font-size: 0; gap: 0; }
 .pp .ksplit-bar i.down { background: var(--down); }
 .pp .ksplit-l { display: flex; justify-content: space-between; font-size: 11px; }
 .pp .kstack { display: flex; }
-.pp .kstack > * + * { margin-left: -7px; }
-.pp .kvs { width: 112px; display: flex; flex-direction: column; gap: 8px; }
-.pp .kvs div { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); }
+.pp .kstack > * + * { margin-left: -6px; }
+.pp .kstack-i { display: inline-flex; border-radius: 999px; box-shadow: 0 0 0 2px var(--bg); }
+.pp .kstack-more { display: inline-grid; place-items: center; height: 22px; min-width: 30px; padding: 0 7px; border-radius: 999px; font-size: 11px; color: var(--muted); background: var(--f2); box-shadow: 0 0 0 2px var(--bg); }
+.pp .kvs { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.pp .kvs div { display: grid; grid-template-columns: 62px 1fr 32px; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.pp .kvs b { font-size: 11px; font-weight: 500; text-align: right; color: var(--text); }
 .pp .kvs i { display: block; height: 6px; border-radius: 3px; background: var(--f4); }
 .pp .kvs i.tok { background: var(--tok); }
 @media (max-width: 640px) { .pp .kpis { grid-template-columns: 1fr 1fr; } }

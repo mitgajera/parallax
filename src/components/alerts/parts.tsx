@@ -50,7 +50,7 @@ export function Gap({ gap, tradable, className }: { gap: number; tradable: boole
   return (
     <span className={`gp ${up ? "up" : "down"}${tradable ? "" : " drift"}${className ? ` ${className}` : ""}`}>
       <span aria-hidden>{up ? "▲" : "▼"}</span> <Roll value={pct(gap)} />
-      <span className="sr">{tradable ? ", tradable" : ", drift while the market is closed"}</span>
+      <span className="sr">{tradable ? ", tradable" : ", drift, not tradable"}</span>
     </span>
   );
 }
