@@ -153,6 +153,15 @@ describe.runIf(db)("runEdges (requires local Postgres: pnpm db:up)", { timeout: 
     expect(opportunity.referenceObservedAt).toBe(OPEN - 20_000);
   });
 
+  it("hides an opportunity once a newer snapshot shows its gap gone", async () => {
+    await insertSnapshots(conn, [snapshot(NVDAX, "nvidia", "NVDA")]);
+    await runEdges(deps(), OPEN);
+    expect((await getOpportunities(conn, OPEN)).map((o) => o.mint)).toEqual([NVDAX]);
+
+    await insertSnapshots(conn, [snapshot(NVDAX, "nvidia", "NVDA", { observedAt: OPEN, tokenPriceUsd: 100.5, gapPct: 0.5 })]);
+    expect(await getOpportunities(conn, OPEN + 1_000)).toEqual([]);
+  });
+
   it("deletes rows for mints that stopped being candidates and rows older than 15 minutes", async () => {
     await insertSnapshots(conn, [
       snapshot(NVDAX, "nvidia", "NVDA"),
