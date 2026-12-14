@@ -482,7 +482,7 @@ describe("supplementRegistry", () => {
     const pusa = cand("bpPusa", "PUSA", "Powerus - Backpack Securities", "backpack", BP_DEV);
     const getProfile = vi.fn(async (symbol: string) => {
       if (symbol === "PUSA") throw new Error("rate limited");
-      return { name: "OpenWorld Inc", ticker: symbol, exchange: "NASDAQ" };
+      return { name: "OpenWorld Inc", ticker: symbol, exchange: "NASDAQ", logo: null };
     });
     const result = await supplementRegistry(baseAssets(), {
       jupiter: { listTaggedTokens: async () => [...sourced, opnw, pusa].map(tagged) },

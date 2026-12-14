@@ -29,6 +29,7 @@ export interface CompanyProfile {
   name: string;
   ticker: string;
   exchange: string;
+  logo: string | null;
 }
 
 export interface FinnhubClient {
@@ -141,7 +142,8 @@ export function createFinnhubClient(options: FinnhubClientOptions): FinnhubClien
       assertSymbol(symbol);
       const profile = await get("/stock/profile2", { symbol }, profileSchema);
       if (!profile.ticker || !profile.name) return null;
-      return { name: profile.name, ticker: profile.ticker, exchange: profile.exchange ?? "" };
+      const logo = profile.logo && profile.logo.startsWith("https://") ? profile.logo : null;
+      return { name: profile.name, ticker: profile.ticker, exchange: profile.exchange ?? "", logo };
     },
   };
 }

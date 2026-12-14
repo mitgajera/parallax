@@ -146,8 +146,10 @@ describe("finnhub client", () => {
       name: "NVIDIA Corporation",
       ticker: "NVDA",
       exchange: "NASDAQ NMS - GLOBAL MARKET",
+      logo: "https://static2.finnhub.io/file/publicdatany/finnhubimage/stock_logo/942959144056.png",
     });
     await expect(clientReturning(profileUnknown).client.getProfile("ZZZZQQ")).resolves.toBeNull();
+    await expect(clientReturning({ ...profileNvda, logo: "http://example.com/x.png" }).client.getProfile("NVDA")).resolves.toMatchObject({ logo: null });
   });
 
   it("surfaces a 403 without leaking the key", async () => {

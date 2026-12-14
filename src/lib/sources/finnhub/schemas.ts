@@ -47,4 +47,5 @@ export const profileSchema = z.object({
   name: z.string().optional(),
   ticker: z.string().optional(),
   exchange: z.string().optional(),
+  logo: z.string().optional(),
 });
