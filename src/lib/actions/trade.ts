@@ -92,7 +92,7 @@ export function buildTradeAction(input: TradeActionInput): ActionGetResponse {
     summary = `${view.label}: token ${signedPct(gap)} vs real ${real}. ${view.detail} Buying works, but this is not a tradable gap.`;
   }
   const stamp = latest ? ` As of ${nyStamp(latest.observedAt)}.` : "";
-  const description = `${summary}${stamp} ${token.issuerName} token, paid in USDC via Jupiter. Your wallet signs. Data by CoinGecko.`;
+  const description = `${summary}${stamp} ${token.issuerName} token, paid in USDC via Jupiter. Your wallet signs. Data by Coingecko.`;
 
   const href = (side: TradeSide, amount: string) => `${baseUrl}${tradeActionPath(token.mint)}?side=${side}&amount=${amount}`;
   const amountParameter = (label: string) => ({ type: "number" as const, name: "amount", label, required: true, min: TRADE_MIN_USD, max: TRADE_MAX_USD });

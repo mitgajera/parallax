@@ -65,7 +65,7 @@ async function main() {
   const sorted = Object.fromEntries([...images].sort(([a], [b]) => (a < b ? -1 : 1)));
   writeFileSync(outputPath, `${JSON.stringify(sorted, null, 2)}\n`);
   const without = tokens.filter((token) => !images.has(token.coinId));
-  console.log(`Images for ${images.size} of ${coinIds.length} coins (CoinGecko ${fromCoinGecko}, Jupiter ${images.size - fromCoinGecko})`);
+  console.log(`Images for ${images.size} of ${coinIds.length} coins (Coingecko ${fromCoinGecko}, Jupiter ${images.size - fromCoinGecko})`);
   console.log(`Without image: ${without.length}`, without.slice(0, 20).map((t) => `${t.coinId} (${t.issuerName})`));
 }
 

@@ -106,7 +106,7 @@ describe("snapshotToken", () => {
     expect(snapshotToken(FIXTURES["pending multiplier after it takes effect"]).row.multiplier).toBe(1.0028);
   });
 
-  it("never makes a CoinGecko-priced token tradable, since its freshness cannot be confirmed", () => {
+  it("never makes a Coingecko-priced token tradable, since its freshness cannot be confirmed", () => {
     const fixture = FIXTURES["multiplier token, open market"];
     const coingecko = { ...fixture, price: { ...fixture.price, token: { ...fixture.price.token, source: "coingecko" as const } } };
     const result = snapshotToken(coingecko);

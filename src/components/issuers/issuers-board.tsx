@@ -101,7 +101,7 @@ function Tokens({ issuer, days, images, full, onFull }: { issuer: IssuerScore; d
   if (!issuer.tokens.length) {
     return (
       <div className="notk">
-        No open-market samples in {days} days · {issuer.tokenCount} listed on CoinGecko
+        No open-market samples in {days} days · {issuer.tokenCount} listed on Coingecko
       </div>
     );
   }
@@ -147,7 +147,7 @@ function Tokens({ issuer, days, images, full, onFull }: { issuer: IssuerScore; d
       ))}
       <div className="tkf">
         <span>
-          {shown.length < list.length ? `${shown.length} of ${list.length} tracked` : `${list.length} tracked`} · {issuer.tokenCount} listed on CoinGecko
+          {shown.length < list.length ? `${shown.length} of ${list.length} tracked` : `${list.length} tracked`} · {issuer.tokenCount} listed on Coingecko
         </span>
         {list.length > TOKENS_SHOWN && (
           <button type="button" onClick={onFull}>

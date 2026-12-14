@@ -33,7 +33,7 @@ const INFO = (
         <b>Round trip</b> is entry plus exit on Jupiter quotes at {compactUsd(COST_PROBE_SIZE_USD)}. <b>Head to head</b> counts shared stocks won by the
         tighter tracker.
       </li>
-      <li>CoinGecko token prices vs Finnhub, from Parallax snapshots. Updates every 10 minutes.</li>
+      <li>Coingecko token prices vs Finnhub, from Parallax snapshots. Updates every 10 minutes.</li>
     </ul>
   </>
 );

@@ -62,7 +62,7 @@ export function Hero({ data }: { data: LandingData }) {
               </span>
             </div>
             <p className="src in" style={order(4)}>
-              Live data from <b>CoinGecko</b>, <b>Finnhub</b>, <b>Jupiter</b> and <b>Kamino</b>, priced every minute.
+              Live data from <b>Coingecko</b>, <b>Finnhub</b>, <b>Jupiter</b> and <b>Kamino</b>, priced every minute.
             </p>
           </div>
           {heroes.length > 0 ? <HeroRuler heroes={heroes} /> : null}

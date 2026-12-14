@@ -224,7 +224,7 @@ export function CommandMenu({ index, onToggleSide }: { index: PaletteAsset[]; on
             <span>
               <kbd>?</kbd> shortcuts
             </span>
-            <span className="r">Data by CoinGecko</span>
+            <span className="r">Data by Coingecko</span>
           </div>
         </div>
       </div>

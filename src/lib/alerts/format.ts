@@ -17,7 +17,7 @@ export interface CardLinks {
 const TOP_ROWS = 8;
 const GAP_ROWS = 10;
 const PRICE_ROWS = 5;
-export const ATTRIBUTION = "Token data by CoinGecko";
+export const ATTRIBUTION = "Token data by Coingecko";
 const NEW_YORK = "America/New_York";
 
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };

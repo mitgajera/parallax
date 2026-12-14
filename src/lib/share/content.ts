@@ -55,7 +55,7 @@ export interface CardContent {
   source?: string;
 }
 
-export const COINGECKO_SOURCE = "Data by CoinGecko · Reference prices by Finnhub";
+export const COINGECKO_SOURCE = "Data by Coingecko · Reference prices by Finnhub";
 
 export function money(value: number): string {
   return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -209,7 +209,7 @@ export function opportunitiesCard(input: { rows: Opportunity[]; marketOpen: bool
     title: "Gaps you can trade, netted for costs",
     subtitle: "Fees and slippage from live Jupiter quotes",
     stamp: nyStamp(now),
-    source: "Data by CoinGecko · Quotes by Jupiter",
+    source: "Data by Coingecko · Quotes by Jupiter",
   };
   if (!input.marketOpen) {
     return { ...base, rows: [], bullets: ["Gross gap, costs, net edge", "Max size from quotes", "Only while the market is open"], value: { text: "Closed", tone: "drift", arrow: null, label: "US market closed, gaps are drift and not tradable", caption: "Right now" } };

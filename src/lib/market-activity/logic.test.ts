@@ -45,11 +45,11 @@ function trade(over: Partial<OnchainTrade["attributes"]> = {}, id = "t1"): Oncha
 }
 
 describe("resolveScaleMode", () => {
-  it("keeps the price when CoinGecko already quotes per share", () => {
+  it("keeps the price when Coingecko already quotes per share", () => {
     expect(resolveScaleMode(87.325, { tokenPriceUsd: 87.374, multiplier: 8 })).toBe("none");
   });
 
-  it("divides by the multiplier when CoinGecko quotes the unscaled token", () => {
+  it("divides by the multiplier when Coingecko quotes the unscaled token", () => {
     expect(resolveScaleMode(594.687, { tokenPriceUsd: 59.569, multiplier: 10 })).toBe("multiplier");
     expect(resolveScaleMode(697.57, { tokenPriceUsd: 83.571, multiplier: 8 })).toBe("multiplier");
   });
@@ -93,7 +93,7 @@ describe("multiplierAt", () => {
 });
 
 describe("parseTrades", () => {
-  it("parses the CoinGecko fixture with side from the token direction", () => {
+  it("parses the Coingecko fixture with side from the token direction", () => {
     const parsed = parseTrades(fixture<{ data: OnchainTrade[] }>("onchain-token-trades.json").data, TOKEN);
     expect(parsed).toHaveLength(5);
     expect(parsed[0]).toMatchObject({ side: "buy", dex: "orca", mint: MINT, issuerName: "xStocks" });

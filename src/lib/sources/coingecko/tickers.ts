@@ -17,7 +17,7 @@ function buildMintIndex(solanaMints: Map<string, string>): Map<string, MintEntry
   const index = new Map<string, MintEntry | null>();
   for (const [mint, coinId] of solanaMints) {
     const key = mint.toUpperCase();
-    // CoinGecko upper-cases DEX contract addresses; two base58 mints colliding case-insensitively are treated as unknown.
+    // Coingecko upper-cases DEX contract addresses; two base58 mints colliding case-insensitively are treated as unknown.
     index.set(key, index.has(key) ? null : { mint, coinId });
   }
   return index;

@@ -13,7 +13,7 @@ const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
 const REFERENCE_SOURCE_LABEL: Record<string, string> = {
   finnhub: "Finnhub",
   jupiter: "Jupiter",
-  coingecko_rates: "CoinGecko exchange rates",
+  coingecko_rates: "Coingecko exchange rates",
 };
 
 export function assetClassLabel(assetClass: AssetClass): string {

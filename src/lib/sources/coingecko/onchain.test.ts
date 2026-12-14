@@ -43,7 +43,7 @@ describe("createOnchainClient", () => {
     expect(rows[0]).toHaveLength(6);
   });
 
-  it("passes the aggregate and rejects ones CoinGecko does not support before calling out", async () => {
+  it("passes the aggregate and rejects ones Coingecko does not support before calling out", async () => {
     const { client, fetchImpl, lastUrl } = setup();
     await client.getTokenOhlcv(MINT, "hour", { limit: 84, aggregate: 4 });
     expect(lastUrl().searchParams.get("aggregate")).toBe("4");

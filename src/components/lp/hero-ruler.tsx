@@ -115,7 +115,7 @@ export function HeroRuler({ heroes }: { heroes: HeroView[] }) {
           <s />
           NYSE open
         </span>
-        <span>Token vs real · 48h · Data by CoinGecko</span>
+        <span>Token vs real · 48h · Data by Coingecko</span>
       </div>
     </div>
   );

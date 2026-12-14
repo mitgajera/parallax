@@ -89,7 +89,7 @@ describe("buildTradeAction", () => {
     expect(action.title).toBe("Buy NVDAx · token −0.42% vs real");
     expect(action.description).toContain("0.42% below real NVDA");
     expect(action.description).toContain("Market open, gap is tradable");
-    expect(action.description).toContain("Data by CoinGecko");
+    expect(action.description).toContain("Data by Coingecko");
     expect(action.icon).toBe(`https://parallax.example/api/actions/trade/${MINT}/icon`);
     expect(action.disabled).toBeUndefined();
     expect(action.links.actions.map((link) => link.label)).toEqual(["Buy $25", "Buy $100", "Buy", "Sell"]);

@@ -93,7 +93,7 @@ function tokenPath(mint: string): string {
 
 export function createOnchainClient(options: OnchainClientOptions): OnchainClient {
   const { apiKey, fetchImpl = fetch, baseUrl = COINGECKO_BASE_URL, minIntervalMs = 150, timeoutMs = 8_000, sleep } = options;
-  if (!apiKey) throw new Error("CoinGecko API key is required");
+  if (!apiKey) throw new Error("Coingecko API key is required");
   const limiter = createRateLimiter(minIntervalMs);
   let callCount = 0;
   const countingFetch: typeof fetch = (input, init) => {

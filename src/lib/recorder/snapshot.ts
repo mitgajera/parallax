@@ -56,7 +56,7 @@ export function snapshotToken(input: SnapshotInput): TokenSnapshot {
       verdict = null;
     }
   }
-  // CoinGecko onchain prices carry no last-trade time, so their freshness cannot be confirmed and they never count as tradable.
+  // Coingecko onchain prices carry no last-trade time, so their freshness cannot be confirmed and they never count as tradable.
   if (verdict?.kind === "premium" && price.token.source !== "jupiter") {
     verdict = { kind: "drift", actionable: false, gapPct: verdict.gapPct, tokenPricePerShareUsd: verdict.tokenPricePerShareUsd, fairValue: verdict.reference.price, reason: "stale_token", reference: verdict.reference };
   }

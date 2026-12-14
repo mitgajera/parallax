@@ -820,7 +820,7 @@ function Drawer({ row, weekend, images, onClose }: { row: ScoredRow | null; week
               </div>
             </div>
             <p className="dr-f">
-              {r.issuerCount > 1 ? `Most liquid of ${r.issuerCount} issuers' tokens. ` : ""}Data by CoinGecko.
+              {r.issuerCount > 1 ? `Most liquid of ${r.issuerCount} issuers' tokens. ` : ""}Data by Coingecko.
             </p>
           </div>
         )}

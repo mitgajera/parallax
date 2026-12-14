@@ -176,7 +176,7 @@ describe("/price", () => {
         "Backpack*  $690.44  ▲ +0.45%  $572K",
         "Real       $687.34</pre>",
         "* Backpack: drift, token price stale",
-        "<i>11:00 AM ET · Token data by CoinGecko · Not financial advice</i>",
+        "<i>11:00 AM ET · Token data by Coingecko · Not financial advice</i>",
       ].join("\n"),
     );
     expect(keyboard).toEqual([[{ text: "View chart", url: `${SITE}/asset/meta` }], [{ text: "Follow META", callback_data: "fl:META" }]]);
@@ -195,7 +195,7 @@ describe("/price", () => {
         "Backpac…  $690.44  ▲ +0.45%  $572K",
         "Real      $687.34</pre>",
         "Cheapest: <b>xStocks</b>, 0.21% below Backpack Exchange",
-        "<i>11:00 AM ET · Token data by CoinGecko · Not financial advice</i>",
+        "<i>11:00 AM ET · Token data by Coingecko · Not financial advice</i>",
       ].join("\n"),
     );
     expect(keyboard?.[0].map((button) => button.text)).toEqual(["Trade on Parallax", "View chart"]);
@@ -226,7 +226,7 @@ describe("/price", () => {
         "<pre>           Token       Gap  Liq",
         "xStocks  $133.40  ▼ -1.24%  n/a",
         "Real     missing</pre>",
-        "<i>11:00 AM ET · Token data by CoinGecko · Not financial advice</i>",
+        "<i>11:00 AM ET · Token data by Coingecko · Not financial advice</i>",
       ].join("\n"),
     );
   });
@@ -275,7 +275,7 @@ describe("/gaps", () => {
         "NVDA  $133.40  ▼ -1.24%  tradable",
         "NONE  no fresh price</pre>",
         "Tradable means the real market is open and both prices are fresh. Drift is not a tradable gap.",
-        "<i>11:00 AM ET · Token data by CoinGecko</i>",
+        "<i>11:00 AM ET · Token data by Coingecko</i>",
       ].join("\n"),
     );
     expect(keyboard).toEqual([[{ text: "Open Parallax", url: SITE }], [{ text: "Refresh", callback_data: "gaps" }]]);
@@ -320,7 +320,7 @@ describe("gap alerts", () => {
         "NVDAx by xStocks · liq $1M · 11:00 AM ET",
         "Positive after costs up to about <code>$5,000</code>",
         "",
-        "<i>Alert #7 · Token data by CoinGecko · Not financial advice. /stop 7 turns it off.</i>",
+        "<i>Alert #7 · Token data by Coingecko · Not financial advice. /stop 7 turns it off.</i>",
       ].join("\n"),
     );
     expect(keyboard?.[1]).toEqual([
@@ -349,7 +349,7 @@ describe("gap alerts", () => {
         "NVDA    $133.40  $135.07  ▼ -1.24%",
         "TSLA  $1,234.50  missing  ▲ +2.50%</pre>",
         "",
-        "<i>Token data by CoinGecko · Not financial advice. /threshold changes the trigger.</i>",
+        "<i>Token data by Coingecko · Not financial advice. /threshold changes the trigger.</i>",
       ].join("\n"),
     );
     expect(message.keyboard).toEqual([

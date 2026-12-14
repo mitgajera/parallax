@@ -283,7 +283,7 @@ function pinnedMintProgram(issuer: SupplementIssuer, input: SupplementInput, war
 }
 
 // A creator key is trusted only when it is pinned in SUPPLEMENT_ISSUERS after review and onchain evidence still agrees: it signed
-// the creation transactions of at least MIN_KNOWN_MINTS of a sample of the issuer's CoinGecko-sourced mints. Pinning keeps a shared
+// the creation transactions of at least MIN_KNOWN_MINTS of a sample of the issuer's Coingecko-sourced mints. Pinning keeps a shared
 // co-signer, such as a relayer fee payer, from being learned as an issuer key. A mint whose creation a confirmed key signed is
 // creator-attested.
 export function creatorSample(assets: Asset[], issuerId: string): string[] {

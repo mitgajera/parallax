@@ -115,7 +115,7 @@ describe("alert text", () => {
         "NVDAx by xStocks · liq $1M · 10:59 AM ET",
         "Positive after costs up to about <code>$5,000</code>",
         "",
-        "<i>Alert #7 · Token data by CoinGecko · Not financial advice. /stop 7 turns it off.</i>",
+        "<i>Alert #7 · Token data by Coingecko · Not financial advice. /stop 7 turns it off.</i>",
       ].join("\n"),
     );
     expect(message.keyboard).toEqual([

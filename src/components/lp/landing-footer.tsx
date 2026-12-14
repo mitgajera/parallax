@@ -18,7 +18,7 @@ const PROOF = [
 ] as const;
 
 const DATA = [
-  ["CoinGecko", "https://www.coingecko.com"],
+  ["Coingecko", "https://www.coingecko.com"],
   ["Finnhub", "https://finnhub.io"],
   ["Jupiter", "https://jup.ag"],
   ["Kamino", "https://kamino.finance"],
@@ -80,7 +80,7 @@ export function LandingFooter({ data }: { data: LandingData }) {
           </nav>
         </div>
         <div className="fbot">
-          <span>Data by CoinGecko. Not financial advice.</span>
+          <span>Data by Coingecko. Not financial advice.</span>
           <span>Built on Solana for Long Tail · 2026</span>
         </div>
       </div>

@@ -557,7 +557,7 @@ describe.runIf(db)("personal alerts end to end (requires local Postgres: pnpm db
           "Token vs last real price. Drift only, not tradable until the open.",
           "<pre>NVDA  ▼ -0.40%  NVDAx",
           "TSLA  no fresh price</pre>",
-          "<i>Token data by CoinGecko · /digest off stops this message.</i>",
+          "<i>Token data by Coingecko · /digest off stops this message.</i>",
         ].join("\n"),
       );
       expect(await run(digestAt + 60_000)).toMatchObject({ digests: 0 });

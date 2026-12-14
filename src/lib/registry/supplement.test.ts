@@ -227,7 +227,7 @@ describe("planSupplement", () => {
     expect(result.rejected[0].reason).toBe("FIGR belongs to Figure Technology Solutions");
   });
 
-  it("creates a company from a CoinGecko RWA when the registry has none", () => {
+  it("creates a company from a Coingecko RWA when the registry has none", () => {
     const race = cand("bpRace", "RACE", "Ferrari - Backpack Securities", "backpack", BP_DEV);
     const result = plan([race], { authorities: { bpRace: auth(BP_FREEZE) }, allow: allowAll([race]) });
     expect(result.added).toMatchObject([{ rwaId: "ferrari", placement: "rwa" }]);

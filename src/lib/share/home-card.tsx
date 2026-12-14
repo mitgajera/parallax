@@ -191,7 +191,7 @@ function OrbitCard({ kit }: { kit: Kit }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={kit.extra.CG} alt="" width={24} height={24} style={{ borderRadius: 99 }} />
         ) : null}
-        <div style={{ display: "flex", fontSize: 18, fontWeight: 600, color: C.text }}>CoinGecko</div>
+        <div style={{ display: "flex", fontSize: 18, fontWeight: 600, color: C.text }}>Coingecko</div>
       </div>
     </>
   );

@@ -197,7 +197,7 @@ describe.runIf(db)("bot (requires local Postgres: pnpm db:up)", () => {
       const gaps = await reply(bot(), CHAT, "/now");
       expect(gaps.text).toContain("<b>Your companies now</b>\nNYSE open · tradable gaps\n");
       expect(gaps.text).toContain("<pre>        Token       Gap\nNVDA  $133.40  ▼ -1.24%  tradable\nTSLA  $133.40  ▲ +0.40%  drift\nEVIL  no fresh price</pre>");
-      expect(gaps.text).toContain("<i>11:00 AM ET · Token data by CoinGecko</i>");
+      expect(gaps.text).toContain("<i>11:00 AM ET · Token data by Coingecko</i>");
       expect(gaps.text).not.toContain("9.00%");
       expect(gaps.keyboard?.at(-1)).toEqual([{ text: "Refresh", callback_data: "gaps" }]);
     });
@@ -212,7 +212,7 @@ describe.runIf(db)("bot (requires local Postgres: pnpm db:up)", () => {
           "<pre>           Token       Gap  Liq",
           "xStocks  $133.40  ▼ -1.24%  $1M",
           "Real     $135.07</pre>",
-          "<i>11:00 AM ET · Token data by CoinGecko · Not financial advice</i>",
+          "<i>11:00 AM ET · Token data by Coingecko · Not financial advice</i>",
         ].join("\n"),
       );
       expect(price.keyboard).toEqual([

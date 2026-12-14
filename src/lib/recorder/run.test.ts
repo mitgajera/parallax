@@ -247,7 +247,7 @@ describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeou
       );
     });
 
-  it("fills a Jupiter-unpriced mint from CoinGecko onchain with the same gap math, never as tradable", async () => {
+  it("fills a Jupiter-unpriced mint from Coingecko onchain with the same gap math, never as tradable", async () => {
     clock = OPEN;
     await allLiquid();
     const baseline = await runRecorder(deps({ jupiter: { getPrices: onlyJupiter({ [NVDAX]: null, [NVDAON]: ONE_SHARE }) } }), OPEN);
@@ -282,7 +282,7 @@ describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeou
     expect((await conn`SELECT count(*)::int AS count FROM snapshots WHERE mint = ${GOLD}`)[0].count).toBe(0);
   });
 
-  it("leaves a mint unpriced when the CoinGecko fallback fails", async () => {
+  it("leaves a mint unpriced when the Coingecko fallback fails", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     clock = OPEN;
     await allLiquid();

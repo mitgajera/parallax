@@ -161,7 +161,7 @@ function Body({ company, now, starred, onStar, onClose }: { company: Company; no
           : company.gap === null
             ? "There is no live real-world price to compare this token with."
             : verdictView(group.best).detail}{" "}
-        Data by CoinGecko.
+        Data by Coingecko.
       </p>
     </div>
   );

@@ -97,7 +97,7 @@ describe("assetCard", () => {
     ]);
     expect(card.stamp).toBe(nyStamp(NOW));
     expect(card.spark).toBeUndefined();
-    expect(card.source).toContain("Data by CoinGecko");
+    expect(card.source).toContain("Data by Coingecko");
   });
 
   it("labels drift grey when the market is closed", () => {

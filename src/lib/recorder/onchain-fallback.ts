@@ -5,7 +5,7 @@ import type { MintScaleReader } from "./mint-scale";
 
 export const DEFAULT_MAX_ONCHAIN_PRICE_REQUESTS = 4;
 export const MIN_ONCHAIN_RESERVE_USD = 1_000;
-// CoinGecko reports total pool reserves, not executable depth; capping keeps these tokens out of the liquid tier.
+// Coingecko reports total pool reserves, not executable depth; capping keeps these tokens out of the liquid tier.
 export const MAX_ONCHAIN_LIQUIDITY_USD = 24_999;
 
 export interface OnchainFallbackDeps {
@@ -18,7 +18,7 @@ function errorName(error: unknown): string {
   return error instanceof Error ? error.name : "unknown";
 }
 
-// CoinGecko onchain prices may quote either the raw or the UI-scaled token, so a price is only
+// Coingecko onchain prices may quote either the raw or the UI-scaled token, so a price is only
 // taken as per-share when the mint is verified to have no scaled UI multiplier or an active one of exactly 1.
 export async function fillFromCoinGecko(
   deps: OnchainFallbackDeps,

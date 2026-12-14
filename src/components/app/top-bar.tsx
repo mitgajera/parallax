@@ -146,7 +146,7 @@ export function TopBar({ title, crumbs = [], info }: TopBarProps) {
 }
 
 const SOURCES = {
-  coingecko: { name: "CoinGecko", href: "https://www.coingecko.com", domain: "coingecko.com" },
+  coingecko: { name: "Coingecko", href: "https://www.coingecko.com", domain: "coingecko.com" },
   finnhub: { name: "Finnhub", href: "https://finnhub.io", domain: "finnhub.io" },
   jupiter: { name: "Jupiter", href: "https://jup.ag", domain: "jup.ag" },
   solana: { name: "Solana", href: "https://solana.com", domain: "solana.com" },

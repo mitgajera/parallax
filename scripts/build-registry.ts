@@ -74,11 +74,11 @@ async function main() {
   }
   console.log(`Invalid mints skipped: ${report.invalidMints.length}`);
   for (const bad of report.invalidMints) console.log(`  ${bad.rwaId} ${bad.coinId}`);
-  console.log(`CoinGecko calls: ${client.callCount} in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
+  console.log(`Coingecko calls: ${client.callCount} in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
 }
 
 main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : "Registry build failed");
-  console.error(`CoinGecko calls: ${client.callCount}`);
+  console.error(`Coingecko calls: ${client.callCount}`);
   process.exit(1);
 });

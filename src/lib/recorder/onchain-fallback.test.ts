@@ -111,7 +111,7 @@ describe("fillFromCoinGecko", () => {
     expect(prices.size).toBe(0);
   });
 
-  it("leaves mints unpriced and logs only the error name when CoinGecko or the RPC fails", async () => {
+  it("leaves mints unpriced and logs only the error name when Coingecko or the RPC fails", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     for (const fail of ["prices", "scales"] as const) {
       const { deps } = setup({ [PLAIN]: { priceUsd: 42.5, reserveUsd: 3_000 } }, { fail });

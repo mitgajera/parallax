@@ -146,7 +146,7 @@ export interface CoinGeckoClientOptions {
 
 export function createCoinGeckoClient(options: CoinGeckoClientOptions): CoinGeckoClient {
   const { apiKey, fetchImpl = fetch, baseUrl = COINGECKO_BASE_URL, minIntervalMs = 150, timeoutMs, sleep } = options;
-  if (!apiKey) throw new Error("CoinGecko API key is required");
+  if (!apiKey) throw new Error("Coingecko API key is required");
   const limiter = createRateLimiter(minIntervalMs);
   let callCount = 0;
   const countingFetch: typeof fetch = (input, init) => {
@@ -163,7 +163,7 @@ export function createCoinGeckoClient(options: CoinGeckoClientOptions): CoinGeck
   }
 
   const segment = (id: string) => {
-    if (!id) throw new Error("Empty CoinGecko id");
+    if (!id) throw new Error("Empty Coingecko id");
     return encodeURIComponent(id);
   };
 

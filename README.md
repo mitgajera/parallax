@@ -4,7 +4,7 @@
 
 **Live:** https://parallax-v1.vercel.app
 
-Built for the Long Tail hackathon (CoinGecko API x Superteam), Trading and Financial Markets track.
+Built for the Long Tail hackathon (Coingecko API x Superteam), Trading and Financial Markets track.
 
 ---
 
@@ -26,7 +26,7 @@ Parallax turns all of that into one screen you can trust.
 
 ## Coverage
 
-1,527 companies and 2,082 tokens from 13 issuers, discovered from CoinGecko's RWA registry, issuer lists and the Solana chain itself. Thin markets (under $25K liquidity) are shown and tagged, not hidden.
+1,527 companies and 2,082 tokens from 13 issuers, discovered from Coingecko's RWA registry, issuer lists and the Solana chain itself. Thin markets (under $25K liquidity) are shown and tagged, not hidden.
 
 ## Features
 
@@ -52,7 +52,7 @@ Parallax turns all of that into one screen you can trust.
 
 ```
 cron, every minute
-  -> recorder: Jupiter token prices (CoinGecko onchain as fallback)
+  -> recorder: Jupiter token prices (Coingecko onchain as fallback)
              + Finnhub real share prices + market session engine
   -> Postgres snapshots: gap, verdict (tradable, or drift with a reason), liquidity
   -> Markets, company pages, opportunities, alerts, Weekend Signal
@@ -63,7 +63,7 @@ Telegram webhook -> bot commands and alert settings
 
 Every external API is called on the server only, through typed clients that validate each response with zod, and are cached and rate limited. The browser only talks to Parallax's own routes, and no API key ever reaches it.
 
-## How CoinGecko API is used
+## How Coingecko API is used
 
 | Endpoint | What it powers |
 |---|---|
@@ -78,7 +78,7 @@ Every external API is called on the server only, through typed clients that vali
 | `/onchain/simple/networks/solana/token_price/{mints}` | Price and pool reserves for tokens Jupiter cannot price |
 | `/simple/price` | Stablecoin prices, to correct token prices for USDC drift |
 
-CoinGecko data is the onchain token market. It is never shown as the real share price, which comes from Finnhub. Prices only CoinGecko can see carry no last-trade time, so they are always labelled drift and never trigger an alert.
+Coingecko data is the onchain token market. It is never shown as the real share price, which comes from Finnhub. Prices only Coingecko can see carry no last-trade time, so they are always labelled drift and never trigger an alert.
 
 ## How Solana is used
 
@@ -136,4 +136,4 @@ Next.js 16, React 19, TypeScript, Tailwind, Postgres (Neon in production), Vites
 
 ## Disclaimer
 
-Data by CoinGecko. Real share prices by Finnhub. Not financial advice. Tokenized stocks are not offered to persons in the United States, United Kingdom, Canada, Australia or sanctioned countries.
+Data by Coingecko. Real share prices by Finnhub. Not financial advice. Tokenized stocks are not offered to persons in the United States, United Kingdom, Canada, Australia or sanctioned countries.

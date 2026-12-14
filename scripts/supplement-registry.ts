@@ -89,7 +89,7 @@ async function main() {
   } else {
     console.log("HELIUS_API_KEY not set: onchain enumeration and creator proof skipped.");
   }
-  console.log(`Registry: ${assets.length} assets, ${assets.flatMap((a) => a.tokens).length} tokens. CoinGecko calls: ${coingecko.callCount}`);
+  console.log(`Registry: ${assets.length} assets, ${assets.flatMap((a) => a.tokens).length} tokens. Coingecko calls: ${coingecko.callCount}`);
 }
 
 main().catch((error: unknown) => {
