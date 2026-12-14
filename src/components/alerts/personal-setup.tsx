@@ -4,6 +4,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { z } from "zod";
+import { TelegramLogo } from "@/components/app/telegram-logo";
 import { Logo } from "@/components/app/logo";
 import { openWallet } from "@/components/app/stores";
 import { Roll } from "@/components/app/roll";
@@ -114,11 +115,7 @@ const DIRECTIONS: [FollowDirection, ReactNode][] = [
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
-const TelegramIcon = () => (
-  <svg viewBox="0 0 16 16" aria-hidden>
-    <path d="M14 2.5 1.8 7.3l4 1.4L12 4.5 7.4 9.6v3.6l2.2-2.4 2.8 2.1z" />
-  </svg>
-);
+const TelegramIcon = () => <TelegramLogo size={18} />;
 
 function Step({ n, title, hint, children }: { n: number; title: string; hint?: ReactNode; children: ReactNode }) {
   const id = useId();
