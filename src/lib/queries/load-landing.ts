@@ -157,7 +157,8 @@ export async function loadLanding(): Promise<LandingData | null> {
       weekend,
       radar,
     };
-  } catch {
+  } catch (error) {
+    console.error("landing load failed", error instanceof Error ? error.message : error);
     return null;
   }
 }

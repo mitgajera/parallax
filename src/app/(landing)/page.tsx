@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppWindow } from "@/components/lp/app-window";
@@ -24,17 +25,7 @@ export const metadata: Metadata = pageMetadata({
 async function Landing() {
   await connection();
   const data = await loadLanding();
-  if (!data) {
-    return (
-      <div className="lp">
-        <LandingNav />
-        <main id="main" className="wrap unavailable">
-          <h1>Live data is unavailable right now.</h1>
-          <p>The price database did not answer. Try again in a minute.</p>
-        </main>
-      </div>
-    );
-  }
+  if (!data) redirect("/markets");
   return (
     <LandingRoot market={data.market} serverNow={data.now}>
       <LandingNav />
