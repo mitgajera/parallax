@@ -24,5 +24,6 @@ export function isBusyWindow(now: number): boolean {
 
 export function shouldRunNow(now: number, offsetMinutes = 0): boolean {
   if (isBusyWindow(now)) return true;
-  return Math.floor(now / 60_000) % OFF_HOURS_EVERY_MINUTES === offsetMinutes;
+  // Rounded, not floored: a cron call landing a second before the slot still counts.
+  return Math.round(now / 60_000) % OFF_HOURS_EVERY_MINUTES === offsetMinutes;
 }
