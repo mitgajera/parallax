@@ -119,13 +119,13 @@ export async function loadLanding(): Promise<LandingData | null> {
   const now = Date.now();
   const db = sql();
   try {
-    const [board, sessions, recordedAt] = await Promise.all([getLatestBoardRows(db, now), getMarketSessions(db, now), getLastRecordedAt(db)]);
+    const [board, sessions, recordedAt] = await Promise.all([getLatestBoardRows(db, now), getMarketSessions(db, now), settle(getLastRecordedAt(db))]);
     const liquid = liquidRows(board.map((row) => liveVerdict(row, row.assetClass, sessions, now)));
     const windowRows = liquid.slice(0, WINDOW_ROWS);
     const widest = widestGaps(liquid, HERO_PICKS);
 
     const [sparks, cgSparks, traces, weekend, radar] = await Promise.all([
-      getSparks(db, windowRows.map((row) => row.mint), now),
+      settle(getSparks(db, windowRows.map((row) => row.mint), now)),
       Promise.all(windowRows.map((row) => settle(getCoinGeckoSpark(row.rwaId)))),
       Promise.all(
         widest.map((row) =>
@@ -147,7 +147,7 @@ export async function loadLanding(): Promise<LandingData | null> {
       issuers: REGISTRY_ISSUER_NAMES,
       rows: windowRows.map((row, index) => {
         const fromCoinGecko = cgSparks[index];
-        return { ...row, spark: fromCoinGecko && fromCoinGecko.length >= 6 ? fromCoinGecko : (sparks.get(row.mint) ?? []) };
+        return { ...row, spark: fromCoinGecko && fromCoinGecko.length >= 6 ? fromCoinGecko : (sparks?.get(row.mint) ?? []) };
       }),
       heroes: widest.flatMap((row, index) => {
         const trace = traces[index]?.points;
