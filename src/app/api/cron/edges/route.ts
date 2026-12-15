@@ -6,6 +6,10 @@ import { setState } from "@/lib/db/repo";
 import type { Asset } from "@/lib/domain/types";
 import { runEdges, type EdgesResult } from "@/lib/opportunities/run";
 import { isAuthorizedCron } from "@/lib/recorder/auth";
+import { shouldRunNow } from "@/lib/recorder/cadence";
+
+// Off-hours, edges run the minute after the snapshot slot so they read fresh snapshots.
+const EDGES_OFFSET_MINUTES = 1;
 import { jupiterClient } from "@/lib/sources/jupiter/client";
 
 export const maxDuration = 60;
@@ -38,7 +42,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const started = Date.now();
-  if (new URL(request.url).searchParams.get("sync") === "1") {
+  const params = new URL(request.url).searchParams;
+  if (params.get("force") !== "1" && !shouldRunNow(started, EDGES_OFFSET_MINUTES)) {
+    return Response.json({ status: "skipped", reason: "outside market hours" });
+  }
+  if (params.get("sync") === "1") {
     try {
       return Response.json(await computeOnce(started));
     } catch {

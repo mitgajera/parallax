@@ -4,6 +4,9 @@ import type { StoredReference } from "@/lib/db/repo";
 export const LIQUID_THRESHOLD_USD = 25_000;
 export const LIQUID_SLICES = 1;
 export const ILLIQUID_SLICES = 60;
+// Off-hours runs come every 15 minutes, so 12 slices still records each thin token every
+// 3 hours, inside the board lookback.
+export const OFF_HOURS_ILLIQUID_SLICES = 12;
 export const OPEN_LIQUID_REFRESH_MS = 55 * 1000;
 export const OPEN_ILLIQUID_REFRESH_MS = 30 * 60 * 1000;
 export const CLOSED_REFRESH_MS = 60 * 60 * 1000;
@@ -39,9 +42,9 @@ export function slotOf(mint: string): number {
   return hash;
 }
 
-export function selectForRun(tokens: TrackedToken[], liquidity: Record<string, number>, runIndex: number): TrackedToken[] {
+export function selectForRun(tokens: TrackedToken[], liquidity: Record<string, number>, runIndex: number, illiquidSlices = ILLIQUID_SLICES): TrackedToken[] {
   return tokens.filter(({ token }) => {
-    const slices = isLiquid(liquidity, token.mint) ? LIQUID_SLICES : ILLIQUID_SLICES;
+    const slices = isLiquid(liquidity, token.mint) ? LIQUID_SLICES : illiquidSlices;
     return slotOf(token.mint) % slices === runIndex % slices;
   });
 }

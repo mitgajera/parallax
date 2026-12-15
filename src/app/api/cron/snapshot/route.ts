@@ -11,6 +11,7 @@ import { solanaRpcUrl } from "@/lib/env";
 import { createTelegramClient } from "@/lib/sources/telegram";
 import type { Asset } from "@/lib/domain/types";
 import { isAuthorizedCron } from "@/lib/recorder/auth";
+import { shouldRunNow } from "@/lib/recorder/cadence";
 import { runRecorder, type RecorderResult } from "@/lib/recorder/run";
 import { coinGeckoClient } from "@/lib/sources/coingecko/client";
 import { finnhubClient } from "@/lib/sources/finnhub/client";
@@ -93,7 +94,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const started = Date.now();
-  if (new URL(request.url).searchParams.get("sync") === "1") {
+  const params = new URL(request.url).searchParams;
+  if (params.get("force") !== "1" && !shouldRunNow(started)) {
+    return Response.json({ status: "skipped", reason: "outside market hours" });
+  }
+  if (params.get("sync") === "1") {
     try {
       const summary = await recordOnce(started);
       await syncWalletsIfDirty();

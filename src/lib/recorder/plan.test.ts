@@ -11,6 +11,7 @@ import {
   OPEN_LIQUID_REFRESH_MS,
   recentlyMissed,
   REFERENCE_MISS_TTL_MS,
+  OFF_HOURS_ILLIQUID_SLICES,
   selectForRun,
   trackedTokens,
   updatePriceChange,
@@ -115,5 +116,15 @@ describe("updatePriceChange", () => {
     expect(first).toEqual({ price: 153.4, changedAt: 1_000 });
     expect(updatePriceChange(first, 153.4, 9_000)).toEqual({ price: 153.4, changedAt: 1_000 });
     expect(updatePriceChange(first, 153.5, 9_000)).toEqual({ price: 153.5, changedAt: 9_000 });
+  });
+});
+
+describe("selectForRun off-hours slices", () => {
+  it("covers every thin token within the off-hours slice count", () => {
+    const seen = new Set<string>();
+    for (let run = 0; run < OFF_HOURS_ILLIQUID_SLICES; run++) {
+      for (const { token } of selectForRun(tokens, {}, run, OFF_HOURS_ILLIQUID_SLICES)) seen.add(token.mint);
+    }
+    expect(seen.size).toBe(tokens.length);
   });
 });

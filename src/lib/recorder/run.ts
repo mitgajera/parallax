@@ -22,7 +22,8 @@ import type { JupiterClient } from "@/lib/sources/jupiter/client";
 import { HttpError } from "@/lib/sources/http";
 import { createMintScaleReader, type MintScaleReader } from "./mint-scale";
 import { fillFromCoinGecko } from "./onchain-fallback";
-import { isLiquid, needsRefresh, recentlyMissed, selectForRun, trackedTokens, type PriceChange } from "./plan";
+import { isBusyWindow } from "./cadence";
+import { ILLIQUID_SLICES, isLiquid, needsRefresh, OFF_HOURS_ILLIQUID_SLICES, recentlyMissed, selectForRun, trackedTokens, type PriceChange } from "./plan";
 import { equityReferenceOf, metalReferenceOf, snapshotToken } from "./snapshot";
 
 export { equityReferenceOf, foreignReferenceOf, metalReferenceOf } from "./snapshot";
@@ -115,7 +116,8 @@ export async function runRecorder(deps: RecorderDeps, now: number): Promise<Reco
     const priceChanges = (await getState<Record<string, PriceChange>>(db, "price_changes")) ?? {};
     const misses = (await getState<Record<string, number>>(db, "reference_misses")) ?? {};
 
-    const selected = selectForRun(trackedTokens(deps.registry), liquidity, runIndex);
+    const illiquidSlices = isBusyWindow(now) ? ILLIQUID_SLICES : OFF_HOURS_ILLIQUID_SLICES;
+    const selected = selectForRun(trackedTokens(deps.registry), liquidity, runIndex, illiquidSlices);
     const prices = await deps.jupiter.getPrices(
       selected.map(({ token }) => token.mint),
       now,
