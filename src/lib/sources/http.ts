@@ -27,9 +27,12 @@ function endpointOf(url: string): string {
   return `${parsed.host}${parsed.pathname}`;
 }
 
-function retryDelayMs(attempt: number, retryAfter: string | null): number {
+function retryDelayMs(attempt: number, retryAfter: string | null, rateLimitReset: string | null = null): number {
   const seconds = retryAfter ? Number(retryAfter) : Number.NaN;
   if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, 30_000);
+  // Jupiter sends no retry-after on 429, only the epoch second its window resets.
+  const reset = rateLimitReset ? Number(rateLimitReset) * 1000 - Date.now() : Number.NaN;
+  if (Number.isFinite(reset) && reset > 0) return Math.min(reset + 250, 12_000);
   return 500 * 2 ** attempt;
 }
 
@@ -57,7 +60,7 @@ export async function fetchJson<S extends z.ZodType>(
 
     if (response.status === 429 || response.status >= 500) {
       if (attempt < retries) {
-        await sleep(retryDelayMs(attempt, response.headers.get("retry-after")));
+        await sleep(retryDelayMs(attempt, response.headers.get("retry-after"), response.headers.get("x-ratelimit-reset")));
         continue;
       }
     }

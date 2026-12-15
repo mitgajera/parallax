@@ -11,7 +11,10 @@ const REQUESTS_PER_MINUTE = 30;
 const limiter = createIpRateLimiter({ capacity: REQUESTS_PER_MINUTE, refillPerMinute: REQUESTS_PER_MINUTE });
 const MINT_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const NO_STORE = { "cache-control": "no-store" };
-const UPSTREAM_CALLS_PER_MINUTE = 24;
+// The Jupiter key allows 5 calls per 10 seconds for everything, and the recorder must win:
+// live viewers get at most one upstream call per 10 seconds and share each answer for 15.
+const UPSTREAM_CALLS_PER_MINUTE = 6;
+const LIVE_ROUTE_TTL_MS = 15_000;
 const MAX_QUEUE = 2;
 const MAX_WAIT_MS = 2_500;
 
@@ -33,6 +36,7 @@ const live = createLivePrices({
   jupiter: { getPrices: (mints, now) => liveJupiter().getPrices(mints, now) },
   loadContext: (symbols, now) => loadLiveContext(sql(), symbols, now),
   budget: { take: () => budget.take("jupiter") },
+  ttlMs: LIVE_ROUTE_TTL_MS,
 });
 
 export async function GET(request: Request): Promise<Response> {

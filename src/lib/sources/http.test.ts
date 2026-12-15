@@ -69,3 +69,19 @@ describe("fetchJson", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("fetchJson rate limit reset", () => {
+  it("waits until the x-ratelimit-reset second when no retry-after is sent", async () => {
+    const now = Date.now();
+    const sleep = vi.fn(async () => {});
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 429, headers: { "x-ratelimit-reset": String(Math.ceil(now / 1000) + 4) } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const result = await fetchJson("https://api.example.com/x", { schema: z.object({ ok: z.boolean() }), fetchImpl, sleep });
+    expect(result).toEqual({ ok: true });
+    const waited = (sleep.mock.calls[0] as unknown as [number])[0];
+    expect(waited).toBeGreaterThan(3_000);
+    expect(waited).toBeLessThanOrEqual(5_300);
+  });
+});
