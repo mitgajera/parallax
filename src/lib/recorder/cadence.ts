@@ -1,11 +1,13 @@
-// Outside US market hours the database only needs a sample every few minutes. Skipping
+// Weekdays from pre-market to the end of after-hours (4:00 to 20:15 ET) real share prices
+// move, so the recorder runs every minute. Overnight and on weekends it samples every few
+// minutes. Skipping
 // the other runs lets the database suspend between them, which keeps it inside the free
 // compute allowance. Holidays and half days still run every minute: that costs compute
 // but never hides a live market.
 export const OFF_HOURS_EVERY_MINUTES = 15;
 
-const BUSY_START_MINUTE = 9 * 60;
-const BUSY_END_MINUTE = 16 * 60 + 15;
+const BUSY_START_MINUTE = 4 * 60;
+const BUSY_END_MINUTE = 20 * 60 + 15;
 
 const etParts = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",

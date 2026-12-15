@@ -4,25 +4,26 @@ import { isBusyWindow, OFF_HOURS_EVERY_MINUTES, shouldRunNow } from "./cadence";
 const at = (iso: string) => Date.parse(iso);
 
 describe("isBusyWindow", () => {
-  it("covers 9:00 to 16:15 ET on weekdays in winter (EST, UTC-5)", () => {
-    expect(isBusyWindow(at("2026-12-15T13:59:00Z"))).toBe(false);
-    expect(isBusyWindow(at("2026-12-15T14:00:00Z"))).toBe(true);
+  it("covers 4:00 to 20:15 ET on weekdays in winter (EST, UTC-5)", () => {
+    expect(isBusyWindow(at("2026-12-15T08:59:00Z"))).toBe(false);
+    expect(isBusyWindow(at("2026-12-15T09:00:00Z"))).toBe(true);
     expect(isBusyWindow(at("2026-12-15T14:30:00Z"))).toBe(true);
-    expect(isBusyWindow(at("2026-12-15T21:14:00Z"))).toBe(true);
-    expect(isBusyWindow(at("2026-12-15T21:15:00Z"))).toBe(false);
+    expect(isBusyWindow(at("2026-12-16T01:14:00Z"))).toBe(true);
+    expect(isBusyWindow(at("2026-12-16T01:15:00Z"))).toBe(false);
   });
 
   it("follows daylight saving time in summer (EDT, UTC-4)", () => {
-    expect(isBusyWindow(at("2026-07-14T12:59:00Z"))).toBe(false);
-    expect(isBusyWindow(at("2026-07-14T13:00:00Z"))).toBe(true);
-    expect(isBusyWindow(at("2026-07-14T20:14:00Z"))).toBe(true);
-    expect(isBusyWindow(at("2026-07-14T20:15:00Z"))).toBe(false);
+    expect(isBusyWindow(at("2026-07-14T07:59:00Z"))).toBe(false);
+    expect(isBusyWindow(at("2026-07-14T08:00:00Z"))).toBe(true);
+    expect(isBusyWindow(at("2026-07-15T00:14:00Z"))).toBe(true);
+    expect(isBusyWindow(at("2026-07-15T00:15:00Z"))).toBe(false);
   });
 
   it("handles the days the clocks change", () => {
     expect(isBusyWindow(at("2026-03-09T13:30:00Z"))).toBe(true);
     expect(isBusyWindow(at("2026-11-02T14:30:00Z"))).toBe(true);
-    expect(isBusyWindow(at("2026-11-02T13:30:00Z"))).toBe(false);
+    expect(isBusyWindow(at("2026-11-02T08:30:00Z"))).toBe(false);
+    expect(isBusyWindow(at("2026-11-02T09:30:00Z"))).toBe(true);
   });
 
   it("is never busy on weekends, including Saturday midday and Sunday evening", () => {
