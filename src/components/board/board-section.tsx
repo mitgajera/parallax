@@ -15,7 +15,8 @@ import { type AssetGroup, groupByAsset, LIQUID_GROUP_USD, paramsFromRecord, pars
 import { packHourly, type PackedSeries } from "./gap-chart-geometry";
 import { type GapSeries, MarketExplorer } from "./market-explorer";
 import { type ClassTab, toCompany } from "./markets-model";
-import { MarketsRetry } from "./markets-retry";
+import { DataUnavailable } from "@/components/app/data-unavailable";
+import { StaleNotice } from "@/components/app/stale-notice";
 
 type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
@@ -191,6 +192,7 @@ export async function MarketsBody({ searchParams }: { searchParams: Promise<Sear
 
   return (
     <>
+      <StaleNotice dataAt={board.dataAt} now={board.now} />
       <Kpis rows={board.rows} equities={sessions?.equities ?? null} weekend={weekend} />
       <MarketExplorer rows={board.rows} series={series} tokenSeries={tokenSeries} now={board.now} initialTab={start.tab} initialQuery={start.query} initialIssuer={start.issuer} />
     </>
@@ -199,12 +201,8 @@ export async function MarketsBody({ searchParams }: { searchParams: Promise<Sear
 
 export function MarketsError() {
   return (
-    <div className="table mk-state" role="alert">
-      <div className="empty">
-        <b>Couldn&apos;t load markets.</b>
-        <span>The price database did not respond. This is usually brief.</span>
-        <MarketsRetry />
-      </div>
+    <div className="table mk-state">
+      <DataUnavailable />
     </div>
   );
 }

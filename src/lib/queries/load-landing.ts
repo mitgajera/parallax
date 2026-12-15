@@ -1,10 +1,10 @@
 import { sql, type Sql } from "@/lib/db/client";
 import { REGISTRY_COMPANIES, REGISTRY_ISSUER_NAMES, REGISTRY_TOKENS } from "@/lib/registry/stats";
 import { HERO_PICKS, type LandingRow, liquidRows, type SparkPoint, WINDOW_ROWS, widestGaps } from "@/lib/landing/model";
-import { getLastRecordedAt, getLatestBoardRows } from "@/lib/queries/board";
+import { getBoardSnapshot, newestObservedAt } from "@/lib/queries/board-snapshot";
 import { loadRadar } from "@/lib/queries/load-radar";
 import { loadWeekendSignal } from "@/lib/queries/load-weekend";
-import { getMarketSessions } from "@/lib/queries/session";
+import { sessionsAt } from "@/lib/queries/session";
 import { getCoinGeckoSpark } from "@/lib/queries/token-spark";
 import { getTokenTrace, type TracePoint } from "@/lib/queries/trace";
 import { lockAtFor } from "@/lib/weekend/commit";
@@ -119,7 +119,10 @@ export async function loadLanding(): Promise<LandingData | null> {
   const now = Date.now();
   const db = sql();
   try {
-    const [board, sessions, recordedAt] = await Promise.all([getLatestBoardRows(db, now), getMarketSessions(db, now), settle(getLastRecordedAt(db))]);
+    const snapshot = await getBoardSnapshot();
+    const board = snapshot.rows;
+    const sessions = sessionsAt(snapshot.holidays, now);
+    const recordedAt = newestObservedAt(board);
     const liquid = liquidRows(board.map((row) => liveVerdict(row, row.assetClass, sessions, now)));
     const windowRows = liquid.slice(0, WINDOW_ROWS);
     const widest = widestGaps(liquid, HERO_PICKS);

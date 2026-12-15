@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { type CSSProperties, type MouseEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { compactUsd, pct, isUp } from "@/components/app/fmt";
 import { IssuerLogo, Logo } from "@/components/app/logo";
@@ -502,14 +501,5 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
         </button>
       ))}
     </div>
-  );
-}
-
-export function IssuersRetry() {
-  const router = useRouter();
-  return (
-    <button type="button" className="btn" onClick={() => router.refresh()}>
-      Try again
-    </button>
   );
 }

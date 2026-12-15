@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { Retry } from "@/components/opportunities/controls";
+import { DataUnavailable } from "@/components/app/data-unavailable";
 import { loadWeekendSignal } from "@/lib/queries/load-weekend";
 import { imageForMint } from "@/lib/token-images";
 import { COMMIT_VERSION, commitPath, LOCK_BEFORE_OPEN_MS } from "@/lib/weekend/commit";
@@ -12,14 +12,8 @@ export async function WeekendBody() {
   if (load.status === "error") {
     return (
       <div className="grid2">
-        <section className="card hero" role="alert">
-          <div className="card-h">
-            <h2>Couldn&apos;t load the Weekend Signal</h2>
-          </div>
-          <p className="dim" style={{ marginBottom: 14 }}>
-            The database did not respond. This is usually brief.
-          </p>
-          <Retry />
+        <section className="card hero">
+          <DataUnavailable className="du-card" title="The Weekend Signal is taking a short break" />
         </section>
       </div>
     );

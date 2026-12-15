@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { DataUnavailable } from "@/components/app/data-unavailable";
+import { StaleNotice } from "@/components/app/stale-notice";
 import { AppWindow } from "@/components/lp/app-window";
 import { FeatureCards } from "@/components/lp/feature-cards";
 import { FinalCta } from "@/components/lp/final-cta";
@@ -25,11 +26,21 @@ export const metadata: Metadata = pageMetadata({
 async function Landing() {
   await connection();
   const data = await loadLanding();
-  if (!data) redirect("/markets");
+  if (!data) {
+    return (
+      <div className="lp">
+        <LandingNav />
+        <main id="main" className="wrap lp-down">
+          <DataUnavailable className="lp-down-box" />
+        </main>
+      </div>
+    );
+  }
   return (
     <LandingRoot market={data.market} serverNow={data.now}>
       <LandingNav />
       <main id="main">
+        <StaleNotice dataAt={data.recordedAt} now={data.now} className="stale-note lp-stale" />
         <Hero data={data} />
         <AppWindow data={data} />
         <IssuerStrip data={data} />

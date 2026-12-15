@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { compactUsd } from "@/components/app/fmt";
 import { PageKeysFoot, TopBar } from "@/components/app/top-bar";
-import { IssuersBoard, IssuersRetry } from "@/components/issuers/issuers-board";
+import { DataUnavailable } from "@/components/app/data-unavailable";
+import { IssuersBoard } from "@/components/issuers/issuers-board";
 import { IssuersSkeleton } from "@/components/issuers/issuers-skeleton";
 import { COST_PROBE_SIZE_USD, ISSUER_WINDOW_DAYS, MIN_TRACKING_LIQUIDITY_USD, MIN_TRACKING_SAMPLES } from "@/lib/issuers/model";
 import { loadIssuerTracking } from "@/lib/queries/load-issuers";
@@ -44,13 +45,7 @@ async function IssuersContent() {
   if (load.status !== "ok") {
     return (
       <div className="table">
-        <div className="empty" role="alert">
-          <b className="down">Couldn&apos;t load the issuer scores</b>
-          <span>The database did not respond. This is usually brief.</span>
-          <div>
-            <IssuersRetry />
-          </div>
-        </div>
+        <DataUnavailable />
       </div>
     );
   }
