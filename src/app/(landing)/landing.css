@@ -831,5 +831,5 @@
 .lp .lp-stale .stale-dot { width: 7px; height: 7px; border-radius: 99px; background: #f5a524; }
 @media (max-width: 760px) {
   .lp .lp-down-box b { font-size: 24px; }
-  .lp .lp-stale { top: 70px; font-size: 11px; white-space: normal; text-align: center; max-width: calc(100vw - 32px); }
+  .lp .lp-stale { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); font-size: 11px; line-height: 1.4; white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 24px); padding: 8px 14px; border-radius: 14px; }
 }
