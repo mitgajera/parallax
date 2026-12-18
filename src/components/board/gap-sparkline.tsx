@@ -22,9 +22,7 @@ export function RowSpark({ points, now }: { points: readonly GapPoint[] | undefi
         ))}
       </g>
       {holes(points, scale).map((hole) => (
-        <g key={hole.x1} className="hole">
-          <rect x={hole.x1.toFixed(1)} y={0} width={(hole.x2 - hole.x1).toFixed(1)} height={SPARK_H} />
-        </g>
+        <line key={hole.x1} className="bridge" x1={hole.x1.toFixed(1)} y1={hole.y1.toFixed(1)} x2={hole.x2.toFixed(1)} y2={hole.y2.toFixed(1)} />
       ))}
       <line x1={0} x2={SPARK_W} y1={zero} y2={zero} />
       <path d={linePath(points, scale)} pathLength={1} />
@@ -148,6 +146,9 @@ export function BigGapChart({ mints, now }: { mints: readonly string[]; now: num
           })}
         </g>
         <line className="zero" x1={0} x2={BIG_W} y1={scale.y(0)} y2={scale.y(0)} />
+        {holes(points, scale).map((hole) => (
+          <line key={hole.x1} className="bridge" x1={hole.x1.toFixed(1)} y1={hole.y1.toFixed(1)} x2={hole.x2.toFixed(1)} y2={hole.y2.toFixed(1)} />
+        ))}
         <path className="ln" d={linePath(points, scale)} pathLength={1} />
         {etMidnights(t0, now)
           .filter((t) => scale.x(t) > LABEL_EDGE && scale.x(t) < BIG_W - LABEL_EDGE)

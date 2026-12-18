@@ -453,6 +453,11 @@ export function GapChart({ series, bands, sessions, now, openLabel }: GapChartPr
                     const cls = `${s.on ? "" : " off"}${focus === s.mint ? " hi" : ""}`;
                     return (
                       <g key={s.mint}>
+                        {runs.slice(1).map((run, i) => {
+                          const a = runs[i][runs[i].length - 1];
+                          const b = run[0];
+                          return <line key={b.k} className={`bridge${cls}`} x1={x(a.t).toFixed(1)} y1={y(a.g).toFixed(1)} x2={x(b.t).toFixed(1)} y2={y(b.g).toFixed(1)} style={{ stroke: s.sty.c }} />;
+                        })}
                         <path
                           className={`ln ${s.sty.d ? "fade" : "anim"}${cls}`}
                           d={runs
