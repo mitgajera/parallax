@@ -31,6 +31,10 @@ export function TokenSpark({ series }: { series: TokenSeries | undefined }) {
   return (
     <span className="t24">
       <svg className={`spark t24s ${tone}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
+        {parts.slice(1).map((run, k) => {
+          const from = parts[k][parts[k].length - 1];
+          return <line key={run[0].i} className="bridge" x1={x(from.i).toFixed(1)} y1={y(from.p).toFixed(1)} x2={x(run[0].i).toFixed(1)} y2={y(run[0].p).toFixed(1)} />;
+        })}
         {parts.map((run) =>
           run.length === 1 ? (
             <circle key={run[0].i} cx={x(run[0].i).toFixed(1)} cy={y(run[0].p).toFixed(1)} r={1} />

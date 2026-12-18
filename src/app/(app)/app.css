@@ -584,3 +584,4 @@ html[data-pp-side="min"] .pp .side :is(.brand, .search, .nav a, .nav a:hover, .n
 .pp .spark.up .bridge, .pp .big.up .bridge { stroke: var(--up); }
 .pp .spark.down .bridge, .pp .big.down .bridge { stroke: var(--down); }
 .pp .bridge.off { opacity: .12; }
+.pp .spark.flat .bridge { stroke: var(--dim); }
