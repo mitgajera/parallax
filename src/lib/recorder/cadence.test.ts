@@ -66,10 +66,13 @@ describe("shouldRunNow offset", () => {
 });
 
 describe("shouldRunNow jitter", () => {
-  it("counts a call a second early as the slot", () => {
+  it("counts a call from a few seconds early to late in the slot minute", () => {
     const slot = Date.parse("2026-12-19T15:00:00Z");
     expect(shouldRunNow(slot - 1_000)).toBe(true);
     expect(shouldRunNow(slot + 29_000)).toBe(true);
-    expect(shouldRunNow(slot + 31_000)).toBe(false);
+    expect(shouldRunNow(slot + 31_000)).toBe(true);
+    expect(shouldRunNow(slot + 54_000)).toBe(true);
+    expect(shouldRunNow(slot + 56_000)).toBe(false);
+    expect(shouldRunNow(slot - 6_000)).toBe(false);
   });
 });

@@ -5,6 +5,7 @@
 // compute allowance. Holidays and half days still run every minute: that costs compute
 // but never hides a live market.
 export const OFF_HOURS_EVERY_MINUTES = 15;
+const EARLY_TOLERANCE_MS = 5_000;
 
 const BUSY_START_MINUTE = 4 * 60;
 const BUSY_END_MINUTE = 20 * 60 + 15;
@@ -26,6 +27,8 @@ export function isBusyWindow(now: number): boolean {
 
 export function shouldRunNow(now: number, offsetMinutes = 0): boolean {
   if (isBusyWindow(now)) return true;
-  // Rounded, not floored: a cron call landing a second before the slot still counts.
-  return Math.round(now / 60_000) % OFF_HOURS_EVERY_MINUTES === offsetMinutes;
+  // The scheduler fires late by up to a minute, so any call from a few seconds before the
+  // slot to the end of the slot minute counts as that slot.
+  const slot = Math.floor((now + EARLY_TOLERANCE_MS) / 60_000);
+  return slot % OFF_HOURS_EVERY_MINUTES === offsetMinutes;
 }
