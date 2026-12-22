@@ -67,7 +67,7 @@ function MarketsCard({ data }: { data: LandingData }) {
           <Fact value={<Roll value={data.companies.toLocaleString("en-US")} />} label="companies" />
           <Fact value={<Roll value={data.tokens.toLocaleString("en-US")} />} label="tokens" />
           <Fact value={<Roll value={String(data.issuers.length)} />} label="issuers" />
-          <Fact value={<Roll value={String(data.priced)} />} label="priced now" />
+          <Fact value={<Roll value={String(data.priced)} />} label="priced this week" />
         </div>
         <More href="/markets">Open Markets</More>
       </div>

@@ -130,7 +130,7 @@ function Kpis({ rows, equities, weekend }: { rows: BoardRow[]; equities: Session
       <Kpi
         label="Companies tracked"
         value={REGISTRY_COMPANIES.toLocaleString("en-US")}
-        sub={`${companies.length.toLocaleString("en-US")} priced now · ${REGISTRY_TOKENS.toLocaleString("en-US")} tokens · ${REGISTRY_ISSUERS} issuers`}
+        sub={`${companies.length.toLocaleString("en-US")} priced this week · ${REGISTRY_TOKENS.toLocaleString("en-US")} tokens · ${REGISTRY_ISSUERS} issuers`}
         viz={
           <span className="kstack">
             {issuerNames.slice(0, 5).map((name) => (
