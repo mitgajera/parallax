@@ -1,5 +1,6 @@
 import type { Sql } from "@/lib/db/client";
 import type { AssetClass, DriftReason } from "@/lib/domain/types";
+import { DEFAULT_MAX_TOKEN_AGE_MS } from "@/lib/pricing/gap";
 import { listedAsOf } from "@/lib/registry/listed";
 import { imageForMint } from "@/lib/token-images";
 
@@ -45,9 +46,11 @@ interface BoardRecord {
   drift_reason: DriftReason | null;
 }
 
-export const BOARD_LOOKBACK_HOURS = 6;
+export const BOARD_LOOKBACK_HOURS = 7 * 24;
 
-function toRow(record: BoardRecord): BoardRow {
+// An old snapshot can never stay tradable: its gap is only a last-known value.
+function toRow(record: BoardRecord, now: number): BoardRow {
+  const stale = now - record.observed_at.getTime() > DEFAULT_MAX_TOKEN_AGE_MS && record.verdict === "premium";
   return {
     mint: record.mint,
     rwaId: record.rwa_id,
@@ -65,8 +68,8 @@ function toRow(record: BoardRecord): BoardRow {
     referenceObservedAt: record.reference_observed_at?.getTime() ?? null,
     session: record.session,
     gapPct: record.gap_pct,
-    verdict: record.verdict,
-    driftReason: record.drift_reason,
+    verdict: stale ? "drift" : record.verdict,
+    driftReason: stale ? "stale_token" : record.drift_reason,
     listedAs: listedAsOf(record.rwa_id),
   };
 }
@@ -74,24 +77,26 @@ function toRow(record: BoardRecord): BoardRow {
 // Anchored on the newest snapshot, so a paused recorder shows the last prices (labelled stale) instead of nothing.
 export async function getLatestBoardRows(db: Sql, now: number): Promise<BoardRow[]> {
   const latest = await getLastRecordedAt(db);
-  return latest === null ? [] : getBoardRows(db, Math.min(latest, now));
+  return latest === null ? [] : getBoardRows(db, Math.min(latest, now), now);
 }
 
-export async function getBoardRows(db: Sql, now: number): Promise<BoardRow[]> {
+export async function getBoardRows(db: Sql, now: number, staleAt = now): Promise<BoardRow[]> {
   const since = new Date(now - BOARD_LOOKBACK_HOURS * 60 * 60 * 1000);
   const records = await db<BoardRecord[]>`
-    SELECT DISTINCT ON (s.mint)
+    SELECT
       s.mint, s.rwa_id, a.name AS asset_name, a.ticker, a.asset_class,
       t.symbol AS token_symbol, t.issuer_name,
       s.observed_at, s.token_price_usd, s.liquidity_usd,
       COALESCE(s.reference_symbol, a.reference_symbol) AS reference_symbol, s.reference_price, s.reference_observed_at,
       s.session, s.gap_pct, s.verdict, s.drift_reason
-    FROM snapshots s
-    JOIN asset_tokens t ON t.mint = s.mint
-    JOIN assets a ON a.rwa_id = s.rwa_id
-    WHERE s.observed_at >= ${since}
-    ORDER BY s.mint, s.observed_at DESC`;
-  return records.map(toRow).sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0));
+    FROM asset_tokens t
+    JOIN assets a ON a.rwa_id = t.rwa_id
+    CROSS JOIN LATERAL (
+      SELECT * FROM snapshots x
+      WHERE x.mint = t.mint AND x.observed_at >= ${since} AND x.observed_at <= ${new Date(now)}
+      ORDER BY x.observed_at DESC LIMIT 1
+    ) s`;
+  return records.map((record) => toRow(record, staleAt)).sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0));
 }
 
 export async function getLastRecordedAt(db: Sql): Promise<number | null> {

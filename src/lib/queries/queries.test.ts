@@ -70,7 +70,7 @@ describe.runIf(db)("queries (requires local Postgres: pnpm db:up)", () => {
       snap(NVDAX, "nvidia", 30, { tokenPriceUsd: 149, liquidityUsd: 2_900_000 }),
       snap(NVDAX, "nvidia", 5, { tokenPriceUsd: 153.43, liquidityUsd: 2_900_000, gapPct: -2.07 }),
       snap(NVDAON, "nvidia", 10, { liquidityUsd: 4_000 }),
-      snap(TSLAX, "tesla", 60 * 7, { liquidityUsd: 9_999_999 }),
+      snap(TSLAX, "tesla", 60 * 24 * 8, { liquidityUsd: 9_999_999 }),
     ]);
     const rows = await getBoardRows(conn, NOW);
     expect(rows.map((r) => r.mint)).toEqual([NVDAX, NVDAON]);
@@ -88,11 +88,19 @@ describe.runIf(db)("queries (requires local Postgres: pnpm db:up)", () => {
   });
 
   it("keeps showing the last recorded board when the recorder has paused", async () => {
-    await insertSnapshots(conn, [snap(NVDAX, "nvidia", 60 * 16, { tokenPriceUsd: 150 }), snap(TSLAX, "tesla", 60 * 30, {})]);
+    await insertSnapshots(conn, [snap(NVDAX, "nvidia", 60 * 24 * 8, { tokenPriceUsd: 150 }), snap(TSLAX, "tesla", 60 * 24 * 16, {})]);
     expect(await getBoardRows(conn, NOW)).toEqual([]);
     const rows = await getLatestBoardRows(conn, NOW);
     expect(rows.map((r) => r.mint)).toEqual([NVDAX]);
-    expect(rows[0]).toMatchObject({ tokenPriceUsd: 150, observedAt: NOW - 16 * 60 * 60_000 });
+    expect(rows[0]).toMatchObject({ verdict: "drift", driftReason: "stale_token" });
+    expect(rows[0]).toMatchObject({ tokenPriceUsd: 150, observedAt: NOW - 8 * 24 * 60 * 60_000 });
+  });
+
+  it("lists a token priced days ago but never calls its old gap tradable", async () => {
+    await insertSnapshots(conn, [snap(NVDAX, "nvidia", 5, {}), snap(TSLAX, "tesla", 60 * 24 * 3, { gapPct: 1.5 })]);
+    const rows = await getBoardRows(conn, NOW);
+    expect(rows.find((r) => r.mint === NVDAX)).toMatchObject({ verdict: "premium" });
+    expect(rows.find((r) => r.mint === TSLAX)).toMatchObject({ gapPct: 1.5, verdict: "drift", driftReason: "stale_token" });
   });
 
   it("returns an empty board and null last-recorded time without data", async () => {
