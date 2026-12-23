@@ -1,9 +1,14 @@
 // Keeps the Supabase standby in step with production (Neon).
-// Small tables are replaced whole; snapshots are appended by id and trimmed to the last 7 days.
+// Small tables are replaced whole; snapshots are appended by id and trimmed to the last 7 days;
+// hourly summaries are re-copied from the last synced hour and around production's thinning cutoff.
 // Env: DATABASE_URL (source), BACKUP_DATABASE_URL (standby), SUPABASE_CA_CERT (PEM, verifies the standby).
+import { readFile } from "node:fs/promises";
 import postgres from "postgres";
 
 const KEEP_DAYS = 7;
+const HOUR = 3_600_000;
+const THIN_FROM_DAYS = 34;
+const THIN_TO_DAYS = 30;
 const REPLACED = [
   "alert_chats",
   "helius_webhook_sync",
@@ -59,6 +64,9 @@ async function columns(table, tx) {
 }
 
 try {
+  const [{ exists }] = await dst`select to_regclass('public.snapshot_hourly') is not null as exists`;
+  if (!exists) await dst.unsafe(await readFile("db/migrations/0009_snapshot_hourly.sql", "utf8"));
+
   await dst.begin(async (tx) => {
     for (const [table, key] of Object.entries(UPSERTED)) {
       const cols = await columns(table, tx);
@@ -84,6 +92,21 @@ try {
     await tx`delete from public.snapshots where observed_at <= ${since}`;
   });
 
+  const [{ tail }] = await dst`select max(hour) - interval '3 hours' as tail from public.snapshot_hourly`;
+  const thinFrom = new Date(Date.now() - THIN_FROM_DAYS * 24 * HOUR).toISOString();
+  const thinTo = new Date(Date.now() - THIN_TO_DAYS * 24 * HOUR).toISOString();
+  await dst.begin(async (tx) => {
+    const tailFrom = tail ? tail.toISOString() : "-infinity";
+    await tx`delete from public.snapshot_hourly where hour >= ${tailFrom}::timestamptz or (hour >= ${thinFrom} and hour < ${thinTo})`;
+    await copy(
+      `SELECT * FROM public.snapshot_hourly WHERE hour >= '${tailFrom}' OR (hour >= '${thinFrom}' AND hour < '${thinTo}' AND hour < '${tailFrom}')`,
+      "public.snapshot_hourly",
+      tx,
+    );
+    const [{ first }] = await src`select min(hour) as first from public.snapshot_hourly`;
+    if (first) await tx`delete from public.snapshot_hourly where hour < ${first}`;
+  });
+
   for (const t of ["alert_events", "alert_setups", "alerts", "snapshots"]) {
     await dst.unsafe(`select setval('public.${t}_id_seq', greatest((select max(id) from public.${t}), 1))`);
   }
@@ -91,6 +114,17 @@ try {
   const [src7] = await src`select count(*)::int n from public.snapshots where observed_at > ${since}`;
   const [dst7] = await dst`select count(*)::int n, max(observed_at) latest from public.snapshots`;
   const [size] = await dst`select pg_size_pretty(pg_database_size(current_database())) sz`;
+  const [hp] = await src`select count(*)::int n from public.snapshot_hourly`;
+  let [hd] = await dst`select count(*)::int n from public.snapshot_hourly`;
+  if (Math.abs(hd.n - hp.n) > hp.n * 0.01) {
+    await dst.begin(async (tx) => {
+      await tx`delete from public.snapshot_hourly`;
+      await copy("SELECT * FROM public.snapshot_hourly", "public.snapshot_hourly", tx);
+    });
+    [hd] = await dst`select count(*)::int n from public.snapshot_hourly`;
+  }
+  console.log(`hourly summaries: production ${hp.n}, standby ${hd.n}`);
+  if (Math.abs(hd.n - hp.n) > hp.n * 0.01) throw new Error("standby is missing more than 1% of hourly summaries");
   console.log(`snapshots: production ${src7.n}, standby ${dst7.n}, latest ${dst7.latest?.toISOString()}, size ${size.sz}`);
   if (dst7.n < src7.n * 0.99) throw new Error("standby is missing more than 1% of recent snapshots");
 } finally {
