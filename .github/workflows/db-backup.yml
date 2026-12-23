@@ -1,0 +1,54 @@
+name: db-backup
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      SUPABASE_CA_CERT: ${{ secrets.SUPABASE_CA_CERT }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dump production
+        run: |
+          docker run --rm -e DATABASE_URL -v "$PWD:/out" postgres:18-alpine \
+            sh -c 'pg_dump "$DATABASE_URL" -Fc -Z 6 --no-owner --no-privileges -f /out/parallax.dump'
+          ls -la parallax.dump
+
+      - name: Encrypt dump
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase-fd 0 -o "parallax-$(date -u +%Y%m%d).dump.gpg" parallax.dump <<< "$BACKUP_PASSPHRASE"
+          rm parallax.dump
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parallax-db-${{ github.run_id }}
+          path: parallax-*.dump.gpg
+          retention-days: 30
+          compression-level: 0
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Sync Supabase standby
+        run: node scripts/backup-sync.mjs || { sleep 60; node scripts/backup-sync.mjs; }
