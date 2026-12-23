@@ -1,8 +1,7 @@
-import { sql } from "@/lib/db/client";
 import { liquidRows, type LandingRow } from "@/lib/landing/model";
 import { liveVerdict } from "@/lib/live-verdict";
-import { getLastRecordedAt, getLatestBoardRows } from "@/lib/queries/board";
-import { getMarketSessions } from "@/lib/queries/session";
+import { getBoardSnapshot, newestObservedAt } from "@/lib/queries/board-snapshot";
+import { sessionsAt } from "@/lib/queries/session";
 
 export interface BoardSummary {
   rows: LandingRow[];
@@ -15,8 +14,10 @@ export interface BoardSummary {
 
 export async function loadBoardSummary(now: number): Promise<BoardSummary | null> {
   try {
-    const db = sql();
-    const [board, sessions, recordedAt] = await Promise.all([getLatestBoardRows(db, now), getMarketSessions(db, now), getLastRecordedAt(db)]);
+    const snapshot = await getBoardSnapshot();
+    const board = snapshot.rows;
+    const sessions = sessionsAt(snapshot.holidays, now);
+    const recordedAt = newestObservedAt(board);
     if (board.length === 0) return null;
     return {
       rows: liquidRows(board.map((row) => liveVerdict(row, row.assetClass, sessions, now))),

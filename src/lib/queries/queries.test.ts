@@ -3,7 +3,7 @@ import { insertSnapshots, syncRegistry, type SnapshotRow } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset } from "@/lib/domain/types";
 import { getAsset, getFirstSnapshotAt, getGapBuckets, getGapHistory } from "./asset";
-import { getBoardRows, getLastRecordedAt, getLatestBoardRows } from "./board";
+import { getBoardRows, getBoardTokenMeta, getLastRecordedAt, getLatestBoardRows } from "./board";
 
 const db = await connectTestDb("test_queries");
 
@@ -85,6 +85,14 @@ describe.runIf(db)("queries (requires local Postgres: pnpm db:up)", () => {
     ]);
     const [row] = await getBoardRows(conn, NOW);
     expect(row).toMatchObject({ mint: TSLAX, referenceSymbol: "TSLA", referencePrice: null, gapPct: null });
+  });
+
+  it("reads token names fresh when a cached list is missing a recorded token", async () => {
+    await insertSnapshots(conn, [snap(NVDAX, "nvidia", 5, {}), snap(TSLAX, "tesla", 5, {})]);
+    const full = await getBoardRows(conn, NOW);
+    const stale = async () => (await getBoardTokenMeta(conn)).filter((token) => token.mint !== TSLAX);
+    expect(await getBoardRows(conn, NOW, NOW, stale)).toEqual(full);
+    expect(full.map((r) => r.mint).sort()).toEqual([NVDAX, TSLAX].sort());
   });
 
   it("keeps showing the last recorded board when the recorder has paused", async () => {

@@ -3,7 +3,8 @@ import { cache } from "react";
 import { sql } from "@/lib/db/client";
 import { getState } from "@/lib/db/repo";
 import type { MarketHoliday } from "@/lib/domain/types";
-import { getLatestBoardRows, type BoardRow } from "@/lib/queries/board";
+import type { Sql } from "@/lib/db/client";
+import { type BoardTokenMeta, getBoardTokenMeta, getLatestBoardRows, type BoardRow } from "@/lib/queries/board";
 
 export interface BoardSnapshot {
   rows: BoardRow[];
@@ -15,16 +16,26 @@ export interface BoardSnapshot {
 // those at request time, so a copy served during a database outage ages into drift under
 // the normal freshness rules instead of claiming a gap is still tradable. Next keeps the
 // last successful value when a revalidation throws, which is what makes this a fallback.
-// One shared read every 30 seconds also keeps database egress flat however many tabs poll.
-export const BOARD_SNAPSHOT_REVALIDATE_SECONDS = 30;
+// One shared read every 60 seconds (the recorder writes once a minute) also keeps database egress flat however many tabs poll.
+export const BOARD_SNAPSHOT_REVALIDATE_SECONDS = 60;
 const MAX_SERVED_AGE_MS = 90_000;
 const DIRECT_READ_TIMEOUT_MS = 4_000;
+
+const TOKEN_META_TTL_MS = 60 * 60 * 1000;
+let tokenMeta: { at: number; rows: BoardTokenMeta[] } | null = null;
+
+async function cachedTokenMeta(db: Sql): Promise<BoardTokenMeta[]> {
+  if (tokenMeta && Date.now() - tokenMeta.at < TOKEN_META_TTL_MS) return tokenMeta.rows;
+  const rows = await getBoardTokenMeta(db);
+  tokenMeta = { at: Date.now(), rows };
+  return rows;
+}
 
 async function readBoardSnapshot(): Promise<BoardSnapshot> {
   const db = sql();
   const fetchedAt = Date.now();
   const [rows, holidays] = await Promise.all([
-    getLatestBoardRows(db, fetchedAt),
+    getLatestBoardRows(db, fetchedAt, cachedTokenMeta),
     getState<{ holidays: MarketHoliday[] }>(db, "holidays"),
   ]);
   return { rows, holidays: holidays?.holidays ?? [], fetchedAt };
