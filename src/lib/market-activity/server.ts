@@ -1,6 +1,6 @@
 import registry from "@/data/registry.json";
 import { chooseHeadlineToken } from "@/components/asset/asset-logic";
-import { sql, type Sql } from "@/lib/db/client";
+import { sql } from "@/lib/db/client";
 import { type AssetTokenView, getAsset, getSnapshotBuckets } from "@/lib/queries/asset";
 import { HttpError } from "@/lib/sources/http";
 import { type OnchainClient, onchainClient } from "@/lib/sources/coingecko/onchain";

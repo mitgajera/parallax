@@ -2,6 +2,8 @@ import { sql, type Sql } from "@/lib/db/client";
 import type { SessionState } from "@/lib/domain/types";
 import { solanaRpcUrl } from "@/lib/env";
 import { getMarketSessions } from "@/lib/queries/session";
+import { sharedStockRegistry } from "@/lib/queries/shared-reads";
+import { getStockRegistryRows, type StockRegistryRow } from "@/lib/queries/stock-registry";
 import {
   buildLoans,
   type CollateralExposure,
@@ -86,12 +88,7 @@ async function readMarkets(now: number): Promise<MarketsSnapshot> {
   return inflight;
 }
 
-async function getStockRegistry(db: Sql): Promise<Map<string, StockCollateralInfo>> {
-  const rows = await db<{ mint: string; rwa_id: string; ticker: string; symbol: string; issuer_name: string }[]>`
-    SELECT t.mint, t.rwa_id, a.ticker, t.symbol, t.issuer_name
-    FROM asset_tokens t
-    JOIN assets a ON a.rwa_id = t.rwa_id
-    WHERE a.asset_class IN ('stock', 'etf')`;
+function stockRegistry(rows: readonly StockRegistryRow[]): Map<string, StockCollateralInfo> {
   return new Map(rows.map((row) => [row.mint, { rwaId: row.rwa_id, ticker: row.ticker, symbol: row.symbol, issuerName: row.issuer_name }]));
 }
 
@@ -122,8 +119,9 @@ async function getOpenMoves(db: Sql, now: number, oracleByMint: Map<string, numb
   return moves;
 }
 
-export async function getRadar(db: Sql, now: number): Promise<RadarData | null> {
-  const [stocks, sessions, markets] = await Promise.all([getStockRegistry(db), getMarketSessions(db, now), readMarkets(now)]);
+export async function getRadar(db: Sql, now: number, registry?: () => Promise<StockRegistryRow[]>): Promise<RadarData | null> {
+  const [rows, sessions, markets] = await Promise.all([(registry ?? (() => getStockRegistryRows(db)))(), getMarketSessions(db, now), readMarkets(now)]);
+  const stocks = stockRegistry(rows);
   const loaded = markets.results.filter((result): result is { name: string; data: KaminoMarketData } => result.data !== null);
   if (loaded.length === 0) return null;
 
@@ -166,7 +164,7 @@ export async function getRadar(db: Sql, now: number): Promise<RadarData | null> 
 export async function loadRadar(): Promise<RadarLoad> {
   const now = Date.now();
   try {
-    const data = await getRadar(sql(), now);
+    const data = await getRadar(sql(), now, sharedStockRegistry);
     return data ? { status: "ok", ...data } : { status: "error", now };
   } catch {
     return { status: "error", now };

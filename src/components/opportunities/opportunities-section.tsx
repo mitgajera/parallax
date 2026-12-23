@@ -17,7 +17,7 @@ export async function OpportunitiesBody() {
     board.status === "ok"
       ? widestDrift(groupByAsset(board.rows).map(toCompany), Infinity).map((entry) => ({ ...entry, image: entry.image ?? imageForAsset(entry.rwaId) }))
       : null;
-  const series = drift ? await loadGapSeries(sparkMints(drift), board.now) : null;
+  const series = drift ? await loadGapSeries(sparkMints(drift)) : null;
 
   return (
     <>

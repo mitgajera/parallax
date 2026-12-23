@@ -23,23 +23,27 @@ export function packTokenSeries(buckets: readonly { bucket: number; price: numbe
   return { b: first, p, change };
 }
 
-export async function getTokenSeries(db: Sql, mints: readonly string[], now: number): Promise<Record<string, TokenSeries>> {
-  if (mints.length === 0) return {};
-  const rows = await db<{ mint: string; bucket: number; price: number }[]>`
-    SELECT mint, floor(extract(epoch FROM observed_at) * 1000 / ${TOKEN_BUCKET_MS})::int AS bucket,
-      avg(reference_price * (1 + gap_pct / 100))::float8 AS price
-    FROM snapshots
-    WHERE mint = ANY(${[...mints]})
-      AND observed_at >= ${new Date(now - TOKEN_SERIES_HOURS * 3_600_000)}
-      AND gap_pct IS NOT NULL AND reference_price IS NOT NULL
-      AND drift_reason IS DISTINCT FROM 'implausible_gap' AND drift_reason IS DISTINCT FROM 'stale_token'
-    GROUP BY 1, 2 ORDER BY 1, 2`;
-  const byMint = new Map<string, { bucket: number; price: number }[]>();
-  for (const row of rows) byMint.set(row.mint, [...(byMint.get(row.mint) ?? []), row]);
+export async function getTokenSeries(db: Sql, mints: readonly string[] | null, now: number): Promise<Record<string, TokenSeries>> {
+  if (mints !== null && mints.length === 0) return {};
+  const all = mints === null;
+  const rows = await db<{ mint: string; buckets: number[]; prices: number[] }[]>`
+    WITH b AS (
+      SELECT mint, floor(extract(epoch FROM observed_at) * 1000 / ${TOKEN_BUCKET_MS})::int AS bucket,
+        avg(reference_price * (1 + gap_pct / 100))::float8 AS price
+      FROM snapshots
+      WHERE (${all} OR mint = ANY(${[...(mints ?? [])]}))
+        AND observed_at >= ${new Date(now - TOKEN_SERIES_HOURS * 3_600_000)}
+        AND gap_pct IS NOT NULL AND reference_price IS NOT NULL
+        AND drift_reason IS DISTINCT FROM 'implausible_gap' AND drift_reason IS DISTINCT FROM 'stale_token'
+      GROUP BY 1, 2
+    )
+    SELECT mint, array_agg(bucket ORDER BY bucket) AS buckets, array_agg(price ORDER BY bucket) AS prices
+    FROM b
+    GROUP BY mint`;
   const out: Record<string, TokenSeries> = {};
-  for (const [mint, buckets] of byMint) {
-    const packed = packTokenSeries(buckets, now);
-    if (packed) out[mint] = packed;
+  for (const row of rows) {
+    const packed = packTokenSeries(row.buckets.map((bucket, i) => ({ bucket, price: row.prices[i] })), now);
+    if (packed) out[row.mint] = packed;
   }
   return out;
 }

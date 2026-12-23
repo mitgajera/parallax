@@ -32,10 +32,18 @@ export async function getTokenTrace(
   hours = TRACE_HOURS,
 ): Promise<PriceTrace | null> {
   const since = new Date(now - hours * 60 * 60 * 1000);
+  // Thin to TRACE_MAX_POINTS in the database, picking the same rows downsample() would.
   const rows = await db<{ observed_at: Date; reference_price: number; gap_pct: number; session: string }[]>`
-    SELECT observed_at, reference_price, gap_pct, session FROM snapshots
-    WHERE mint = ${token.mint} AND observed_at >= ${since}
-      AND gap_pct IS NOT NULL AND reference_price IS NOT NULL
+    WITH r AS (
+      SELECT observed_at, reference_price, gap_pct, session,
+        row_number() OVER (ORDER BY observed_at) - 1 AS i, count(*) OVER () AS n
+      FROM snapshots
+      WHERE mint = ${token.mint} AND observed_at >= ${since}
+        AND gap_pct IS NOT NULL AND reference_price IS NOT NULL
+    )
+    SELECT observed_at, reference_price, gap_pct, session FROM r
+    WHERE CASE WHEN n <= ${TRACE_MAX_POINTS} THEN true
+      ELSE round(round(i / ((n - 1)::numeric / ${TRACE_MAX_POINTS - 1})) * ((n - 1)::numeric / ${TRACE_MAX_POINTS - 1})) = i END
     ORDER BY observed_at`;
   if (rows.length < 2) return null;
 

@@ -1,47 +1,37 @@
 import { connection } from "next/server";
-import { getTokenSeries } from "@/lib/queries/token-series";
 import type { ReactNode } from "react";
 import { IssuerLogo, Logo } from "@/components/app/logo";
 import { Roll } from "@/components/app/roll";
 import { pct, isUp } from "@/components/app/fmt";
 import { REGISTRY_COMPANIES, REGISTRY_ISSUERS, REGISTRY_TOKENS } from "@/lib/registry/stats";
-import { sql } from "@/lib/db/client";
+import { pickSeries } from "@/lib/queries/gap-series";
+import { sharedGapSeries, sharedTokenSeries } from "@/lib/queries/shared-reads";
 import type { SessionState } from "@/lib/domain/types";
 import type { BoardRow } from "@/lib/queries/board";
 import { loadBoard } from "@/lib/queries/load-board";
 import { loadWeekendSignal, type WeekendLoad } from "@/lib/queries/load-weekend";
 import { loadMarketSessions } from "@/lib/queries/session";
 import { type AssetGroup, groupByAsset, LIQUID_GROUP_USD, paramsFromRecord, parseFilters } from "./board-model";
-import { packHourly, type PackedSeries } from "./gap-chart-geometry";
-import { type GapSeries, MarketExplorer } from "./market-explorer";
+import type { PackedSeries } from "./gap-chart-geometry";
+import { type GapSeries, MarketExplorer, type TokenSeriesMap } from "./market-explorer";
 import { type ClassTab, toCompany } from "./markets-model";
 import { DataUnavailable } from "@/components/app/data-unavailable";
 import { StaleNotice } from "@/components/app/stale-notice";
 
 type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
-const SERIES_HOURS = 72;
-
-async function loadGapSeries(mints: string[], now: number): Promise<GapSeries | null> {
+async function loadGapSeries(mints: string[]): Promise<GapSeries | null> {
   if (mints.length === 0) return {};
   try {
-    const rows = await sql()<{ mint: string; hour: number; gap: number; open: boolean }[]>`
-      SELECT mint, floor(extract(epoch FROM observed_at) / 3600)::int AS hour, avg(gap_pct)::float8 AS gap, avg(CASE WHEN session = 'open' THEN 1 ELSE 0 END) > 0.5 AS open
-      FROM snapshots
-      WHERE mint = ANY(${mints}) AND observed_at >= ${new Date(now - SERIES_HOURS * 3_600_000)} AND gap_pct IS NOT NULL AND drift_reason IS DISTINCT FROM 'implausible_gap'
-      GROUP BY 1, 2 ORDER BY 1, 2`;
-    const byMint = new Map<string, { hour: number; gap: number; open: boolean }[]>();
-    for (const row of rows) {
-      const list = byMint.get(row.mint) ?? [];
-      list.push({ hour: row.hour, gap: row.gap, open: row.open });
-      byMint.set(row.mint, list);
-    }
-    const out: GapSeries = {};
-    for (const [mint, hours] of byMint) {
-      const packed = packHourly(hours);
-      if (packed) out[mint] = packed;
-    }
-    return out;
+    return pickSeries(await sharedGapSeries(), mints);
+  } catch {
+    return null;
+  }
+}
+
+async function loadTokenSeries(mints: string[]): Promise<TokenSeriesMap | null> {
+  try {
+    return pickSeries(await sharedTokenSeries(), mints);
   } catch {
     return null;
   }
@@ -179,7 +169,7 @@ export async function MarketsBody({ searchParams }: { searchParams: Promise<Sear
   const groups = groupByAsset(board.rows);
   const priced = groups.filter((group) => group.best.gapPct !== null);
   const mints = [...new Set(priced.flatMap((group) => [group.best.mint, group.lead.mint, ...group.tokens.map((token) => token.mint)]))];
-  const [loaded, tokenSeries] = await Promise.all([loadGapSeries(mints, board.now), getTokenSeries(sql(), mints, board.now).catch(() => null)]);
+  const [loaded, tokenSeries] = await Promise.all([loadGapSeries(mints), loadTokenSeries(mints)]);
   const series: GapSeries | null = loaded && {};
   if (loaded && series) {
     for (const group of groups) {
