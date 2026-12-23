@@ -4,7 +4,7 @@ import { getState, setState } from "@/lib/db/repo";
 export const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 // Every hour is kept for the 30 day gap chart; after that one summary per token and day is enough for daily candles.
-export const HOURLY_RETENTION_MS = 35 * DAY_MS;
+export const HOURLY_RETENTION_MS = 31 * DAY_MS;
 export const DAILY_RETENTION_MS = 91 * DAY_MS;
 const CATCH_UP_MS = DAY_MS;
 // Recent hours are rebuilt on every run so late rows still land in their hour.
