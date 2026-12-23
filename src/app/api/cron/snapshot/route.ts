@@ -12,6 +12,8 @@ import { createTelegramClient } from "@/lib/sources/telegram";
 import type { Asset } from "@/lib/domain/types";
 import { isAuthorizedCron } from "@/lib/recorder/auth";
 import { shouldRunNow } from "@/lib/recorder/cadence";
+import { pruneIfDue } from "@/lib/recorder/retention";
+import { rollupIfDue } from "@/lib/recorder/rollup";
 import { runRecorder, type RecorderResult } from "@/lib/recorder/run";
 import { coinGeckoClient } from "@/lib/sources/coingecko/client";
 import { finnhubClient } from "@/lib/sources/finnhub/client";
@@ -52,6 +54,22 @@ async function commitOnce(): Promise<void> {
   }
 }
 
+async function pruneOnce(): Promise<void> {
+  try {
+    const rolled = await rollupIfDue(sql(), Date.now());
+    if (rolled) console.info("snapshots rolled up:", rolled.rows);
+  } catch (error) {
+    console.error("snapshot rollup failed:", { name: error instanceof Error ? error.name : "unknown" });
+    return;
+  }
+  try {
+    const deleted = await pruneIfDue(sql(), Date.now());
+    if (deleted) console.info("snapshots pruned:", deleted);
+  } catch (error) {
+    console.error("snapshot prune failed:", { name: error instanceof Error ? error.name : "unknown" });
+  }
+}
+
 async function recordOnce(started: number): Promise<RecorderResult & { durationMs: number }> {
   const db = sql();
   try {
@@ -71,6 +89,7 @@ async function recordOnce(started: number): Promise<RecorderResult & { durationM
       await setState(db, "last_run", { ...summary, startedAt: started });
       await alertOnce();
       await commitOnce();
+      await pruneOnce();
     }
     return summary;
   } catch (error) {

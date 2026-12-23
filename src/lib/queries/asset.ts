@@ -122,18 +122,31 @@ export interface GapBucketRecord {
   session: string;
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+
 export async function getGapBuckets(db: Sql, rwaId: string, from: number, to: number, bucketMs: number): Promise<GapBucketRecord[]> {
   if (!Number.isInteger(bucketMs) || bucketMs < 60_000 || bucketMs % 60_000 !== 0) throw new RangeError("Bucket must be a whole number of minutes");
+  const step = bucketMs / 1000;
+  const hourly = bucketMs % HOUR_MS === 0;
   const rows = await db<{ mint: string; k: Date; g: number; session: string }[]>`
-    WITH samples AS (
-      SELECT mint, observed_at, gap_pct, session,
-        date_bin(make_interval(secs => ${bucketMs / 1000}), observed_at, TIMESTAMPTZ '2000-01-01 00:00:00+00') AS k
-      FROM snapshots
-      WHERE rwa_id = ${rwaId} AND observed_at >= ${new Date(from)} AND observed_at <= ${new Date(to)}
+    WITH boundary AS (
+      SELECT CASE WHEN ${hourly} THEN coalesce((SELECT max(hour) + interval '1 hour' FROM snapshot_hourly), '-infinity'::timestamptz) ELSE '-infinity'::timestamptz END AS b
+    ), raw AS (
+      SELECT mint, date_bin(make_interval(secs => ${step}), observed_at, TIMESTAMPTZ '2000-01-01 00:00:00+00') AS k, session,
+        count(*) AS n, sum(gap_pct) AS s, max(observed_at) AS last
+      FROM snapshots, boundary
+      WHERE rwa_id = ${rwaId} AND observed_at >= greatest(${new Date(from)}, boundary.b) AND observed_at <= ${new Date(to)}
         AND gap_pct IS NOT NULL AND drift_reason IS DISTINCT FROM 'implausible_gap'
+      GROUP BY 1, 2, 3
+    ), rolled AS (
+      SELECT mint, date_bin(make_interval(secs => ${step}), hour, TIMESTAMPTZ '2000-01-01 00:00:00+00') AS k, session,
+        sum(gap_n) AS n, sum(gap_sum) AS s, max(gap_last_at) AS last
+      FROM snapshot_hourly, boundary
+      WHERE ${hourly} AND rwa_id = ${rwaId} AND hour >= ${new Date(from)} AND hour < boundary.b AND hour <= ${new Date(to)} AND gap_n > 0
+      GROUP BY 1, 2, 3
     ), by_session AS (
-      SELECT mint, k, session, count(*) AS n, avg(gap_pct) AS g, max(observed_at) AS last
-      FROM samples
+      SELECT mint, k, session, sum(n) AS n, sum(s) / sum(n) AS g, max(last) AS last
+      FROM (SELECT * FROM raw UNION ALL SELECT * FROM rolled) parts
       GROUP BY mint, k, session
     ), majority AS (
       SELECT DISTINCT ON (mint, k) mint, k, g, session
@@ -145,7 +158,48 @@ export async function getGapBuckets(db: Sql, rwaId: string, from: number, to: nu
   return rows.map((row) => ({ mint: row.mint, k: row.k.getTime(), g: row.g, session: row.session }));
 }
 
+// Raw rows before the summaries end are only kept weekend windows, so continuous history starts at the first summary.
 export async function getFirstSnapshotAt(db: Sql, rwaId: string): Promise<number | null> {
-  const [row] = await db<{ first: Date | null }[]>`SELECT min(observed_at) AS first FROM snapshots WHERE rwa_id = ${rwaId}`;
+  const [row] = await db<{ first: Date | null }[]>`
+    WITH boundary AS (SELECT max(hour) + interval '1 hour' AS b FROM snapshot_hourly)
+    SELECT coalesce(
+      (SELECT min(first_at) FROM snapshot_hourly WHERE rwa_id = ${rwaId}),
+      (SELECT min(observed_at) FROM snapshots, boundary WHERE rwa_id = ${rwaId} AND (boundary.b IS NULL OR observed_at >= boundary.b))
+    ) AS first`;
   return row?.first ? row.first.getTime() : null;
+}
+
+export interface SnapshotBucketRecord {
+  mint: string;
+  t: number;
+  multiplier: number | null;
+  referencePrice: number | null;
+  open: boolean;
+}
+
+// The latest snapshot in each bucket; whole-hour buckets read hourly summaries for hours no longer kept raw.
+export async function getSnapshotBuckets(db: Sql, mint: string, stepMs: number, since: number): Promise<SnapshotBucketRecord[]> {
+  const hourly = stepMs % HOUR_MS === 0;
+  const rows = await db<{ mint: string; bucket: Date; multiplier: number | null; reference_price: number | null; session: string }[]>`
+    WITH boundary AS (
+      SELECT CASE WHEN ${hourly} THEN coalesce((SELECT max(hour) + interval '1 hour' FROM snapshot_hourly), '-infinity'::timestamptz) ELSE '-infinity'::timestamptz END AS b
+    ), points AS (
+      SELECT mint, observed_at AS at, multiplier, reference_price, session
+      FROM snapshots, boundary
+      WHERE mint = ${mint} AND observed_at >= greatest(${new Date(since)}, boundary.b)
+      UNION ALL
+      SELECT mint, last_at, last_multiplier, last_reference_price, session
+      FROM snapshot_hourly, boundary
+      WHERE ${hourly} AND mint = ${mint} AND hour >= ${new Date(since)} AND hour < boundary.b
+    )
+    SELECT DISTINCT ON (bucket) mint, bucket, multiplier, reference_price, session
+    FROM (SELECT *, date_bin(make_interval(secs => ${stepMs / 1000}), at, TIMESTAMPTZ '2000-01-01 00:00:00+00') AS bucket FROM points) p
+    ORDER BY bucket, at DESC`;
+  return rows.map((row) => ({
+    mint: row.mint,
+    t: row.bucket.getTime(),
+    multiplier: row.multiplier,
+    referencePrice: row.reference_price,
+    open: row.session === "open",
+  }));
 }

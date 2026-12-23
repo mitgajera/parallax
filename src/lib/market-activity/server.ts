@@ -1,7 +1,7 @@
 import registry from "@/data/registry.json";
 import { chooseHeadlineToken } from "@/components/asset/asset-logic";
 import { sql, type Sql } from "@/lib/db/client";
-import { type AssetTokenView, getAsset } from "@/lib/queries/asset";
+import { type AssetTokenView, getAsset, getSnapshotBuckets } from "@/lib/queries/asset";
 import { HttpError } from "@/lib/sources/http";
 import { type OnchainClient, onchainClient } from "@/lib/sources/coingecko/onchain";
 import { createTtlCache, type TtlCache } from "./cache";
@@ -147,25 +147,6 @@ export async function buildHolders(deps: ActivityDeps, context: ActivityContext)
   };
 }
 
-async function snapshotBuckets(db: Sql, mint: string, stepMs: number, since: number): Promise<SnapshotBucket[]> {
-  const rows = await db<{ mint: string; bucket: Date; multiplier: number | null; reference_price: number | null; session: string }[]>`
-    SELECT DISTINCT ON (bucket) mint, bucket, multiplier, reference_price, session
-    FROM (
-      SELECT mint, observed_at, multiplier, reference_price, session,
-        date_bin(make_interval(secs => ${stepMs / 1000}), observed_at, TIMESTAMPTZ '2000-01-01 00:00:00+00') AS bucket
-      FROM snapshots
-      WHERE mint = ${mint} AND observed_at >= ${new Date(since)}
-    ) s
-    ORDER BY bucket, observed_at DESC`;
-  return rows.map((row) => ({
-    mint: row.mint,
-    t: row.bucket.getTime(),
-    multiplier: row.multiplier,
-    referencePrice: row.reference_price,
-    open: row.session === "open",
-  }));
-}
-
 export async function loadActivityContext(rwaId: string): Promise<ActivityContext | null> {
   const db = sql();
   const found = await getAsset(db, rwaId);
@@ -185,7 +166,7 @@ const defaultDeps: ActivityDeps = {
     return onchainClient();
   },
   loadContext: (rwaId) => contextCache.get(rwaId, () => loadActivityContext(rwaId)),
-  loadSnapshots: (mint, stepMs, since) => snapshotBuckets(sql(), mint, stepMs, since),
+  loadSnapshots: (mint, stepMs, since) => getSnapshotBuckets(sql(), mint, stepMs, since),
   now: Date.now,
 };
 

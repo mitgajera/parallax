@@ -4,13 +4,9 @@ import type { MarketHoliday } from "@/lib/domain/types";
 import { nyWallTime } from "@/lib/session/ny-time";
 import { type MarketClosure, weekendClosures } from "@/lib/session/us-equity";
 import { committedMoves, lockAtFor } from "@/lib/weekend/commit";
+import { CLOSE_QUOTE_WINDOW_MS, CLOSE_WINDOW_MS, LATEST_WINDOW_MS, MAX_WEEKENDS, OPEN_QUOTE_WINDOW_MS } from "@/lib/weekend/windows";
 import { buildWeekendRows, summarizeWeekend, type WeekendReference, type WeekendRow, type WeekendSummary, type WeekendTokenInput } from "@/lib/weekend/model";
 
-export const MAX_WEEKENDS = 8;
-const CLOSE_WINDOW_MS = 35 * 60 * 1000;
-const LATEST_WINDOW_MS = 90 * 60 * 1000;
-const OPEN_QUOTE_WINDOW_MS = 7 * 60 * 60 * 1000;
-const CLOSE_QUOTE_WINDOW_MS = 3 * 60 * 60 * 1000;
 const UNDEFINED_TABLE = "42P01";
 
 export type WeekendPhase = "live" | "awaiting_open" | "scored";
