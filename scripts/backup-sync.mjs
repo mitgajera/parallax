@@ -96,7 +96,7 @@ try {
   const thinFrom = new Date(Date.now() - THIN_FROM_DAYS * 24 * HOUR).toISOString();
   const thinTo = new Date(Date.now() - THIN_TO_DAYS * 24 * HOUR).toISOString();
   await dst.begin(async (tx) => {
-    const tailFrom = tail ? tail.toISOString() : "-infinity";
+    const tailFrom = tail ? tail.toISOString() : new Date(0).toISOString();
     await tx`delete from public.snapshot_hourly where hour >= ${tailFrom}::timestamptz or (hour >= ${thinFrom} and hour < ${thinTo})`;
     await copy(
       `SELECT * FROM public.snapshot_hourly WHERE hour >= '${tailFrom}' OR (hour >= '${thinFrom}' AND hour < '${thinTo}' AND hour < '${tailFrom}')`,
