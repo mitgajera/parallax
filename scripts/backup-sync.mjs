@@ -5,7 +5,9 @@
 import { readFile } from "node:fs/promises";
 import postgres from "postgres";
 
-const KEEP_DAYS = 7;
+// Supabase Free caps the database at 500 MB, so the standby keeps fewer days of raw snapshots than
+// production; the hourly summaries still cover the older history.
+const KEEP_DAYS = 4;
 const HOUR = 3_600_000;
 const THIN_FROM_DAYS = 34;
 const THIN_TO_DAYS = 30;
