@@ -25,10 +25,18 @@ export function downsample<T>(points: T[], max: number): T[] {
   return Array.from({ length: max }, (_, i) => points[Math.round(i * step)]);
 }
 
+export interface TraceToken {
+  mint: string;
+  rwaId: string;
+  ticker: string;
+  symbol: string;
+  issuerName: string;
+}
+
 export async function getTokenTrace(
   db: Sql,
   now: number,
-  token: { mint: string; rwaId: string; ticker: string; symbol: string; issuerName: string },
+  token: TraceToken,
   hours = TRACE_HOURS,
 ): Promise<PriceTrace | null> {
   const since = new Date(now - hours * 60 * 60 * 1000);

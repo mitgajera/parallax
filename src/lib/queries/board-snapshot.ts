@@ -3,8 +3,9 @@ import { cache } from "react";
 import { sql } from "@/lib/db/client";
 import { getState } from "@/lib/db/repo";
 import type { MarketHoliday } from "@/lib/domain/types";
-import type { Sql } from "@/lib/db/client";
-import { type BoardTokenMeta, getBoardTokenMeta, getLatestBoardRows, type BoardRow } from "@/lib/queries/board";
+import registry from "@/data/registry.json";
+import type { Asset } from "@/lib/domain/types";
+import { type BoardTokenMeta, getLatestBoardRows, type BoardRow } from "@/lib/queries/board";
 
 export interface BoardSnapshot {
   rows: BoardRow[];
@@ -21,21 +22,30 @@ export const BOARD_SNAPSHOT_REVALIDATE_SECONDS = 60;
 const MAX_SERVED_AGE_MS = 90_000;
 const DIRECT_READ_TIMEOUT_MS = 4_000;
 
-const TOKEN_META_TTL_MS = 60 * 60 * 1000;
-let tokenMeta: { at: number; rows: BoardTokenMeta[] } | null = null;
+// The recorder syncs the database registry from this same file, so token names need no database read.
+// A recorded token missing here (a newer registry in the database) falls back to a fresh read in getBoardRows.
+const REGISTRY_TOKEN_META: BoardTokenMeta[] = (registry as Asset[]).flatMap((asset) =>
+  asset.tokens.map((token) => ({
+    mint: token.mint,
+    rwa_id: asset.rwaId,
+    asset_name: asset.name,
+    ticker: asset.ticker,
+    asset_class: asset.assetClass,
+    token_symbol: token.symbol,
+    issuer_name: token.issuerName,
+    reference_symbol: asset.referenceSymbol,
+  })),
+);
 
-async function cachedTokenMeta(db: Sql): Promise<BoardTokenMeta[]> {
-  if (tokenMeta && Date.now() - tokenMeta.at < TOKEN_META_TTL_MS) return tokenMeta.rows;
-  const rows = await getBoardTokenMeta(db);
-  tokenMeta = { at: Date.now(), rows };
-  return rows;
+async function registryTokenMeta(): Promise<BoardTokenMeta[]> {
+  return REGISTRY_TOKEN_META;
 }
 
 async function readBoardSnapshot(): Promise<BoardSnapshot> {
   const db = sql();
   const fetchedAt = Date.now();
   const [rows, holidays] = await Promise.all([
-    getLatestBoardRows(db, fetchedAt, cachedTokenMeta),
+    getLatestBoardRows(db, fetchedAt, registryTokenMeta),
     getState<{ holidays: MarketHoliday[] }>(db, "holidays"),
   ]);
   return { rows, holidays: holidays?.holidays ?? [], fetchedAt };

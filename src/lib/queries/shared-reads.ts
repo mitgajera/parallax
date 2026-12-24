@@ -3,6 +3,7 @@ import { sql } from "@/lib/db/client";
 import { getHourlyGapSeries } from "@/lib/queries/gap-series";
 import { getStockRegistryRows } from "@/lib/queries/stock-registry";
 import { getTokenSeries } from "@/lib/queries/token-series";
+import { getTokenTrace, TRACE_HOURS, type TraceToken } from "@/lib/queries/trace";
 import { getWeekendSignal } from "@/lib/queries/weekend";
 
 // One shared copy per window, whoever asks, so database egress stays flat as traffic grows.
@@ -30,4 +31,11 @@ export async function sharedStockRegistry() {
   "use cache: remote";
   cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
   return getStockRegistryRows(sql());
+}
+
+// Expires fast: the home hero draws this chart under the live gap figure, so it must not lag far behind.
+export async function sharedTokenTrace(token: TraceToken, hours = TRACE_HOURS) {
+  "use cache: remote";
+  cacheLife({ stale: 30, revalidate: 60, expire: 120 });
+  return getTokenTrace(sql(), Date.now(), token, hours);
 }

@@ -4,6 +4,8 @@ import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset } from "@/lib/domain/types";
 import { bucketize, bucketSessions, BUCKET_MS, hasEnoughHistory, openBands, rangeOptions, sessionShadingRanges } from "@/components/asset/history-logic";
 import { gapSpark } from "@/lib/share/content";
+import { downsample } from "@/lib/gap-sparkline";
+import { getGapSparkPoints } from "./gap-spark";
 import { GAP_HISTORY_BUCKET_MINUTES, getAsset, getFirstSnapshotAt, getGapBuckets, getGapHistory, type GapPoint } from "./asset";
 import { getBoardRows, getBoardTokenMeta, getLastRecordedAt, getLatestBoardRows } from "./board";
 
@@ -194,6 +196,24 @@ describe.runIf(db)("queries (requires local Postgres: pnpm db:up)", () => {
     await syncRegistry(conn, registry);
     await insertSnapshots(conn, [snap(NVDAX, "nvidia", 3, { gapPct: 1 }), snap(NVDAX, "nvidia", 1, { gapPct: 2 })]);
     expect(hasEnoughHistory(await getGapHistory(conn, "nvidia", NOW))).toBe(true);
+  });
+
+  it("sends the spark API only the rows downsample keeps, with the same result as the raw minutes", async () => {
+    const rows: SnapshotRow[] = [];
+    const raw: { t: number; gapPct: number; open: boolean }[] = [];
+    for (let m = 6 * 60; m >= 0; m--) {
+      if (m % 11 === 0) continue;
+      const implausible = m === 37;
+      const gapPct = implausible ? 70 : Math.round(Math.cos(m / 13) * 1000) / 1000;
+      const session = m > 200 ? "closed" : "open";
+      rows.push(snap(NVDAX, "nvidia", m, implausible ? { gapPct, verdict: "drift", driftReason: "implausible_gap", session } : { gapPct, session }));
+      if (!implausible) raw.push({ t: NOW - m * 60_000, gapPct, open: session === "open" });
+    }
+    rows.push(snap(NVDAON, "nvidia", 3, { gapPct: 5 }));
+    await insertSnapshots(conn, rows);
+    const got = await getGapSparkPoints(conn, NVDAX, NOW);
+    expect(got).toEqual(downsample(raw));
+    expect(got.length).toBeLessThanOrEqual(13);
   });
 
   it("averages only the majority session per bucket, never marks a tie open, and skips implausible gaps", async () => {

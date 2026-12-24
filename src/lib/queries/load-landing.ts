@@ -6,7 +6,8 @@ import { loadRadar } from "@/lib/queries/load-radar";
 import { loadWeekendSignal } from "@/lib/queries/load-weekend";
 import { sessionsAt } from "@/lib/queries/session";
 import { getCoinGeckoSpark } from "@/lib/queries/token-spark";
-import { getTokenTrace, type TracePoint } from "@/lib/queries/trace";
+import { sharedTokenTrace } from "@/lib/queries/shared-reads";
+import type { TracePoint } from "@/lib/queries/trace";
 import { lockAtFor } from "@/lib/weekend/commit";
 import { liveVerdict } from "@/lib/live-verdict";
 
@@ -132,7 +133,7 @@ export async function loadLanding(): Promise<LandingData | null> {
       Promise.all(windowRows.map((row) => settle(getCoinGeckoSpark(row.rwaId)))),
       Promise.all(
         widest.map((row) =>
-          settle(getTokenTrace(db, now, { mint: row.mint, rwaId: row.rwaId, ticker: row.ticker, symbol: row.ticker, issuerName: "" }, HERO_TRACE_HOURS)),
+          settle(sharedTokenTrace({ mint: row.mint, rwaId: row.rwaId, ticker: row.ticker, symbol: row.ticker, issuerName: "" }, HERO_TRACE_HOURS)),
         ),
       ),
       settle(weekendPart()),
