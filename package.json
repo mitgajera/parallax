@@ -30,6 +30,7 @@
     "@solana/wallet-adapter-react-ui": "^0.9.40",
     "@solana/web3.js": "^1.99.0",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "@wallet-standard/app": "1.1.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
