@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { WalletProviders } from "@/components/wallet/wallet-providers";
 import { THEME_BOOT } from "@/components/app/theme-boot";
 import { siteUrl } from "@/lib/site";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </WalletProviders>
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
