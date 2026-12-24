@@ -7,7 +7,7 @@ import { useAccount } from "./account";
 import { WalletAvatar } from "./avatar";
 import { etTime } from "./fmt";
 import { Icon } from "./icons";
-import { isBusyWindow, OFF_HOURS_EVERY_MINUTES } from "@/lib/recorder/cadence";
+import { sampleEveryMinutes } from "@/lib/recorder/cadence";
 import { toggleSide, useNow, usePricedAt } from "./stores";
 
 export interface TopBarProps {
@@ -17,15 +17,18 @@ export interface TopBarProps {
 }
 
 const LIVE_MAX_S = 180;
-// Off-hours the recorder runs every 15 minutes, so allow one full slot plus a margin.
-const OFF_HOURS_LIVE_MAX_S = (OFF_HOURS_EVERY_MINUTES + 3) * 60;
+// Outside the regular session the recorder runs every few minutes, so allow one full slot plus a margin.
+function liveMaxSeconds(now: number): number {
+  const every = Math.max(sampleEveryMinutes(now), sampleEveryMinutes(now - LIVE_MAX_S * 1000));
+  return every === 1 ? LIVE_MAX_S : (every + 3) * 60;
+}
 
 function Priced() {
   const at = usePricedAt();
   const now = useNow(at ?? 0);
   if (at == null) return null;
   const seconds = Math.max(0, Math.round((now - at) / 1000));
-  const live = seconds <= (isBusyWindow(now) ? LIVE_MAX_S : OFF_HOURS_LIVE_MAX_S);
+  const live = seconds <= liveMaxSeconds(now);
   const ago = seconds < 5400 ? `${Math.round(seconds / 60)}m` : `${Math.round(seconds / 3600)}h`;
   return (
     <div className={`live${live ? "" : " stale"}`} title={`Last priced ${etTime(at)} ET`}>

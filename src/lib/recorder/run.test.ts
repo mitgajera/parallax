@@ -5,7 +5,7 @@ import type { Asset, ReferenceQuote } from "@/lib/domain/types";
 import { HttpError } from "@/lib/sources/http";
 import type { PriceResult } from "@/lib/sources/jupiter/client";
 import { DEFAULT_MAX_REFERENCE_AGE_MS } from "@/lib/pricing/gap";
-import { LIQUID_SLICES } from "./plan";
+import { LIQUID_SLICES, OFF_HOURS_ILLIQUID_SLICES } from "./plan";
 import { FINNHUB_CALLS_KEY, FINNHUB_QUOTES_PER_MINUTE, foreignReferenceOf, LEASE_NAME, METALS_REFRESH_MS, runRecorder, type RecorderDeps } from "./run";
 
 const db = await connectTestDb("test_recorder");
@@ -173,6 +173,17 @@ describe.runIf(db)("runRecorder (requires local Postgres: pnpm db:up)", { timeou
     const illiquidTimes = (await conn`SELECT observed_at FROM snapshots WHERE mint = ${NVDAON} ORDER BY observed_at`).map((r) => r.observed_at.getTime());
     expect(illiquidTimes).toHaveLength(2);
     expect(illiquidTimes[1] - illiquidTimes[0]).toBe(60 * 60_000);
+  });
+
+  it("keeps thin tokens hourly in pre-market, where runs come every few minutes", async () => {
+    const preMarket = Date.parse("2026-12-03T12:00:00Z");
+    for (let i = 0; i < OFF_HOURS_ILLIQUID_SLICES * 2; i++) {
+      clock = preMarket + i * 5 * 60_000;
+      await runRecorder(deps(), clock);
+    }
+    const illiquidTimes = (await conn`SELECT observed_at FROM snapshots WHERE mint = ${NVDAON} ORDER BY observed_at`).map((r) => r.observed_at.getTime());
+    expect(illiquidTimes).toHaveLength(2);
+    expect(illiquidTimes[1] - illiquidTimes[0]).toBe(OFF_HOURS_ILLIQUID_SLICES * 5 * 60_000);
   });
 
   it("marks a frozen token price as stale during the session", async () => {

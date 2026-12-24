@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBusyWindow, OFF_HOURS_EVERY_MINUTES, shouldRunNow } from "./cadence";
+import { EXTENDED_HOURS_EVERY_MINUTES, isBusyWindow, OFF_HOURS_EVERY_MINUTES, sampleEveryMinutes, shouldRunNow } from "./cadence";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -74,5 +74,38 @@ describe("shouldRunNow jitter", () => {
     expect(shouldRunNow(slot + 54_000)).toBe(true);
     expect(shouldRunNow(slot + 56_000)).toBe(false);
     expect(shouldRunNow(slot - 6_000)).toBe(false);
+  });
+});
+
+describe("sampleEveryMinutes", () => {
+  it("records every minute in the regular session and every few minutes before and after it (EST)", () => {
+    expect(sampleEveryMinutes(at("2026-12-15T09:00:00Z"))).toBe(EXTENDED_HOURS_EVERY_MINUTES);
+    expect(sampleEveryMinutes(at("2026-12-15T14:29:00Z"))).toBe(EXTENDED_HOURS_EVERY_MINUTES);
+    expect(sampleEveryMinutes(at("2026-12-15T14:30:00Z"))).toBe(1);
+    expect(sampleEveryMinutes(at("2026-12-15T20:59:00Z"))).toBe(1);
+    expect(sampleEveryMinutes(at("2026-12-15T21:00:00Z"))).toBe(EXTENDED_HOURS_EVERY_MINUTES);
+    expect(sampleEveryMinutes(at("2026-12-16T01:14:00Z"))).toBe(EXTENDED_HOURS_EVERY_MINUTES);
+    expect(sampleEveryMinutes(at("2026-12-16T01:15:00Z"))).toBe(OFF_HOURS_EVERY_MINUTES);
+  });
+
+  it("follows daylight saving time for the regular session (EDT)", () => {
+    expect(sampleEveryMinutes(at("2026-07-14T13:29:00Z"))).toBe(EXTENDED_HOURS_EVERY_MINUTES);
+    expect(sampleEveryMinutes(at("2026-07-14T13:30:00Z"))).toBe(1);
+    expect(sampleEveryMinutes(at("2026-07-14T20:00:00Z"))).toBe(EXTENDED_HOURS_EVERY_MINUTES);
+  });
+
+  it("uses the off-hours interval on weekends", () => {
+    expect(sampleEveryMinutes(at("2026-12-12T15:00:00Z"))).toBe(OFF_HOURS_EVERY_MINUTES);
+  });
+});
+
+describe("shouldRunNow in extended hours", () => {
+  it("runs once every extended interval, and the edges slot one minute after", () => {
+    const start = at("2026-12-15T10:00:00Z");
+    const runs = Array.from({ length: 60 }, (_, minute) => shouldRunNow(start + minute * 60_000));
+    expect(runs.filter(Boolean).length).toBe(60 / EXTENDED_HOURS_EVERY_MINUTES);
+    expect(shouldRunNow(start)).toBe(true);
+    expect(shouldRunNow(start, 1)).toBe(false);
+    expect(shouldRunNow(start + 60_000, 1)).toBe(true);
   });
 });
