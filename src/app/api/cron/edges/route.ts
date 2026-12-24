@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import registry from "@/data/registry.json";
 import { sql } from "@/lib/db/client";
-import { setState } from "@/lib/db/repo";
+import { getState, setState } from "@/lib/db/repo";
 import type { Asset } from "@/lib/domain/types";
 import { runEdges, type EdgesResult } from "@/lib/opportunities/run";
 import { isAuthorizedCron } from "@/lib/recorder/auth";
-import { shouldRunNow } from "@/lib/recorder/cadence";
+import { lateRunDue, slotDecision } from "@/lib/recorder/cadence";
 
 // Off-hours, edges run the minute after the snapshot slot so they read fresh snapshots.
 const EDGES_OFFSET_MINUTES = 1;
@@ -29,6 +29,17 @@ async function computeOnce(started: number): Promise<EdgesResult & { durationMs:
   }
 }
 
+async function slotDue(started: number): Promise<boolean> {
+  const decision = slotDecision(started, EDGES_OFFSET_MINUTES);
+  if (decision.kind !== "late") return decision.kind === "run";
+  try {
+    const last = await getState<{ startedAt?: number }>(sql(), "edges_last_run");
+    return lateRunDue(decision.slotStart, last?.startedAt);
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
   const authorization = request.headers.get("authorization");
   if (!isAuthorizedCron(authorization, process.env.CRON_SECRET)) {
@@ -43,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const started = Date.now();
   const params = new URL(request.url).searchParams;
-  if (params.get("force") !== "1" && !shouldRunNow(started, EDGES_OFFSET_MINUTES)) {
+  if (params.get("force") !== "1" && !(await slotDue(started))) {
     return Response.json({ status: "skipped", reason: "outside market hours" });
   }
   if (params.get("sync") === "1") {

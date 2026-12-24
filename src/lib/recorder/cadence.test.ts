@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXTENDED_HOURS_EVERY_MINUTES, isBusyWindow, OFF_HOURS_EVERY_MINUTES, sampleEveryMinutes, shouldRunNow } from "./cadence";
+import { EXTENDED_HOURS_EVERY_MINUTES, isBusyWindow, LATE_CALL_MINUTES, lateRunDue, OFF_HOURS_EVERY_MINUTES, sampleEveryMinutes, shouldRunNow, slotDecision } from "./cadence";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -107,5 +107,40 @@ describe("shouldRunNow in extended hours", () => {
     expect(shouldRunNow(start)).toBe(true);
     expect(shouldRunNow(start, 1)).toBe(false);
     expect(shouldRunNow(start + 60_000, 1)).toBe(true);
+  });
+});
+
+describe("slotDecision late catch-up", () => {
+  const top = Date.parse("2026-12-24T08:00:00Z");
+
+  it("runs on the slot minute and offers a late run for the next LATE_CALL_MINUTES only", () => {
+    expect(slotDecision(top)).toEqual({ kind: "run" });
+    expect(slotDecision(top + 60_400)).toEqual({ kind: "late", slotStart: top });
+    expect(slotDecision(top + 69_000)).toEqual({ kind: "late", slotStart: top });
+    expect(slotDecision(top + LATE_CALL_MINUTES * 60_000 + 30_000)).toEqual({ kind: "late", slotStart: top });
+    expect(slotDecision(top + (LATE_CALL_MINUTES + 1) * 60_000)).toEqual({ kind: "skip" });
+  });
+
+  it("applies the edges offset to late calls", () => {
+    expect(slotDecision(top + 60_000, 1)).toEqual({ kind: "run" });
+    expect(slotDecision(top + 2 * 60_000, 1)).toEqual({ kind: "late", slotStart: top + 60_000 });
+    expect(slotDecision(top, 1)).toEqual({ kind: "skip" });
+  });
+
+  it("offers late runs in extended hours on the five-minute slots", () => {
+    const preMarket = Date.parse("2026-12-24T09:00:00Z");
+    expect(slotDecision(preMarket + 61_000)).toEqual({ kind: "late", slotStart: preMarket });
+    expect(slotDecision(preMarket + 3 * 60_000)).toEqual({ kind: "skip" });
+  });
+
+  it("never offers a late run during the regular session, which runs every minute", () => {
+    expect(slotDecision(Date.parse("2026-12-24T15:01:30Z"))).toEqual({ kind: "run" });
+  });
+
+  it("runs late only when no run started in that slot", () => {
+    expect(lateRunDue(top, null)).toBe(true);
+    expect(lateRunDue(top, top - 15 * 60_000)).toBe(true);
+    expect(lateRunDue(top, top - 4_000)).toBe(false);
+    expect(lateRunDue(top, top + 61_000)).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import registry from "@/data/registry.json";
 import { sql } from "@/lib/db/client";
-import { setState } from "@/lib/db/repo";
+import { getState, setState } from "@/lib/db/repo";
 import { alertsConfig } from "@/lib/alerts/config";
 import { runAlerts, subjectIndex } from "@/lib/alerts/run";
 import { defaultWalletReader } from "@/lib/alerts/wallet";
@@ -11,7 +11,7 @@ import { solanaRpcUrl } from "@/lib/env";
 import { createTelegramClient } from "@/lib/sources/telegram";
 import type { Asset } from "@/lib/domain/types";
 import { isAuthorizedCron } from "@/lib/recorder/auth";
-import { shouldRunNow } from "@/lib/recorder/cadence";
+import { lateRunDue, slotDecision } from "@/lib/recorder/cadence";
 import { pruneIfDue } from "@/lib/recorder/retention";
 import { rollupIfDue } from "@/lib/recorder/rollup";
 import { runRecorder, type RecorderResult } from "@/lib/recorder/run";
@@ -100,6 +100,17 @@ async function recordOnce(started: number): Promise<RecorderResult & { durationM
   }
 }
 
+async function slotDue(started: number): Promise<boolean> {
+  const decision = slotDecision(started);
+  if (decision.kind !== "late") return decision.kind === "run";
+  try {
+    const last = await getState<{ startedAt?: number }>(sql(), "last_run");
+    return lateRunDue(decision.slotStart, last?.startedAt);
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
   const authorization = request.headers.get("authorization");
   if (!isAuthorizedCron(authorization, process.env.CRON_SECRET)) {
@@ -114,7 +125,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const started = Date.now();
   const params = new URL(request.url).searchParams;
-  if (params.get("force") !== "1" && !shouldRunNow(started)) {
+  if (params.get("force") !== "1" && !(await slotDue(started))) {
     return Response.json({ status: "skipped", reason: "outside market hours" });
   }
   if (params.get("sync") === "1") {

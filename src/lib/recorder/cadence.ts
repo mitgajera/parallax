@@ -37,11 +37,27 @@ export function sampleEveryMinutes(now: number): number {
   return minute >= REGULAR_START_MINUTE && minute < REGULAR_END_MINUTE ? 1 : EXTENDED_HOURS_EVERY_MINUTES;
 }
 
-export function shouldRunNow(now: number, offsetMinutes = 0): boolean {
+// The scheduler fires late by up to a minute, so any call from a few seconds before the
+// slot to the end of the slot minute counts as that slot. Its top-of-hour call is often later
+// still, so a call up to LATE_CALL_MINUTES after the slot may run it if nothing recorded it yet.
+export const LATE_CALL_MINUTES = 2;
+
+export type SlotDecision = { kind: "run" } | { kind: "skip" } | { kind: "late"; slotStart: number };
+
+export function slotDecision(now: number, offsetMinutes = 0): SlotDecision {
   const every = sampleEveryMinutes(now);
-  if (every === 1) return true;
-  // The scheduler fires late by up to a minute, so any call from a few seconds before the
-  // slot to the end of the slot minute counts as that slot.
+  if (every === 1) return { kind: "run" };
   const slot = Math.floor((now + EARLY_TOLERANCE_MS) / 60_000);
-  return slot % every === offsetMinutes % every;
+  const into = (((slot - offsetMinutes) % every) + every) % every;
+  if (into === 0) return { kind: "run" };
+  if (into <= LATE_CALL_MINUTES) return { kind: "late", slotStart: (slot - into) * 60_000 };
+  return { kind: "skip" };
+}
+
+export function lateRunDue(slotStart: number, lastRunAt: number | null | undefined): boolean {
+  return lastRunAt == null || lastRunAt < slotStart - EARLY_TOLERANCE_MS;
+}
+
+export function shouldRunNow(now: number, offsetMinutes = 0): boolean {
+  return slotDecision(now, offsetMinutes).kind === "run";
 }
