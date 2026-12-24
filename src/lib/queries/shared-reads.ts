@@ -5,6 +5,7 @@ import { getStockRegistryRows } from "@/lib/queries/stock-registry";
 import { getTokenSeries } from "@/lib/queries/token-series";
 import { getTokenTrace, TRACE_HOURS, type TraceToken } from "@/lib/queries/trace";
 import { getWeekendSignal } from "@/lib/queries/weekend";
+import { weekendRevalidateSeconds } from "@/lib/queries/weekend-cache";
 
 // One shared copy per window, whoever asks, so database egress stays flat as traffic grows.
 // A read that throws is not cached, and Next keeps serving the last good copy meanwhile.
@@ -23,8 +24,11 @@ export async function sharedTokenSeries() {
 
 export async function sharedWeekendSignal() {
   "use cache: remote";
-  cacheLife({ stale: 30, revalidate: 120, expire: 600 });
-  return getWeekendSignal(sql(), Date.now());
+  const now = Date.now();
+  const data = await getWeekendSignal(sql(), now);
+  const revalidate = weekendRevalidateSeconds(data, now);
+  cacheLife({ stale: 30, revalidate, expire: revalidate * 3 });
+  return data;
 }
 
 export async function sharedStockRegistry() {
