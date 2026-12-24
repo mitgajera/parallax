@@ -34,9 +34,13 @@ export interface GapPoint {
   mint: string;
   gapPct: number;
   session: string;
+  // Set on server-bucketed history: the bucket's row count and gap sum, carried by its first point.
+  n?: number;
+  sum?: number;
 }
 
 export const ASSET_HISTORY_HOURS = 72;
+export const GAP_HISTORY_BUCKET_MINUTES = 15;
 
 export async function getAsset(db: Sql, rwaId: string): Promise<{ asset: AssetSummary; tokens: AssetTokenView[] } | null> {
   const [asset] = await db<{ rwa_id: string; name: string; ticker: string; asset_class: AssetClass; reference_symbol: string | null }[]>`
@@ -108,11 +112,20 @@ export async function getAsset(db: Sql, rwaId: string): Promise<{ asset: AssetSu
 
 export async function getGapHistory(db: Sql, rwaId: string, now: number): Promise<GapPoint[]> {
   const since = new Date(now - ASSET_HISTORY_HOURS * 60 * 60 * 1000);
-  const rows = await db<{ observed_at: Date; mint: string; gap_pct: number; session: string }[]>`
-    SELECT observed_at, mint, gap_pct, session FROM snapshots
+  const rows = await db<{ mint: string; first_at: Date; first_gap: number; first_session: string; last_at: Date; last_gap: number; last_session: string; n: number; total: number }[]>`
+    SELECT mint,
+      min(observed_at) AS first_at, (array_agg(gap_pct ORDER BY observed_at))[1] AS first_gap, (array_agg(session ORDER BY observed_at))[1] AS first_session,
+      max(observed_at) AS last_at, (array_agg(gap_pct ORDER BY observed_at DESC))[1] AS last_gap, (array_agg(session ORDER BY observed_at DESC))[1] AS last_session,
+      count(*)::int AS n, sum(gap_pct) AS total
+    FROM snapshots
     WHERE rwa_id = ${rwaId} AND observed_at >= ${since} AND gap_pct IS NOT NULL AND drift_reason IS DISTINCT FROM 'implausible_gap'
-    ORDER BY observed_at`;
-  return rows.map((row) => ({ t: row.observed_at.getTime(), mint: row.mint, gapPct: row.gap_pct, session: row.session }));
+    GROUP BY mint, date_bin(make_interval(mins => ${GAP_HISTORY_BUCKET_MINUTES}), observed_at, TIMESTAMPTZ '1970-01-01 00:00:00+00')`;
+  const points: GapPoint[] = [];
+  for (const row of rows) {
+    points.push({ t: row.first_at.getTime(), mint: row.mint, gapPct: row.first_gap, session: row.first_session, n: row.n, sum: row.total });
+    if (row.n > 1) points.push({ t: row.last_at.getTime(), mint: row.mint, gapPct: row.last_gap, session: row.last_session, n: 0, sum: 0 });
+  }
+  return points.sort((a, b) => a.t - b.t);
 }
 
 export interface GapBucketRecord {

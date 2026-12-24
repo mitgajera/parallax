@@ -22,7 +22,7 @@ import { pageMetadata } from "@/lib/share/metadata";
 import "./trade.css";
 
 const ASSETS = registry as Asset[];
-const SPARK_BUCKET_MS = 20 * 60_000;
+const SPARK_BUCKET_MS = 30 * 60_000;
 
 function sparkFor(history: GapPoint[], mint: string): SparkPoint[] {
   const buckets = new Map<number, SparkPoint>();

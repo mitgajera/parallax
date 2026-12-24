@@ -2,7 +2,9 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { insertSnapshots, syncRegistry, type SnapshotRow } from "@/lib/db/repo";
 import { connectTestDb, resetTables } from "@/lib/db/test-db";
 import type { Asset } from "@/lib/domain/types";
-import { getAsset, getFirstSnapshotAt, getGapBuckets, getGapHistory } from "./asset";
+import { bucketize, bucketSessions, BUCKET_MS, hasEnoughHistory, openBands, rangeOptions, sessionShadingRanges } from "@/components/asset/history-logic";
+import { gapSpark } from "@/lib/share/content";
+import { GAP_HISTORY_BUCKET_MINUTES, getAsset, getFirstSnapshotAt, getGapBuckets, getGapHistory, type GapPoint } from "./asset";
 import { getBoardRows, getBoardTokenMeta, getLastRecordedAt, getLatestBoardRows } from "./board";
 
 const db = await connectTestDb("test_queries");
@@ -136,9 +138,62 @@ describe.runIf(db)("queries (requires local Postgres: pnpm db:up)", () => {
     ]);
     const history = await getGapHistory(conn, "nvidia", NOW);
     expect(history).toEqual([
-      { t: NOW - 20 * 60_000, mint: NVDAX, gapPct: -1, session: "open" },
-      { t: NOW - 5 * 60_000, mint: NVDAON, gapPct: 0.5, session: "closed" },
+      { t: NOW - 20 * 60_000, mint: NVDAX, gapPct: -1, session: "open", n: 1, sum: -1 },
+      { t: NOW - 5 * 60_000, mint: NVDAON, gapPct: 0.5, session: "closed", n: 1, sum: 0.5 },
     ]);
+  });
+
+  async function chartsLikeRaw(raw: GapPoint[], mints: string[]) {
+    const history = await getGapHistory(conn, "nvidia", NOW);
+    expect(history.map((p) => p.t)).toEqual([...history.map((p) => p.t)].sort((x, y) => x - y));
+    for (const mint of mints) {
+      const got = bucketize(history.filter((p) => p.mint === mint), NOW);
+      const want = bucketize(raw.filter((p) => p.mint === mint), NOW);
+      expect(got.map((x) => x.k)).toEqual(want.map((x) => x.k));
+      got.forEach((x, i) => expect(x.g).toBeCloseTo(want[i].g, 9));
+      expect(gapSpark(history, mint, NOW)).toEqual(gapSpark(raw, mint, NOW));
+      expect(history.filter((p) => p.mint === mint).at(-1)).toMatchObject(raw.filter((p) => p.mint === mint).at(-1)!);
+    }
+    expect(openBands(history)).toEqual(openBands(raw));
+    expect(sessionShadingRanges(history)).toEqual(sessionShadingRanges(raw));
+    expect(bucketSessions(history)).toEqual(bucketSessions(raw));
+    expect(rangeOptions(history, NOW)).toEqual(rangeOptions(raw, NOW));
+    expect(hasEnoughHistory(history)).toBe(hasEnoughHistory(raw));
+    return history;
+  }
+
+  it("sends the first and last minute per token per chart bucket and charts the same as the raw minutes", async () => {
+    const raw: GapPoint[] = [];
+    const rows: SnapshotRow[] = [];
+    for (let m = 6 * 60; m >= 0; m--) {
+      for (const mint of [NVDAX, NVDAON]) {
+        if (mint === NVDAON && m % 7 === 0) continue;
+        if (mint === NVDAX && m <= 200 && m > 174) continue;
+        const gapPct = Math.round(Math.sin(m / 9 + (mint === NVDAX ? 0 : 1)) * 1000) / 1000;
+        const session = m > 5 * 60 ? "pre" : "open";
+        rows.push(snap(mint, "nvidia", m, { gapPct, session }));
+        raw.push({ t: NOW - m * 60_000, mint, gapPct, session });
+      }
+    }
+    await insertSnapshots(conn, rows);
+    const history = await chartsLikeRaw(raw, [NVDAX, NVDAON]);
+    expect(history.length).toBeLessThan(raw.length / 5);
+    expect(GAP_HISTORY_BUCKET_MINUTES * 60_000).toBe(BUCKET_MS);
+  });
+
+  it("keeps range options and early history for a thin single-token series", async () => {
+    const raw: GapPoint[] = [];
+    const rows: SnapshotRow[] = [];
+    for (let m = 100; m >= 0; m -= 2) {
+      rows.push(snap(NVDAX, "nvidia", m, { gapPct: m / 100 }));
+      raw.push({ t: NOW - m * 60_000, mint: NVDAX, gapPct: m / 100, session: "open" });
+    }
+    await insertSnapshots(conn, rows);
+    await chartsLikeRaw(raw, [NVDAX]);
+    await resetTables(conn);
+    await syncRegistry(conn, registry);
+    await insertSnapshots(conn, [snap(NVDAX, "nvidia", 3, { gapPct: 1 }), snap(NVDAX, "nvidia", 1, { gapPct: 2 })]);
+    expect(hasEnoughHistory(await getGapHistory(conn, "nvidia", NOW))).toBe(true);
   });
 
   it("averages only the majority session per bucket, never marks a tie open, and skips implausible gaps", async () => {

@@ -145,13 +145,18 @@ export function bucketize(points: GapPoint[], now: number, bucketMs = BUCKET_MS)
   const buckets = new Map<number, { n: number; sum: number }>();
   for (const point of points) {
     const k = Math.floor(point.t / bucketMs) * bucketMs;
+    const n = point.n ?? 1;
+    const sum = point.sum ?? point.gapPct;
     const bucket = buckets.get(k);
     if (bucket) {
-      bucket.n++;
-      bucket.sum += point.gapPct;
-    } else buckets.set(k, { n: 1, sum: point.gapPct });
+      bucket.n += n;
+      bucket.sum += sum;
+    } else buckets.set(k, { n, sum });
   }
-  return [...buckets.entries()].sort(([a], [b]) => a - b).map(([k, { n, sum }]) => ({ k, t: Math.min(k + bucketMs / 2, now), g: sum / n }));
+  return [...buckets.entries()]
+    .filter(([, { n }]) => n > 0)
+    .sort(([a], [b]) => a - b)
+    .map(([k, { n, sum }]) => ({ k, t: Math.min(k + bucketMs / 2, now), g: sum / n }));
 }
 
 function coverage(sorted: GapPoint[], from: number): number {
